@@ -11,8 +11,8 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B0 | Foundation | `cta/b0-foundation` | [#2](https://github.com/anishrawthersm/cta-crm/pull/2) (draft) | done locally, push blocked on Anish | ~$6 |
 | B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | [#3](https://github.com/anishrawthersm/cta-crm/pull/3) (draft) | done locally; real-sheet import waits on blocker 4 | ~$19 |
 | B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | [#4](https://github.com/anishrawthersm/cta-crm/pull/4), [#5](https://github.com/anishrawthersm/cta-crm/pull/5) (drafts) | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
-| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; company summaries and daily digest done (large run 2); approvals and evaluation suite remain; live AI waits on blocker 6 | Console $31.86 at start of large run 2 |
-| B4 | Messaging and calls | — | — | not started | — |
+| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; company summaries, daily digest and evaluation suite done; approvals deferred until AI proposes external actions; live AI waits on blocker 6 | Console $31.86 at start of large run 2 |
+| B4 | Messaging and calls | `cta/b4-messaging` (stacked on `cta/b3-ai-gateway`) | draft PR (see below) | WhatsApp and Twilio SMS inbound done against fixtures; Exotel, voice and sending remain; sandboxes wait on Anish | Console $39.23 at start of large run 3 |
 | B5 | Telegram and WeChat | — | — | not started | — |
 | B6 | Sales and service depth | — | — | not started | — |
 | B7 | Production rollout | — | — | not started | — |
@@ -143,6 +143,19 @@ Branch `cta/b3-ai-gateway`, stacked on `cta/b2-zoho-imap`. Design: ADR 0005.
 - A live check against Twenty caught that it refuses nested one-to-many queries; quotations are now fetched in a second query.
 - Tests: app 61 unit + 11 live-server integration pass; `twenty-cta` 87 pass (+1 opt-in live Twenty check, passed locally).
 
+## B3 evaluation suite (large run 3)
+- App: synthetic labelled set v1 (40 emails, all six classes) with gates of ≥ 90% overall accuracy and zero missed escalations. The rule-based classifier scores 40/40, but I wrote both the rules and the set, so this is a regression baseline only. The real gate is Anish's review of 50 real enquiries.
+- `twenty-cta`: `yarn ai:eval --dataset <file> --workspace <id>` scores `enquiry-parse` through the gateway (budgeted, ledgered) with the spec §8.4 gates: ≥ 99% schema-valid, ≥ 90% accuracy, zero escalation misses.
+
+## B4 Messaging and calls (large run 3)
+Branch `cta/b4-messaging`, stacked on `cta/b3-ai-gateway`.
+- Fix: outbox events from one transaction were published in random ID order (all rows had the same `now()`). They now keep insertion order (`clock_timestamp()`), with a regression test.
+- Ingress: adapters receive the query string and non-secret connection settings; GET on a webhook URL answers provider subscription challenges.
+- Meta WhatsApp inbound: `X-Hub-Signature-256` over raw bytes, `hub.challenge` with an env-referenced verify token, dedupe on message and status IDs, delivery statuses, 24-hour service window on each message, STOP/START → `comm.consent.changed`.
+- Twilio SMS inbound: `X-Twilio-Signature` (verified against Twilio's documented example), account check, inbound and status callbacks, STOP/START consent.
+- Sending, templates, media, Exotel and voice are not built; sandbox accounts are needed first.
+- Tests: `twenty-cta` 102 pass (+1 opt-in live check).
+
 ## Blockers
 
 | # | Blocker | Needs | Impact |
@@ -153,4 +166,5 @@ Branch `cta/b3-ai-gateway`, stacked on `cta/b2-zoho-imap`. Design: ADR 0005.
 | 3 | Node 26 (repo `.nvmrc`) is not installed in the sandbox; tests ran on Node 22, and the Twenty CLI ran in a `node:26` container. | Nothing: CI uses `.nvmrc`. | None expected. |
 | 5 | Zoho Mail live access for mail@centraltradeagency.com is not configured. | Anish: enable IMAP for mail@ in Zoho, create an app-specific password and store it as `CTA_ZOHO_MAIL_COM_MAIN` on the host (never in chat or git). | The connector is verified only against GreenMail. |
 | 6 | AI is off until configured. | Anish: on the worker host set `CTA_ANTHROPIC_API_KEY`, `CTA_AI_MODEL_PRICES` (from Anthropic's pricing page), `CTA_AI_DEFAULT_MONTHLY_BUDGET_USD`, then `CTA_AI_ENABLED=true`. | Enquiry parsing runs rule-based only. |
+| 7 | No messaging sandboxes exist (Meta WhatsApp, Twilio, Exotel). | Anish: decide which channel matters first and create its sandbox or test account (Meta test number, Twilio trial, or Exotel trial). Credentials go on the server as `env:` references, never in chat. | B4 adapters are verified only against fixtures; sends stay unbuilt. |
 | 4 | The CTA sheets (Extract Price database v2, Raw Botanicals Price Database, Purchase Price Database, supplier contacts file) are not in the repo or session uploads. | Anish: export each sheet as CSV (with SA Rawther rows removed or left for the importer to skip) and upload them to a session, or say where the supplier contacts file lives on GitHub. | Import presets use common header spellings and synthetic fixtures; the first real run needs a look at the mapping report. |

@@ -2,7 +2,7 @@
 
 Spec §12.1. One row per vendor, account, market and capability. Status is one of `planned`, `local_verified`, `sandbox_verified`, `pilot_verified`, `production_verified`, `blocked`. Credentials appear only as references (`env:NAME`), never values. Account owner for every external provider is Anish (the agent creates no accounts).
 
-Last revised: 6 December 2026 (B2).
+Last revised: 6 December 2026 (B4).
 
 | Vendor / adapter | Capability | Market | Account / test identity | Credential reference | Status | Owner | Reason / next evidence |
 |---|---|---|---|---|---|---|---|
@@ -14,8 +14,9 @@ Last revised: 6 December 2026 (B2).
 | Amazon SES | ESP send and event feedback | ap-south-1 | none yet | planned | planned | Anish | B2: adapter against local fake |
 | Anthropic Messages | text generation (`claude-sonnet-5-5` routine, `claude-opus-5-5` drafting) | — | CTA workspace key | `env:CTA_ANTHROPIC_API_KEY` | local_verified (adapter against fake responses; gateway, budget and ledger against Postgres) | Anish (key, prices from the pricing page, monthly budget) | Live smoke run of `enquiry-parse` on synthetic mail, then the 50-enquiry review |
 | Gmail / Microsoft 365 (Twenty native sync) | mailbox and calendar sync | — | Farmicine later | — | planned | Anish | Upstream feature; enable for Farmicine when needed |
-| Twilio Messaging / Voice | SMS, voice | IN, US | none | — | planned | Anish | B4: adapters against local fakes |
+| Twilio Messaging | SMS receive, status callbacks, STOP/START consent | US, global | none | webhook auth token `env:` reference in `webhook_secret_ref`; `settings.publicWebhookUrl`, `settings.accountSid` | local_verified (signature algorithm checked against Twilio's documented example; inbound, status, STOP, mismatched account) | Anish (account, sender registration) | Sandbox: Twilio test number to an approved internal recipient; send path not built |
+| Twilio Voice | calls | US, global | none | — | planned | Anish | Later B4 slice |
 | Exotel SMS / Voice | SMS (DLT), voice | IN | none | — | planned | Anish | B4 |
-| Meta WhatsApp Cloud API | messaging, templates | IN | none | — | planned | Anish | B4 |
+| Meta WhatsApp Cloud API | receive, delivery statuses, STOP consent, 24 h service window, webhook challenge | IN, global | none | app secret `env:` reference in `webhook_secret_ref`; `settings.verifyTokenRef` | local_verified (fixtures: signature over raw bytes, challenge, dedupe, statuses, STOP) | Anish (Meta app, WABA, phone number, Embedded Signup) | Sandbox: Meta test number webhook; send, templates and media not built |
 | Telegram Bot API | standard and business bot | — | none | — | planned | Anish | B5 |
 | WeChat Official Account / WeCom | messaging, customer service | CN | none | — | planned | Anish | B5; needs PIPL review before any live use |
