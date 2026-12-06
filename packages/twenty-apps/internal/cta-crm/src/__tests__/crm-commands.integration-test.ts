@@ -202,4 +202,39 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(note.bodyV2.markdown).toContain('## Escalations for Anish');
     expect(note.bodyV2.markdown).toContain('## Follow up today');
   });
+
+  it('lets a purchase agent record a supplier quote once over HTTP', async () => {
+    const suffix = uniqueSuffix();
+    const body = {
+      sourceReference: `extract-purchase-agent:it:${suffix}`,
+      supplierName: `Integration Supplier ${suffix}`,
+      productName: `Bacopa extract 20% ${suffix}`,
+      price: 2100,
+      currency: 'INR',
+      quantity: 500,
+      quantityUnit: 'kg',
+      quotedOn: '2026-12-05',
+      agent: 'extract-purchase-agent',
+    };
+    const post = async () => {
+      const response = await fetch(`${process.env.TWENTY_API_URL}/s/supplier-quotes`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.TWENTY_API_KEY}` },
+        body: JSON.stringify(body),
+      });
+      return (await response.json()) as CommandResult & { supplierQuoteId: string };
+    };
+
+    const first = await post();
+    const retry = await post();
+    const { supplierQuotes } = await graphql<{ supplierQuotes: { edges: { node: { pricePerKg: { amountMicros: number }; quantityKg: number } }[] } }>(
+      `query ($ref: String!) { supplierQuotes(filter: { sourceReference: { eq: $ref } }) { edges { node { pricePerKg { amountMicros } quantityKg } } } }`,
+      { ref: body.sourceReference },
+    );
+
+    expect(first).toMatchObject({ ok: true, outcome: 'created' });
+    expect(retry).toMatchObject({ ok: true, outcome: 'already_recorded', supplierQuoteId: first.supplierQuoteId });
+    expect(supplierQuotes.edges).toHaveLength(1);
+    expect(Number(supplierQuotes.edges[0]?.node.pricePerKg.amountMicros)).toBe(2_100_000_000);
+  });
 });

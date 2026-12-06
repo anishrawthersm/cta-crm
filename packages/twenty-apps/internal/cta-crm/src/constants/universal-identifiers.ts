@@ -77,4 +77,5 @@ export const LOGIC_FUNCTION_IDS = {
   rankFollowUps: '30eae7c7-ed7d-4ce1-b89b-ebe1be0f8fe4',
   draftQuotation: 'a9e2c737-cfce-4b68-bcdc-ed457242e667',
   dailyDigest: '02e521e0-0687-4823-b65f-28b5cad04593',
+  recordSupplierQuote: '99410805-a993-4093-8a6e-508b2a890047',
 } as const;
