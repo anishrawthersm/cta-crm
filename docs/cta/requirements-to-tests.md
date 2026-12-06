@@ -11,7 +11,7 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 | AC | Requirement | Build | Test | Status |
 |---|---|---|---|---|
 | AC-01 | Tenant and field isolation: colliding external IDs, no cross-tenant read/search/export/stream/download/report/inference; restricted fields stay restricted | B0 (CTA tables), B1 (objects, fields), B3 (AI retrieval) | `src/platform/__tests__/tenant-isolation.integration-test.ts`; planned: `src/domain/__tests__/field-access.integration-test.ts`, `src/ai/__tests__/retrieval-isolation.spec.ts` | partial (B0) |
-| AC-02 | Lead converts once; versioned transition rules; quote approval freezes revision; repeated ERP request has one outcome; links and audit survive merge | B1, B6 | planned: `src/domain/sales/__tests__/lead-conversion.integration-test.ts`, `stage-transition.integration-test.ts`, `merge.integration-test.ts`, `src/domain/quotes/__tests__/erp-handoff.integration-test.ts` | planned |
+| AC-02 | Lead converts once; versioned transition rules; quote approval freezes revision; repeated ERP request has one outcome; links and audit survive merge | B1, B6 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/convert-enquiry.spec.ts`, `transition-record.spec.ts`, `merge-records.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/__tests__/crm-commands.integration-test.ts`; planned: quote approval freeze and ERP request (B6) | partial (B1) |
 | AC-03 | Inbound reliability: duplicate, delayed, out-of-order, forged callbacks, worker crash, failed page commit → one correct timeline; cursor and replay inspectable | B0 (receipt + dedupe), B2 (cursors) | `src/ingress/__tests__/duplicate-webhook.integration-test.ts`, `src/platform/inbound/__tests__/receipt-processor.integration-test.ts`; planned: `src/platform/sync/__tests__/sync-cursor.integration-test.ts` | partial (B0) |
 | AC-04 | Ambiguous dispatch: timeout after possible acceptance, throttling, missed callback, outage → reconciliation; safe retry reuses key | B2 | planned: `src/platform/delivery/__tests__/ambiguous-dispatch.integration-test.ts` | planned |
 | AC-05 | Consent and scheduling: revoke after schedule, STOP, edit after approval, quiet hours/holiday/DST → pending actions suppressed with reason | B2, B6 | planned: `src/domain/policy/__tests__/dispatch-eligibility.spec.ts` | planned |
@@ -25,7 +25,7 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 | AC-13 | Calendar/contacts: recurrence exception, update, cancel, private events, conflicts, gap recovery, contact delete | B2 (upstream for Google/Microsoft) | upstream; planned CTA wrapper: `src/connectors/calendar/__tests__/*` | upstream |
 | AC-14 | Sequence stops on reply/opt-out/conversion; in-flight workflow pinned; SLA business hours, priority, transfer, concurrent agents | B2 (SLA), B6 (workflows) | planned: `src/domain/service/__tests__/sla-clock.spec.ts`, `src/domain/workflow/__tests__/version-pinning.integration-test.ts` | planned |
 | AC-15 | AI traceability, approval replay/stale rejection, budget concurrency, disallowed data, deleted citation, refusal, fallback, partial, manual continuity, eval thresholds | B3 | planned: `src/ai/__tests__/gateway.spec.ts`, `approvals.spec.ts`, `budget.integration-test.ts`, `src/ai/evals/*` | planned |
-| AC-16 | Import reconciliation, preserved suppressions, forecast/funnel vs snapshots and dated FX, permissioned exports | B1 (import), B6 (reports) | planned: `src/import/__tests__/dry-run-import.integration-test.ts`, `src/reports/__tests__/*` | planned |
+| AC-16 | Import reconciliation, preserved suppressions, forecast/funnel vs snapshots and dated FX, permissioned exports | B1 (import), B6 (reports) | `packages/twenty-apps/internal/cta-crm/src/import/__tests__/plan-import.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/import/__tests__/import.integration-test.ts`; planned: suppressions, forecast, FX, permissioned exports | partial (B1) |
 | AC-17 | Fresh setup, safe migration, accessibility, load, key rotation, disconnect, restore, erasure replay, monitoring, kill switches | B0 (fresh setup, migrations, readiness), B7 (rest) | `src/platform/database/__tests__/migrations.integration-test.ts`, `src/ingress/__tests__/readiness.integration-test.ts`, `scripts/check-local-stack.sh`; planned: `scripts/restore-drill.sh`, load and a11y suites | partial (B0) |
 
 ## §1 Benchmark and design decisions
@@ -45,7 +45,7 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 | R-2.1-3 | List, board, calendar, record views; quick create; mobile layouts; keyboard/screen-reader deal moves | B1 | upstream; planned: `packages/twenty-e2e-testing` a11y check for CTA pipelines | upstream |
 | R-2.1-4 | Admin schema/layout config, pipelines, assignment, locales, business hours, holidays, currencies, budgets, sandboxes; IANA zones for rules, UTC instants | B1, B2 | planned: `src/domain/calendar/__tests__/business-hours.spec.ts` | planned |
 | R-2.1-5 | Publish configuration with immutable version and change preview | B6 | planned: `src/platform/config/__tests__/config-version.integration-test.ts` | planned |
-| R-2.1-6 | Custom objects and typed fields with stable API keys, permissions, validation, relations, indexes, import mapping, audit | B1 | upstream (Twenty metadata); CTA objects: planned `app/__tests__/app-install.integration-test.ts` | planned |
+| R-2.1-6 | Custom objects and typed fields with stable API keys, permissions, validation, relations, indexes, import mapping, audit | B1 | `packages/twenty-apps/internal/cta-crm/src/__tests__/global-setup.ts` (app installs on a live server before every integration run) | tested (B1) |
 | R-2.1-7 | Preview formula/validation changes; dependency tracking before retiring a field; definition version resolvable for pending jobs | B6 | planned | planned |
 
 ## §2.2 Sales and customer success
@@ -54,12 +54,12 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 |---|---|---|---|---|
 | R-2.2-1 | Lead capture from forms, imports, connectors, API, inbox; source, attribution, consent, owner, status, qualification | B1, B2 | planned: `src/domain/sales/__tests__/lead-capture.integration-test.ts` | planned |
 | R-2.2-2 | Explainable routing (territory, language, skills, hours, workload, round robin) with overrides | B6 | planned: `src/domain/routing/__tests__/assignment.spec.ts` | planned |
-| R-2.2-3 | Lead conversion creates/links contact, account, optional opportunity in one transaction, once; preserves origin and identifiers | B1 | planned: `src/domain/sales/__tests__/lead-conversion.integration-test.ts` | planned |
+| R-2.2-3 | Lead conversion creates/links contact, account, optional opportunity in one transaction, once; preserves origin and identifiers | B1 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/convert-enquiry.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/__tests__/crm-commands.integration-test.ts` | tested (B1) |
 | R-2.2-4 | Account hierarchy, relationship maps, buying roles, team ownership, tags, segments, health, history | B1, B6 | planned | planned |
-| R-2.2-5 | Contact merge with field selection, audit, preserved external IDs; steward queue for ambiguous matches with verifier and evidence | B1 | planned: `src/domain/sales/__tests__/merge.integration-test.ts` | planned |
+| R-2.2-5 | Contact merge with field selection, audit, preserved external IDs; steward queue for ambiguous matches with verifier and evidence | B1 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/merge-records.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/__tests__/crm-commands.integration-test.ts`; steward queue planned | partial (B1) |
 | R-2.2-6 | Pipelines, stage gates, participants, stage history, forecast category, quota, close reasons; multi-pipeline, multi-currency, snapshots | B1, B6 | planned: `src/domain/sales/__tests__/stage-transition.integration-test.ts` | planned |
-| R-2.2-7 | Actions (transition, approve, reopen, win, lose) separate from field edits; record version enforced on transitions | B1 | planned: `src/domain/sales/__tests__/stage-transition.integration-test.ts` | planned |
-| R-2.2-8 | Products, price books, line items, discounts, bundles, quote versions, approval, PDF preview, share link, expiry, signature callback, win handoff; freeze accepted revision | B1 (CTA Quotation), B6 | planned: `src/domain/quotes/__tests__/quote-revision.integration-test.ts` | planned |
+| R-2.2-7 | Actions (transition, approve, reopen, win, lose) separate from field edits; record version enforced on transitions | B1 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/transition-record.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/__tests__/crm-commands.integration-test.ts` | tested (B1) |
+| R-2.2-8 | Products, price books, line items, discounts, bundles, quote versions, approval, PDF preview, share link, expiry, signature callback, win handoff; freeze accepted revision | B1 (CTA Quotation), B6 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/transition-record.spec.ts` (quotation revisions); planned: price books, approval, PDF, signature (B6) | partial (B1) |
 | R-2.2-9 | Contracts, renewals, upsells, account plans, onboarding, CS tasks, health signals with definitions and freshness | B6 | planned | planned |
 | R-2.2-10 | Idempotent ERP order request with stable quote/line IDs; pending/accepted/rejected/reconciliation; ERP summaries with freshness | B6 | planned: `src/domain/quotes/__tests__/erp-handoff.integration-test.ts` | planned |
 
@@ -101,12 +101,12 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 |---|---|---|---|---|
 | R-3-1 | Aggregates per domain table (Organization … AI) | B0 (InboundReceipt, OutboxEvent, ChannelConnection, idempotency), B1+ | B0: `src/platform/database/__tests__/migrations.integration-test.ts` | partial (B0) |
 | R-3-2 | Immutable opaque IDs, tenant-aware FKs, timestamps, actor, source, optimistic version, deletion state | B0 (CTA tables) | `src/platform/__tests__/tenant-isolation.integration-test.ts` (tenant-aware FK case) | partial (B0) |
-| R-3-3 | Money as fixed-precision decimal with currency and FX basis | B1 | planned: `src/domain/money/__tests__/money.spec.ts` | planned |
+| R-3-3 | Money as fixed-precision decimal with currency and FX basis | B1 | `packages/twenty-apps/internal/cta-crm/src/import/__tests__/plan-import.spec.ts` (prices as integer micros with currency); FX basis planned | partial (B1) |
 | R-3-4 | Event time, provider time and ingestion time stored separately | B0 | `src/platform/inbound/__tests__/receipt-processor.integration-test.ts` | tested (B0) |
 | R-3-5 | External IDs scoped by tenant, connector account, resource type, provider ID | B0 (receipt dedupe scope), B2 | `src/platform/__tests__/tenant-isolation.integration-test.ts` (colliding IDs) | partial (B0) |
 | R-3-6 | Normalized email and E.164 phone plus original; alias normalization only as duplicate hint; messenger ID scopes; shared numbers/mailboxes not mis-attached | B1, B2 | planned: `src/domain/identity/__tests__/contact-point.spec.ts` | planned |
 | R-3-7 | Channel-specific conversations, native thread keys, directional participants, typed associations; delivery truth as provider events; versioned bodies | B2 | planned | planned |
-| R-3-8 | Append-only histories for stages, configs, policy decisions, audited actions | B1 | planned: `src/domain/audit/__tests__/append-only.integration-test.ts` | planned |
+| R-3-8 | Append-only histories for stages, configs, policy decisions, audited actions | B1 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/transition-record.spec.ts` (stage history with rules version); config and policy histories planned | partial (B1) |
 | R-3-9 | Erasure propagates to search, analytics, caches, embeddings, storage; rerun after restore | B7 | planned | planned |
 | R-3-10 | Authoritative source per entity/field; sync origin, external version, hash, mapping version; conflict strategies; loop prevention | B6 | planned | planned |
 
@@ -191,7 +191,7 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 |---|---|---|---|---|
 | R-8.1-1 | Record and conversation summaries with citations and uncertainty (CTA: one-paragraph Company summary) | B3 | planned: `src/ai/tasks/__tests__/record-summary.spec.ts` | planned |
 | R-8.1-2 | Reply and call preparation as editable drafts (CTA: quote drafting saved as Draft only) | B3 | planned: `src/ai/tasks/__tests__/quote-draft.spec.ts` | planned |
-| R-8.1-3 | Extraction and triage as suggestions with evidence and confidence (CTA: enquiry classification ENQUIRY/CM_ENQUIRY/QTY_UNSTATED/PORTAL_BROADCAST/NOISE/ESCALATE, kg normalisation, dedup) | B2, B3 | planned: `src/ai/tasks/__tests__/enquiry-parser.spec.ts`, `src/domain/enquiry/__tests__/quantity-normalisation.spec.ts` | planned |
+| R-8.1-3 | Extraction and triage as suggestions with evidence and confidence (CTA: enquiry classification ENQUIRY/CM_ENQUIRY/QTY_UNSTATED/PORTAL_BROADCAST/NOISE/ESCALATE, kg normalisation, dedup) | B2, B3 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/quantity.spec.ts` (kg normalisation); classifier planned for B2/B3 | partial (B1) |
 | R-8.1-4 | Call notes and coaching from authorized recordings | B4+ | planned | planned |
 | R-8.1-5 | CRM and knowledge Q&A with caller permissions and citations (CTA: via MCP read access) | B6 | planned | planned |
 | R-8.1-6 | Workflow authoring as typed draft | B6 | planned | planned |
@@ -226,8 +226,8 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 | ID | Requirement | Build | Test | Status |
 |---|---|---|---|---|
 | R-10-1 | Reports listed in §10 with metric definition, zone, currency, basis, refresh, drill-down; win rate and weighted pipeline formulas; snapshots; permissioned exports | B6 | planned: `src/reports/__tests__/*` | planned |
-| R-10-2 | Migration: mapping presets, CSV/XLSX, preview, duplicates, batches, reconcile counts; blank vs omitted vs cleared; original IDs; bounded rollback; opt-outs preserved; outbound disabled on imported records | B1 | planned: `src/import/__tests__/dry-run-import.integration-test.ts` | planned |
-| R-10-3 | CTA seed sheets (Extract Price v2, Raw Botanicals, Purchase Price, supplier contacts); never import SA Rawther Spices P Ltd records | B1 | planned: `src/import/__tests__/excluded-parties.spec.ts` | planned |
+| R-10-2 | Migration: mapping presets, CSV/XLSX, preview, duplicates, batches, reconcile counts; blank vs omitted vs cleared; original IDs; bounded rollback; opt-outs preserved; outbound disabled on imported records | B1 | `packages/twenty-apps/internal/cta-crm/src/import/__tests__/plan-import.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/import/__tests__/import.integration-test.ts`; rollback planned | partial (B1) |
+| R-10-3 | CTA seed sheets (Extract Price v2, Raw Botanicals, Purchase Price, supplier contacts); never import SA Rawther Spices P Ltd records | B1 | `packages/twenty-apps/internal/cta-crm/src/import/__tests__/plan-import.spec.ts` (excluded rows skipped and not stored), `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/excluded-parties.spec.ts` | tested (B1) |
 | R-10-4 | Two synthetic tenants locally; sandbox and pilot tenants; runbooks; deactivation checklist | B0 (two synthetic tenants), B7 | `src/platform/__tests__/tenant-isolation.integration-test.ts` | partial (B0) |
 
 ## §11 Administration and production operations
