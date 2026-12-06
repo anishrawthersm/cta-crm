@@ -70,4 +70,5 @@ export const LOGIC_FUNCTION_IDS = {
   transitionQuotation: 'fe663519-6785-4cab-ad7e-c1d9f146680c',
   transitionEnquiry: '7eef85dd-7eff-4127-990d-35bc5b0ba041',
   mergeCompanies: '8a4ea5a8-830d-446d-a9c6-767e51f1e991',
+  ingestEmailEnquiry: 'f6ca4858-b120-4370-8e50-3fd282b9a736',
 } as const;

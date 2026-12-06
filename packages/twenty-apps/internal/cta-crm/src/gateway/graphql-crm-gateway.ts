@@ -15,9 +15,9 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   company: { singular: 'company', plural: 'companies', selection: 'id name domainName { primaryLinkUrl } gstin partyType' },
   person: { singular: 'person', plural: 'people', selection: 'id name { firstName lastName } emails { primaryEmail } phones { primaryPhoneNumber } companyId' },
   opportunity: { singular: 'opportunity', plural: 'opportunities', selection: 'id name stage stageVersion amount { amountMicros currencyCode } sourceEnquiryKey companyId' },
-  enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg' },
+  enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt' },
   quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId' },
-  product: { singular: 'product', plural: 'products', selection: 'id name extractSpec' },
+  product: { singular: 'product', plural: 'products', selection: 'id name extractSpec botanical' },
   supplierQuote: { singular: 'supplierQuote', plural: 'supplierQuotes', selection: 'id name sourceReference' },
   stageTransition: { singular: 'stageTransition', plural: 'stageTransitions', selection: 'id' },
   mergeAudit: { singular: 'mergeAudit', plural: 'mergeAudits', selection: 'id' },
@@ -78,6 +78,17 @@ export class GraphqlCrmGateway implements CrmGateway {
     const data = await this.execute(
       `query FindRecords($ids: [UUID!]) { ${plural}(filter: { id: { in: $ids } }, first: 200) { edges { node { ${selection} } } } }`,
       { ids },
+    );
+    const connection = data[plural] as { edges: { node: CrmRecord }[] } | null;
+
+    return connection?.edges.map((edge) => edge.node) ?? [];
+  }
+
+  async listRecords(objectName: CrmObjectName, limit: number) {
+    const { plural, selection } = OBJECTS[objectName];
+    const data = await this.execute(
+      `query ListRecords($first: Int) { ${plural}(first: $first) { edges { node { ${selection} } } } }`,
+      { first: limit },
     );
     const connection = data[plural] as { edges: { node: CrmRecord }[] } | null;
 

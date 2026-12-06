@@ -9,6 +9,7 @@ import {
 
 const UNIQUE_FIELDS: Partial<Record<CrmObjectName, string[]>> = {
   opportunity: ['sourceEnquiryKey'],
+  enquiry: ['sourceMessageId'],
 };
 
 const readPath = (record: CrmRecord, path: string): unknown =>
@@ -40,7 +41,7 @@ export class InMemoryCrmGateway implements CrmGateway {
   }
 
   seed(objectName: CrmObjectName, record: Omit<CrmRecord, 'id'> & { id?: string }): CrmRecord {
-    const stored = { ...record, id: record.id ?? randomUUID() } as CrmRecord;
+    const stored = { createdAt: new Date().toISOString(), ...record, id: record.id ?? randomUUID() } as CrmRecord;
     this.table(objectName).set(stored.id, stored);
     return stored;
   }
@@ -55,6 +56,10 @@ export class InMemoryCrmGateway implements CrmGateway {
       const record = this.table(objectName).get(id);
       return record === undefined ? [] : [{ ...record }];
     });
+  }
+
+  async listRecords(objectName: CrmObjectName, limit: number) {
+    return this.all(objectName).slice(0, limit).map((record) => ({ ...record }));
   }
 
   async findOneBy(objectName: CrmObjectName, field: string, value: string) {

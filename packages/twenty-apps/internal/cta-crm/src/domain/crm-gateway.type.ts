@@ -22,6 +22,7 @@ export class DuplicateRecordError extends Error {
 export type CrmGateway = {
   findRecord(objectName: CrmObjectName, id: string): Promise<CrmRecord | undefined>;
   findRecords(objectName: CrmObjectName, ids: string[]): Promise<CrmRecord[]>;
+  listRecords(objectName: CrmObjectName, limit: number): Promise<CrmRecord[]>;
   findOneBy(
     objectName: CrmObjectName,
     field: string,
