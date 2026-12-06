@@ -14,5 +14,10 @@ Branch `cta/b3-ai-enquiry-parse`, stacked on `cta/b2-enquiry-ingest`. Part 1 (ga
 | `yarn test:unit` | 51 tests pass |
 | `yarn test` on live `twentycrm/twenty-app-dev:latest` (run twice) | 8 tests pass, including an AI-enriched event stored with 2000 kg, Dubai and the AI trace |
 
+## Added in hourly run 1
+- Follow-up ranking: `rank-follow-ups` (daily 08:00 IST cron + `POST /s/quotations/follow-ups`), recency × value × tier with reasons, written onto sent quotations.
+- Quote drafting: `draft-quotation` (`POST /s/quotations/draft`), DRAFT only, median recent INR supplier price + margin (default 15%), optional FX, basis recorded on `draftBasis`.
+- Tests: 59 unit, 10 live-server integration pass.
+
 ## Not yet done in B3
-Quote drafting (Draft only), follow-up ranking, Company summaries, approvals and the evaluation suite against the 50 reviewed enquiries.
+Company summaries (AI, via the gateway in the worker), the daily digest for Anish (escalations, new enquiries, top follow-ups, drafts waiting), approvals, and the evaluation suite against the 50 reviewed enquiries.
