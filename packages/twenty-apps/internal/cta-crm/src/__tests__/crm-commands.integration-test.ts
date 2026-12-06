@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+
+import { graphql, runDeployedFunction, uniqueSuffix } from './twenty-test-client';
+
+type CommandResult = { ok: boolean; code?: string } & Record<string, unknown>;
+
+const createEnquiry = async (name: string, buyerId?: string) => {
+  const data = await graphql<{ createEnquiry: { id: string; stageVersion: number } }>(
+    `mutation ($data: EnquiryCreateInput!) { createEnquiry(data: $data) { id stageVersion } }`,
+    { data: { name, status: 'QUALIFIED', quantity: 500, quantityUnit: 'KG', quantityKg: 500, source: 'INDIAMART', ...(buyerId ? { buyerId } : {}) } },
+  );
+
+  return data.createEnquiry;
+};
+
+const createCompany = async (name: string, extra: Record<string, unknown> = {}) => {
+  const data = await graphql<{ createCompany: { id: string } }>(
+    `mutation ($data: CompanyCreateInput!) { createCompany(data: $data) { id } }`,
+    { data: { name, ...extra } },
+  );
+
+  return data.createCompany.id;
+};
+
+const opportunitiesForEnquiry = async (enquiryId: string) => {
+  const data = await graphql<{ opportunities: { edges: { node: { id: string } }[] } }>(
+    `query ($key: String!) { opportunities(filter: { sourceEnquiryKey: { eq: $key } }) { edges { node { id } } } }`,
+    { key: enquiryId },
+  );
+
+  return data.opportunities.edges.map((edge) => edge.node.id);
+};
+
+describe('CTA CRM commands on a live Twenty instance', () => {
+  it('converts an enquiry exactly once, even when repeated and raced', async () => {
+    const suffix = uniqueSuffix();
+    const enquiry = await createEnquiry(`Ashwagandha 5% ${suffix}`);
+    const payload = {
+      enquiryId: enquiry.id,
+      expectedVersion: enquiry.stageVersion,
+      newBuyer: { name: `Integration Buyer ${suffix}` },
+      newContact: { firstName: 'Test', lastName: suffix, email: `buyer-${suffix}@example.com` },
+    };
+
+    const [first, second] = await Promise.all([
+      runDeployedFunction<CommandResult>('convert-enquiry', payload),
+      runDeployedFunction<CommandResult>('convert-enquiry', payload),
+    ]);
+    const third = await runDeployedFunction<CommandResult>('convert-enquiry', payload);
+
+    expect([first, second, third].every((result) => result.ok)).toBe(true);
+    expect(third.alreadyConverted).toBe(true);
+    expect(await opportunitiesForEnquiry(enquiry.id)).toHaveLength(1);
+
+    const { enquiry: stored } = await graphql<{ enquiry: { status: string; opportunityId: string; buyerId: string } }>(
+      `query ($id: UUID!) { enquiry(filter: { id: { eq: $id } }) { status opportunityId buyerId } }`,
+      { id: enquiry.id },
+    );
+
+    expect(stored.status).toBe('CONVERTED');
+    expect(stored.opportunityId).toBe(third.opportunityId);
+
+    const { stageTransitions } = await graphql<{ stageTransitions: { edges: unknown[] } }>(
+      `query ($id: String!) { stageTransitions(filter: { recordId: { eq: $id }, toStage: { eq: "CONVERTED" } }) { edges { node { id } } } }`,
+      { id: enquiry.id },
+    );
+
+    expect(stageTransitions.edges).toHaveLength(1);
+  });
+
+  it('sends a quotation only when complete and rejects a stale version', async () => {
+    const { createQuotation } = await graphql<{ createQuotation: { id: string; stageVersion: number } }>(
+      `mutation ($data: QuotationCreateInput!) { createQuotation(data: $data) { id stageVersion } }`,
+      { data: { name: `Q-${uniqueSuffix()}`, quantityKg: 500, incoterm: 'CIF' } },
+    );
+
+    const incomplete = await runDeployedFunction<CommandResult>('transition-quotation', {
+      recordId: createQuotation.id,
+      toStage: 'SENT',
+      expectedVersion: 1,
+    });
+    expect(incomplete).toMatchObject({ ok: false, code: 'MISSING_REQUIRED_FIELDS' });
+
+    const sent = await runDeployedFunction<CommandResult>('transition-quotation', {
+      recordId: createQuotation.id,
+      toStage: 'SENT',
+      expectedVersion: 1,
+      fields: {
+        pricePerKg: { amountMicros: 42_500_000, currencyCode: 'USD' },
+        validUntil: '2027-01-31',
+        paymentTerms: '50% advance',
+      },
+    });
+    expect(sent).toMatchObject({ ok: true, version: 2, toStage: 'SENT' });
+
+    const stale = await runDeployedFunction<CommandResult>('transition-quotation', {
+      recordId: createQuotation.id,
+      toStage: 'WON',
+      expectedVersion: 1,
+    });
+    expect(stale).toMatchObject({ ok: false, code: 'VERSION_CONFLICT' });
+  });
+
+  it('merges duplicate companies, relinks enquiries and writes a merge audit', async () => {
+    const suffix = uniqueSuffix();
+    const survivorId = await createCompany(`Merge Survivor ${suffix}`);
+    const duplicateId = await createCompany(`Merge Duplicate ${suffix}`, { gstin: '29ABCDE1234F1Z5' });
+    const enquiry = await createEnquiry(`Tulsi ${suffix}`, duplicateId);
+
+    const result = await runDeployedFunction<CommandResult>('merge-records', {
+      objectName: 'company',
+      recordIds: [survivorId, duplicateId],
+      survivorId,
+      reason: 'integration test',
+    });
+
+    expect(result).toMatchObject({ ok: true, survivorId });
+
+    const { enquiry: relinked } = await graphql<{ enquiry: { buyerId: string } }>(
+      `query ($id: UUID!) { enquiry(filter: { id: { eq: $id } }) { buyerId } }`,
+      { id: enquiry.id },
+    );
+    expect(relinked.buyerId).toBe(survivorId);
+
+    const { mergeAudit } = await graphql<{ mergeAudit: { survivorId: string; preservedIdentifiers: { gstin: string | null }[] } }>(
+      `query ($id: UUID!) { mergeAudit(filter: { id: { eq: $id } }) { survivorId preservedIdentifiers } }`,
+      { id: result.mergeAuditId },
+    );
+    expect(mergeAudit.survivorId).toBe(survivorId);
+    expect(mergeAudit.preservedIdentifiers.map((identifier) => identifier.gstin)).toContain('29ABCDE1234F1Z5');
+  });
+});
