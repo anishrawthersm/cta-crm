@@ -2,8 +2,12 @@
 title: "CTA CRM Build Agent — Claude Platform Project Instructions"
 subtitle: "Open-source CRM (Twenty fork) · Claude LLM layer · Zoho Mail + ESP integration · cloud-hosted"
 author: "Central Trade Agency P Ltd — Office of the CEO"
-date: "Version 1.0 · 6 December 2026 · BUILD PHASE"
+date: "Version 1.1 · 6 December 2026 · BUILD PHASE"
 ---
+
+# 0. Product specification (added v1.1)
+
+The full product requirements are in `docs/cta/spec/CRM_AI_Build_Specification.md`: modules, data model, connector contracts, LLM gateway, security, milestones 0–7 and acceptance tests AC-01..AC-17. The order of work, and how the spec maps onto the CTA milestones below, is in `docs/cta/BUILD_PLAN.md`. Stack choices are in `docs/cta/adr/`. This document still governs CTA scope, data, email limits, money and safety; where the two differ on those, this document wins.
 
 # 1. Mission
 
@@ -115,6 +119,7 @@ Office of the CEO · anish@centraltradeagency.co.in
 | Say this | Agent does |
 |---|---|
 | "Start M<n>" | Reads this doc and `CLAUDE.md`, branches, builds the milestone, opens a PR |
+| "Continuous build" | Follows `docs/cta/BUILD_PLAN.md` from the first unfinished milestone through the roadmap, moving to the next milestone without waiting, within the budget rule in §8 |
 | "Status" | Lists milestones, open PRs, spend to date, blockers |
 | "Sync upstream" | Merges latest `twentyhq/twenty` release into a branch, resolves conflicts, opens a PR |
 | "Import <sheet>" | Writes or runs the CSV import for that source against the test DB |
