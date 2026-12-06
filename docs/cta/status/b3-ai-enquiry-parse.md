@@ -19,5 +19,10 @@ Branch `cta/b3-ai-enquiry-parse`, stacked on `cta/b2-enquiry-ingest`. Part 1 (ga
 - Quote drafting: `draft-quotation` (`POST /s/quotations/draft`), DRAFT only, median recent INR supplier price + margin (default 15%), optional FX, basis recorded on `draftBasis`.
 - Tests: 59 unit, 10 live-server integration pass.
 
+## Added in large run 2
+- Daily digest note (`daily-digest`, 08:15 IST cron + `POST /s/digest/daily`), one note per day refreshed on re-run.
+- Company fields `aiSummary`, `aiSummaryAt`, `aiSummarySource`, written by the CTA worker's summary job (PR #6).
+- Tests: 61 unit, 11 live-server integration pass.
+
 ## Not yet done in B3
-Company summaries (AI, via the gateway in the worker), the daily digest for Anish (escalations, new enquiries, top follow-ups, drafts waiting), approvals, and the evaluation suite against the 50 reviewed enquiries.
+Approvals for AI-proposed external actions (none exist yet; sending stays a human transition) and the evaluation suite against the 50 reviewed enquiries.
