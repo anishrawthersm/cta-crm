@@ -1,0 +1,21 @@
+# Release registry
+
+Spec §12.1. One row per vendor, account, market and capability. Status is one of `planned`, `local_verified`, `sandbox_verified`, `pilot_verified`, `production_verified`, `blocked`. Credentials appear only as references (`env:NAME`), never values. Account owner for every external provider is Anish (the agent creates no accounts).
+
+Last revised: 6 December 2026 (B0).
+
+| Vendor / adapter | Capability | Market | Account / test identity | Credential reference | Status | Owner | Reason / next evidence |
+|---|---|---|---|---|---|---|---|
+| CTA synthetic `test-channel` | receive (webhook, signature, dedupe) | local | synthetic workspaces in tests | `env:CTA_TEST_WEBHOOK_SECRET` | local_verified | agent | `src/ingress/__tests__/duplicate-webhook.integration-test.ts` |
+| Zoho Mail (IMAP, imap.zoho.com) for mail@centraltradeagency.com | receive, read-only (never mark read, move, label or delete) | IN / .com DC | mail@centraltradeagency.com | planned: `env:CTA_ZOHO_MAIL_COM_MAIN` | planned | Anish (app password or OAuth client) | B2: adapter against fake IMAP server, then a read-only live probe with Anish's credential |
+| Zoho Mail (IMAP, imap.zoho.in) for .co.in mailboxes | receive | IN / .in DC | info@, sales@centraltradeagency.co.in | planned | planned | Anish | B2 |
+| Zoho Mail SMTP / API send | send from info@ and sales@ (disabled by default, per-mailbox switch) | IN | internal CTA recipients only | planned | planned | Anish | B2: fake SMTP tests; live check to internal addresses only after Anish turns the switch on |
+| Zoho ZeptoMail | ESP send, bounce/complaint webhook, unsubscribe | IN | none yet | planned | planned | Anish (account, domain verification) | B2: adapter against local fake; sandbox needs account |
+| Amazon SES | ESP send and event feedback | ap-south-1 | none yet | planned | planned | Anish | B2: adapter against local fake |
+| Anthropic Messages | text generation (`claude-sonnet-5-5` routine, `claude-opus-5-5` drafting) | — | CTA workspace key | planned: `env:CTA_ANTHROPIC_API_KEY` | planned | Anish (server secret) | B3: gateway tests with a fake provider; live smoke test needs the key on the server |
+| Gmail / Microsoft 365 (Twenty native sync) | mailbox and calendar sync | — | Farmicine later | — | planned | Anish | Upstream feature; enable for Farmicine when needed |
+| Twilio Messaging / Voice | SMS, voice | IN, US | none | — | planned | Anish | B4: adapters against local fakes |
+| Exotel SMS / Voice | SMS (DLT), voice | IN | none | — | planned | Anish | B4 |
+| Meta WhatsApp Cloud API | messaging, templates | IN | none | — | planned | Anish | B4 |
+| Telegram Bot API | standard and business bot | — | none | — | planned | Anish | B5 |
+| WeChat Official Account / WeCom | messaging, customer service | CN | none | — | planned | Anish | B5; needs PIPL review before any live use |
