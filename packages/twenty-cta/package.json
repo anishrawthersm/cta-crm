@@ -19,7 +19,8 @@
     "test:integration": "vitest run --project integration",
     "db:migrate": "tsx src/platform/database/migrate.cli.ts",
     "ingress:start": "tsx src/ingress/main.ts",
-    "worker:start": "tsx src/worker/main.ts"
+    "worker:start": "tsx src/worker/main.ts",
+    "ai:budget": "tsx src/ai/ai-budget.cli.ts"
   },
   "dependencies": {
     "imapflow": "^2.12.2",

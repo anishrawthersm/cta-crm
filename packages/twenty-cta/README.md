@@ -79,6 +79,8 @@ scripts/check-local-stack.sh --build    # build the fork image first
 | `CTA_TEST_IMAP_HOST`, `CTA_TEST_IMAP_PORT` | tests | GreenMail test server (default 127.0.0.1:3143) |
 | any `env:NAME` reference | ingress | Webhook secrets named by `cta.channel_connection.webhook_secret_ref` |
 
+Set or check a workspace's monthly AI budget: `yarn ai:budget set --workspace <id> --period 2026-12 --limit 20`, then `yarn ai:budget report --workspace <id>`.
+
 ## Connecting a Zoho mailbox (read-only)
 
 Design: `docs/cta/adr/0004-read-only-zoho-imap-connector.md`. Folders are opened with `EXAMINE`, so the server refuses any flag, move or delete; mail is never marked read.
