@@ -161,4 +161,31 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(quotation.followUpScore).toBeGreaterThan(0);
     expect(quotation.followUpReason).toContain('tier A');
   });
+
+  it('drafts a quotation from supplier quotes and stores it only as DRAFT', async () => {
+    const suffix = uniqueSuffix();
+    const { createProduct } = await graphql<{ createProduct: { id: string } }>(
+      `mutation ($data: ProductCreateInput!) { createProduct(data: $data) { id } }`,
+      { data: { name: `Moringa leaf powder ${suffix}`, standardMoqKg: 100 } },
+    );
+    await graphql(`mutation ($data: SupplierQuoteCreateInput!) { createSupplierQuote(data: $data) { id } }`, {
+      data: { name: `SQ-${suffix}`, productId: createProduct.id, pricePerKg: { amountMicros: 300_000_000, currencyCode: 'INR' }, quotedOn: new Date().toISOString().slice(0, 10) },
+    });
+    const enquiry = await createEnquiry(`Moringa ${suffix}`);
+    await graphql(`mutation ($id: UUID!, $data: EnquiryUpdateInput!) { updateEnquiry(id: $id, data: $data) { id } }`, {
+      id: enquiry.id,
+      data: { productId: createProduct.id, destination: 'Dubai' },
+    });
+
+    const result = await runDeployedFunction<CommandResult & { quotationId: string }>('draft-quotation', { enquiryId: enquiry.id, incoterm: 'FOB' });
+    const { quotation } = await graphql<{ quotation: { status: string; pricePerKg: { amountMicros: number }; moqKg: number; draftBasis: string } }>(
+      `query ($id: UUID!) { quotation(filter: { id: { eq: $id } }) { status pricePerKg { amountMicros } moqKg draftBasis } }`,
+      { id: result.quotationId },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(quotation).toMatchObject({ status: 'DRAFT', moqKg: 100 });
+    expect(Number(quotation.pricePerKg.amountMicros)).toBe(345_000_000);
+    expect(quotation.draftBasis).toContain('margin 15%');
+  });
 });

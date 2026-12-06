@@ -37,6 +37,7 @@ export default defineObject({
     numberField({ universalIdentifier: '1d06d5cb-b436-4168-88ee-9583c52fd7a4', name: 'followUpScore', label: 'Follow-up score', icon: 'IconFlame', description: 'Recency × value × tier; higher means chase first' }),
     textField({ universalIdentifier: 'b0d49d98-7541-495e-b045-9468dc9403a2', name: 'followUpReason', label: 'Follow-up reason', icon: 'IconBulb' }),
     dateTimeField({ universalIdentifier: '70e6fd67-76f2-4f7d-ab04-73cab46d49e3', name: 'followUpRankedAt', label: 'Ranked at', icon: 'IconClock' }),
+    textField({ universalIdentifier: 'e3750916-f7e3-43c4-9b00-58fcb190240d', name: 'draftBasis', label: 'Draft basis', icon: 'IconCalculator', description: 'How a drafted price was worked out' }),
     textField({ universalIdentifier: '0b8829f9-8f7c-4f38-86a8-bcfb3561bd26', name: 'lostReason', label: 'Lost reason', icon: 'IconThumbDown' }),
     dateTimeField({ universalIdentifier: 'cb2ecdbd-3872-472f-89f4-a820f912af76', name: 'sentAt', label: 'Sent at', icon: 'IconSend' }),
     dateTimeField({ universalIdentifier: '46702f61-f08a-4f07-90c9-66834c159a8f', name: 'decidedAt', label: 'Decided at', icon: 'IconGavel' }),

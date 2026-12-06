@@ -72,4 +72,5 @@ export const LOGIC_FUNCTION_IDS = {
   mergeCompanies: '8a4ea5a8-830d-446d-a9c6-767e51f1e991',
   ingestEmailEnquiry: 'f6ca4858-b120-4370-8e50-3fd282b9a736',
   rankFollowUps: '30eae7c7-ed7d-4ce1-b89b-ebe1be0f8fe4',
+  draftQuotation: 'a9e2c737-cfce-4b68-bcdc-ed457242e667',
 } as const;
