@@ -104,6 +104,16 @@ describe('outbox relay', () => {
     });
   });
 
+  it('publishes events from one transaction in the order they were written', async () => {
+    const ids = ['ffffffff-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '88888888-0000-4000-8000-000000000003'];
+    await withTenantTransaction(pool, WORKSPACE_A, (client) => insertOutboxEvents(client, ids.map((id) => envelopeFor(WORKSPACE_A, id))));
+
+    const published: EventEnvelope[] = [];
+    await relayOutbox({ pool, workspaceId: WORKSPACE_A, publisher: collectingPublisher(published), logger });
+
+    expect(published.map((envelope) => envelope.id)).toEqual(ids);
+  });
+
   it('ignores a second insert of the same event ID', async () => {
     const envelope = envelopeFor(WORKSPACE_A, '00000000-0000-4000-8000-00000000000d');
     const inserted = await withTenantTransaction(pool, WORKSPACE_A, async (client) =>
