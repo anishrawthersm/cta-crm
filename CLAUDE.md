@@ -1,3 +1,9 @@
+# CTA CRM — read this first
+
+This repository is **CTA CRM**, Central Trade Agency P Ltd's fork of Twenty. Before any work, read `docs/cta/INSTRUCTIONS.md` (mission, data model, email integration, milestones M0–M6, standing rules). Hard rules: feature branch per milestone (`cta/m<n>-<slug>`), PRs to `main` but never merge; no secrets in git; no external email from builds or tests; no cloud resources or paid accounts created by an agent; keep CTA code in `packages/twenty-cta/` or Twenty apps and log any core edit in `docs/cta/core-changes.md`; respect the AGPL / commercial-file boundary; escalate anything touching legal matters or SA Rawther Spices P Ltd to anish@centraltradeagency.co.in.
+
+---
+
 # CLAUDE.md
 
 Twenty is an open-source CRM — an Nx / Yarn 4 monorepo. Main packages: `twenty-front` (React 18, Jotai, Linaria, Vite), `twenty-server` (NestJS, TypeORM, PostgreSQL, Redis, GraphQL), `twenty-shared` (isomorphic types/utils), `twenty-ui`, `twenty-sdk` (application definitions and runtime), `twenty-cli` (standalone CLI), `twenty-e2e-testing` (Playwright).
