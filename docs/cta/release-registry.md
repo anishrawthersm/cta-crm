@@ -16,7 +16,8 @@ Last revised: 6 December 2026 (B4).
 | Gmail / Microsoft 365 (Twenty native sync) | mailbox and calendar sync | — | Farmicine later | — | planned | Anish | Upstream feature; enable for Farmicine when needed |
 | Twilio Messaging | SMS receive, status callbacks, STOP/START consent | US, global | none | webhook auth token `env:` reference in `webhook_secret_ref`; `settings.publicWebhookUrl`, `settings.accountSid` | local_verified (signature algorithm checked against Twilio's documented example; inbound, status, STOP, mismatched account) | Anish (account, sender registration) | Sandbox: Twilio test number to an approved internal recipient; send path not built |
 | Twilio Voice | calls | US, global | none | — | planned | Anish | Later B4 slice |
-| Exotel SMS / Voice | SMS (DLT), voice | IN | none | — | planned | Anish | B4 |
+| Exotel SMS | receive, status callbacks, STOP/START and DND (NCPR) opt-out | IN | none | callback token `env:` reference in `webhook_secret_ref` | local_verified (fixtures) | Anish (Exotel account, TRAI DLT registration) | Trial account callback to the CTA ingress; outbound needs DLT entity, header and templates |
+| Exotel Voice | calls | IN | none | — | planned | Anish | Later B4 slice |
 | Meta WhatsApp Cloud API | receive, delivery statuses, STOP consent, 24 h service window, webhook challenge | IN, global | none | app secret `env:` reference in `webhook_secret_ref`; `settings.verifyTokenRef` | local_verified (fixtures: signature over raw bytes, challenge, dedupe, statuses, STOP) | Anish (Meta app, WABA, phone number, Embedded Signup) | Sandbox: Meta test number webhook; send, templates and media not built |
 | Telegram Bot API | standard and business bot | — | none | — | planned | Anish | B5 |
 | WeChat Official Account / WeCom | messaging, customer service | CN | none | — | planned | Anish | B5; needs PIPL review before any live use |

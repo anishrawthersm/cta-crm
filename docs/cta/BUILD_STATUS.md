@@ -12,7 +12,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | [#3](https://github.com/anishrawthersm/cta-crm/pull/3) (draft) | done locally; real-sheet import waits on blocker 4 | ~$19 |
 | B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | [#4](https://github.com/anishrawthersm/cta-crm/pull/4), [#5](https://github.com/anishrawthersm/cta-crm/pull/5) (drafts) | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
 | B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; company summaries, daily digest and evaluation suite done; approvals deferred until AI proposes external actions; live AI waits on blocker 6 | Console $31.86 at start of large run 2 |
-| B4 | Messaging and calls | `cta/b4-messaging` (stacked on `cta/b3-ai-gateway`) | [#8](https://github.com/anishrawthersm/cta-crm/pull/8) (draft) | WhatsApp and Twilio SMS inbound done against fixtures; Exotel, voice and sending remain; sandboxes wait on Anish | Console $39.23 at start of large run 3 |
+| B4 | Messaging and calls | `cta/b4-messaging` (stacked on `cta/b3-ai-gateway`) | [#8](https://github.com/anishrawthersm/cta-crm/pull/8) (draft) | WhatsApp, Twilio and Exotel inbound, consent ledger and eligibility done against fixtures; sending and voice wait on a sandbox account (blocker 7) | Console $46.40 at start of large run 4 |
 | B5 | Telegram and WeChat | — | — | not started | — |
 | B6 | Sales and service depth | — | — | not started | — |
 | B7 | Production rollout | — | — | not started | — |
@@ -155,6 +155,12 @@ Branch `cta/b4-messaging`, stacked on `cta/b3-ai-gateway`.
 - Twilio SMS inbound: `X-Twilio-Signature` (verified against Twilio's documented example), account check, inbound and status callbacks, STOP/START consent.
 - Sending, templates, media, Exotel and voice are not built; sandbox accounts are needed first.
 - Tests: `twenty-cta` 102 pass (+1 opt-in live check).
+
+## B4 additions (large run 4)
+- Exotel SMS inbound (India): callback URL token (Exotel does not sign callbacks; also restrict the route to Exotel IPs at the proxy), inbound and status callbacks, STOP/START consent, and `failed-dnd` (NCPR register) recorded as a marketing opt-out. Configure Exotel callbacks as POST.
+- Consent ledger (migration 0004): append-only `cta.consent_event` (forced RLS), idempotent on event ID, written by the worker before any event is published. Contact points normalised per channel (E.164 with India default; email lowercased), so an SMS STOP does not silence WhatsApp.
+- `checkContactEligibility`: allow/deny with reason, policy version and timestamp; latest event per purpose bucket (`all` and the requested purpose), an opt-out in either denies. START restores a global opt-out but not a DND marketing block. To be called by every future send at dispatch.
+- Tests: `twenty-cta` 112 pass (+1 opt-in live check).
 
 ## Blockers
 
