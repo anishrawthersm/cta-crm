@@ -7,7 +7,8 @@ export type CrmObjectName =
   | 'product'
   | 'supplierQuote'
   | 'stageTransition'
-  | 'mergeAudit';
+  | 'mergeAudit'
+  | 'note';
 
 export type CrmRecord = { id: string } & Record<string, unknown>;
 

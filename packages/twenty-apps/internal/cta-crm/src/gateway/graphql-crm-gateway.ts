@@ -16,11 +16,12 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   person: { singular: 'person', plural: 'people', selection: 'id name { firstName lastName } emails { primaryEmail } phones { primaryPhoneNumber } companyId' },
   opportunity: { singular: 'opportunity', plural: 'opportunities', selection: 'id name stage stageVersion amount { amountMicros currencyCode } sourceEnquiryKey companyId' },
   enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt productId destination' },
-  quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId sentAt enquiry { buyer { name tier } }' },
+  quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId sentAt followUpScore followUpReason enquiry { buyer { name tier } }' },
   product: { singular: 'product', plural: 'products', selection: 'id name extractSpec botanical standardMoqKg' },
   supplierQuote: { singular: 'supplierQuote', plural: 'supplierQuotes', selection: 'id name sourceReference pricePerKg { amountMicros currencyCode } quotedOn productId supplierId' },
   stageTransition: { singular: 'stageTransition', plural: 'stageTransitions', selection: 'id' },
   mergeAudit: { singular: 'mergeAudit', plural: 'mergeAudits', selection: 'id' },
+  note: { singular: 'note', plural: 'notes', selection: 'id title' },
 };
 
 type GraphqlResponse = {

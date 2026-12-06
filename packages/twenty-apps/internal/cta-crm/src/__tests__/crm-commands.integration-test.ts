@@ -188,4 +188,18 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(Number(quotation.pricePerKg.amountMicros)).toBe(345_000_000);
     expect(quotation.draftBasis).toContain('margin 15%');
   });
+
+  it('writes one daily digest note per day and refreshes it on re-run', async () => {
+    const first = await runDeployedFunction<{ ok: boolean; noteId: string }>('daily-digest', {});
+    const second = await runDeployedFunction<{ ok: boolean; noteId: string }>('daily-digest', {});
+    const { note } = await graphql<{ note: { title: string; bodyV2: { markdown: string } } }>(
+      `query ($id: UUID!) { note(filter: { id: { eq: $id } }) { title bodyV2 { markdown } } }`,
+      { id: first.noteId },
+    );
+
+    expect(second.noteId).toBe(first.noteId);
+    expect(note.title).toMatch(/^CTA daily digest \d{4}-\d{2}-\d{2}$/);
+    expect(note.bodyV2.markdown).toContain('## Escalations for Anish');
+    expect(note.bodyV2.markdown).toContain('## Follow up today');
+  });
 });
