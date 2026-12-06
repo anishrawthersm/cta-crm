@@ -16,7 +16,7 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   person: { singular: 'person', plural: 'people', selection: 'id name { firstName lastName } emails { primaryEmail } phones { primaryPhoneNumber } companyId' },
   opportunity: { singular: 'opportunity', plural: 'opportunities', selection: 'id name stage stageVersion amount { amountMicros currencyCode } sourceEnquiryKey companyId' },
   enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt' },
-  quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId' },
+  quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId sentAt enquiry { buyer { name tier } }' },
   product: { singular: 'product', plural: 'products', selection: 'id name extractSpec botanical' },
   supplierQuote: { singular: 'supplierQuote', plural: 'supplierQuotes', selection: 'id name sourceReference' },
   stageTransition: { singular: 'stageTransition', plural: 'stageTransitions', selection: 'id' },
@@ -93,6 +93,27 @@ export class GraphqlCrmGateway implements CrmGateway {
     const connection = data[plural] as { edges: { node: CrmRecord }[] } | null;
 
     return connection?.edges.map((edge) => edge.node) ?? [];
+  }
+
+  async listRecordsWhere(objectName: CrmObjectName, filter: Record<string, { eq: unknown }>, limit: number) {
+    const { plural, singular, selection } = OBJECTS[objectName];
+    const data = await this.execute(
+      `query ListRecordsWhere($filter: ${capitalize(singular)}FilterInput, $first: Int) { ${plural}(filter: $filter, first: $first) { edges { node { ${selection} } } } }`,
+      { filter, first: limit },
+    );
+    const connection = data[plural] as { edges: { node: CrmRecord }[] } | null;
+
+    return connection?.edges.map((edge) => edge.node) ?? [];
+  }
+
+  async updateRecord(objectName: CrmObjectName, id: string, patch: Record<string, unknown>) {
+    const { singular } = OBJECTS[objectName];
+    const mutation = `update${capitalize(singular)}`;
+    await this.execute(
+      `mutation UpdateRecord($id: UUID!, $data: ${capitalize(singular)}UpdateInput!) { ${mutation}(id: $id, data: $data) { id } }`,
+      { id, data: patch },
+      objectName,
+    );
   }
 
   async findOneBy(objectName: CrmObjectName, field: string, value: string) {

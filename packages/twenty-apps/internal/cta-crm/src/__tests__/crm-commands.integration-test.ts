@@ -141,4 +141,24 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ ok: true, fromStage: 'QUALIFIED', toStage: 'DISQUALIFIED' });
   });
+
+  it('ranks sent quotations for follow-up and writes the score', async () => {
+    const buyerId = await createCompany(`Tier A Buyer ${uniqueSuffix()}`, { tier: 'A' });
+    const enquiry = await createEnquiry(`Follow-up ${uniqueSuffix()}`, buyerId);
+    const { createQuotation } = await graphql<{ createQuotation: { id: string } }>(
+      `mutation ($data: QuotationCreateInput!) { createQuotation(data: $data) { id } }`,
+      { data: { name: `Q-FU-${uniqueSuffix()}`, enquiryId: enquiry.id, quantityKg: 500, incoterm: 'FOB', validUntil: '2027-03-31', paymentTerms: 'LC at sight', pricePerKg: { amountMicros: 40_000_000, currencyCode: 'USD' } } },
+    );
+    await runDeployedFunction('transition-quotation', { recordId: createQuotation.id, toStage: 'SENT', expectedVersion: 1 });
+
+    const result = await runDeployedFunction<{ ok: boolean; ranked: { quotationId: string; reason: string }[] }>('rank-follow-ups', { fxRatesToInr: { USD: 84 } });
+    const { quotation } = await graphql<{ quotation: { followUpScore: number; followUpReason: string } }>(
+      `query ($id: UUID!) { quotation(filter: { id: { eq: $id } }) { followUpScore followUpReason } }`,
+      { id: createQuotation.id },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(quotation.followUpScore).toBeGreaterThan(0);
+    expect(quotation.followUpReason).toContain('tier A');
+  });
 });
