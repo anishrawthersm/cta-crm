@@ -14,7 +14,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; company summaries, daily digest and evaluation suite done; approvals deferred until AI proposes external actions; live AI waits on blocker 6 | Console $31.86 at start of large run 2 |
 | B4 | Messaging and calls | `cta/b4-messaging` (stacked on `cta/b3-ai-gateway`) | [#8](https://github.com/anishrawthersm/cta-crm/pull/8) (draft) | WhatsApp, Twilio and Exotel inbound, consent ledger and eligibility done against fixtures; sending and voice wait on a sandbox account (blocker 7) | Console $46.40 at start of large run 4 |
 | B5 | Telegram and WeChat | — | — | not started | — |
-| B6 | Sales and service depth | — | — | not started | — |
+| B6 | Sales and service depth | `cta/b6-sales-depth` (stacked on `cta/b3-ai-enquiry-parse`) | [#9](https://github.com/anishrawthersm/cta-crm/pull/9) (draft) | supplier-quote writes for purchase agents and quotation approval with frozen terms done; workflows, sequences, ERP handoff and MCP guide remain | Console $46.40 at start of large run 4 |
 | B7 | Production rollout | — | — | not started | — |
 
 Earlier per-milestone spend figures were agent estimates (too high); Anish reported the Console meter at $18.06 after B2.
@@ -161,6 +161,12 @@ Branch `cta/b4-messaging`, stacked on `cta/b3-ai-gateway`.
 - Consent ledger (migration 0004): append-only `cta.consent_event` (forced RLS), idempotent on event ID, written by the worker before any event is published. Contact points normalised per channel (E.164 with India default; email lowercased), so an SMS STOP does not silence WhatsApp.
 - `checkContactEligibility`: allow/deny with reason, policy version and timestamp; latest event per purpose bucket (`all` and the requested purpose), an opt-out in either denies. START restores a global opt-out but not a DND marketing block. To be called by every future send at dispatch.
 - Tests: `twenty-cta` 112 pass (+1 opt-in live check).
+
+## B6 Sales and service depth (large run 4)
+Branch `cta/b6-sales-depth`, PR #9. Detail: `docs/cta/status/b6-sales-depth.md` on that branch.
+- `record-supplier-quote` (`POST /s/supplier-quotes`): purchase agents write supplier quotes once per `sourceReference`, with supplier and product find-or-create, per-kg conversion and excluded-party escalation (INSTRUCTIONS M6 exit path).
+- Quotation approval: `PENDING_APPROVAL` / `APPROVED`, approver ≠ submitter, approval bound to a terms hash, WON freezes the accepted terms.
+- Tests: app 70 unit + 13 live-server integration pass.
 
 ## Blockers
 
