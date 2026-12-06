@@ -75,6 +75,9 @@ scripts/check-local-stack.sh --build    # build the fork image first
 | `CTA_AI_MODEL_PRICES` | worker | JSON: `{"claude-sonnet-5-5": {"inputUsdPerMillionTokens": …, "outputUsdPerMillionTokens": …, "effectiveFrom": "YYYY-MM-DD", "source": "<pricing page URL>"}}`; a model without a price never runs |
 | `CTA_AI_DEFAULT_MONTHLY_BUDGET_USD` | worker | Monthly AI budget per workspace; no budget means every call is denied |
 | `CTA_ANTHROPIC_API_KEY` | worker | Anthropic API key (server secret) |
+| `CTA_TWENTY_WORKSPACE_ID` | worker | Twenty workspace the API key belongs to; enables daily Company summaries |
+| `CTA_SUMMARY_INTERVAL_MS` | worker | Company summary interval (default 86400000) |
+| `CTA_TEST_TWENTY_API_URL`, `CTA_TEST_TWENTY_API_KEY` | tests | Opt-in live check of the summary job against a Twenty server with the CTA app |
 | `CTA_TEST_DATABASE_URL` | tests | Throwaway test database |
 | `CTA_TEST_IMAP_HOST`, `CTA_TEST_IMAP_PORT` | tests | GreenMail test server (default 127.0.0.1:3143) |
 | any `env:NAME` reference | ingress | Webhook secrets named by `cta.channel_connection.webhook_secret_ref` |

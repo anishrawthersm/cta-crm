@@ -17,6 +17,8 @@ Spec §8 asks for a managed model gateway: model catalogue, versioned prompts, a
 7. **Failures:** one retry on transient provider errors (429, 529, 5xx, network); refusals and 4xx are final. Output that fails schema validation is rejected but its cost is still recorded.
 8. **Use in the pipeline:** an enriching publisher adds `data.aiParse` to inbound email events before they go to the app's ingest route. A disabled, denied or failed result is attached as a status, and the event is still delivered, so the rule-based classifier keeps working.
 
+9. **Company summaries** (`record-summary-v1`): a daily worker job reads recently changed companies with their enquiries, quotations, supplier quotes and activities, and writes `aiSummary`, `aiSummaryAt` and `aiSummarySource` (model, prompt version, run ID, cited record IDs). Citations not in the provided records are dropped. Excluded-party companies are never sent. A company whose last change was the summary write itself is skipped.
+
 ## Consequences
 
 - AI is inert until Anish sets the key, prices and a monthly budget on the server.
