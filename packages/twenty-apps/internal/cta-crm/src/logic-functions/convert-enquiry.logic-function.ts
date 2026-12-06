@@ -5,12 +5,10 @@ import { LOGIC_FUNCTION_IDS } from 'src/constants/universal-identifiers';
 import { convertEnquiry, type ConvertEnquiryInput } from 'src/domain/convert-enquiry.command';
 import { GraphqlCrmGateway } from 'src/gateway/graphql-crm-gateway';
 
+import { readCommandInput } from './read-command-input';
 import { resolveActor } from './resolve-actor';
 
-const handler = (
-  payload: Omit<ConvertEnquiryInput, 'actor'>,
-  context: LogicFunctionExecutionContext,
-) => convertEnquiry(new GraphqlCrmGateway(), { ...payload, actor: resolveActor(context) });
+const handler = (payload: unknown, context: LogicFunctionExecutionContext) => convertEnquiry(new GraphqlCrmGateway(), { ...readCommandInput<Omit<ConvertEnquiryInput, 'actor'>>(payload), actor: resolveActor(context) });
 
 export default defineLogicFunction({
   universalIdentifier: LOGIC_FUNCTION_IDS.convertEnquiry,

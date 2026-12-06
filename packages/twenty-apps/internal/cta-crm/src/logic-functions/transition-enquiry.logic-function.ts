@@ -6,14 +6,12 @@ import { ENQUIRY_TRANSITION_POLICY } from 'src/domain/enquiry-transitions';
 import { transitionRecord, type TransitionRecordInput } from 'src/domain/transition-record.command';
 import { GraphqlCrmGateway } from 'src/gateway/graphql-crm-gateway';
 
+import { readCommandInput } from './read-command-input';
 import { resolveActor } from './resolve-actor';
 
-const handler = (
-  payload: Omit<TransitionRecordInput, 'actor'>,
-  context: LogicFunctionExecutionContext,
-) =>
+const handler = (payload: unknown, context: LogicFunctionExecutionContext) =>
   transitionRecord(new GraphqlCrmGateway(), ENQUIRY_TRANSITION_POLICY, {
-    ...payload,
+    ...readCommandInput<Omit<TransitionRecordInput, 'actor'>>(payload),
     actor: resolveActor(context),
   });
 

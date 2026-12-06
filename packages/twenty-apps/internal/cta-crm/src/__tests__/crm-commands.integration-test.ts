@@ -129,4 +129,16 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(mergeAudit.survivorId).toBe(survivorId);
     expect(mergeAudit.preservedIdentifiers.map((identifier) => identifier.gstin)).toContain('29ABCDE1234F1Z5');
   });
+
+  it('accepts commands over the authenticated HTTP route', async () => {
+    const enquiry = await createEnquiry(`Route check ${uniqueSuffix()}`);
+    const response = await fetch(`${process.env.TWENTY_API_URL}/s/enquiries/transition`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.TWENTY_API_KEY}` },
+      body: JSON.stringify({ recordId: enquiry.id, toStage: 'DISQUALIFIED', expectedVersion: enquiry.stageVersion, reason: 'test' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, fromStage: 'QUALIFIED', toStage: 'DISQUALIFIED' });
+  });
 });

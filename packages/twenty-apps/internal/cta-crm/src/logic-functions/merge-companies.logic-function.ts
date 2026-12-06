@@ -5,12 +5,10 @@ import { LOGIC_FUNCTION_IDS } from 'src/constants/universal-identifiers';
 import { mergeRecords, type MergeRecordsInput } from 'src/domain/merge-records.command';
 import { GraphqlCrmGateway } from 'src/gateway/graphql-crm-gateway';
 
+import { readCommandInput } from './read-command-input';
 import { resolveActor } from './resolve-actor';
 
-const handler = (
-  payload: Omit<MergeRecordsInput, 'actor'>,
-  context: LogicFunctionExecutionContext,
-) => mergeRecords(new GraphqlCrmGateway(), { ...payload, actor: resolveActor(context) });
+const handler = (payload: unknown, context: LogicFunctionExecutionContext) => mergeRecords(new GraphqlCrmGateway(), { ...readCommandInput<Omit<MergeRecordsInput, 'actor'>>(payload), actor: resolveActor(context) });
 
 export default defineLogicFunction({
   universalIdentifier: LOGIC_FUNCTION_IDS.mergeCompanies,
