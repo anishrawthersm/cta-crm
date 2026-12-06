@@ -1,4 +1,5 @@
 import { createAdapterRegistry, type AdapterRegistry } from './adapter-registry.js';
+import { createExotelSmsAdapter } from './exotel-sms/exotel-sms.adapter.js';
 import { createImapMailAdapter } from './imap/imap-mail.adapter.js';
 import { createMetaWhatsappAdapter } from './meta-whatsapp/meta-whatsapp.adapter.js';
 import { createTestChannelAdapter } from './test-channel/test-channel.adapter.js';
@@ -11,4 +12,5 @@ export const createDefaultAdapterRegistry = (): AdapterRegistry =>
     createImapMailAdapter(),
     createMetaWhatsappAdapter(),
     createTwilioMessagingAdapter(),
+    createExotelSmsAdapter(),
   ]);
