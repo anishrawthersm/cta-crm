@@ -1,4 +1,9 @@
 **/**/.env
+# CTA: never commit environment files (docs/cta/INSTRUCTIONS.md §8). Upstream test fixtures stay tracked.
+**/.env*
+!**/.env.example
+!packages/twenty-server/.env.test
+!packages/twenty-server/.env.e2e-testing-server
 .DS_Store
 /.idea
 .claude/*
