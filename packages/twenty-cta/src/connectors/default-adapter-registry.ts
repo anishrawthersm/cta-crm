@@ -1,0 +1,6 @@
+import { createAdapterRegistry, type AdapterRegistry } from './adapter-registry.js';
+import { createTestChannelAdapter } from './test-channel/test-channel.adapter.js';
+
+// Real provider adapters are registered here as each milestone lands them.
+export const createDefaultAdapterRegistry = (): AdapterRegistry =>
+  createAdapterRegistry([createTestChannelAdapter()]);
