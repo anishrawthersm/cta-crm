@@ -102,6 +102,7 @@ Each LLM call logs model, tokens and cost to a table so monthly spend is visible
 - No cloud resources, domains, paid plans or third-party accounts are created by the agent — it writes the plan and the scripts; Anish executes.
 - No external email from any build or test. Test data uses `@example.com` or internal CTA addresses.
 - Budget: $3 per session ceiling; stop and report if a milestone looks like it will exceed $25 in total.
+- Continuous build run approved by Anish on 6 Dec 2026: spend limit $50 for that one run (overrides the $3 session ceiling for that run only). Report spend at every milestone and stop and report when $50 is reached.
 - If a run produces nothing, the report says why. A silent failure is worse than a loud one.
 - Escalate, never reply, on legal/regulatory matters and anything mentioning SA Rawther Spices P Ltd.
 
