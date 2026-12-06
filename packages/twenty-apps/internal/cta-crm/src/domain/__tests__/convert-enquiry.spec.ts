@@ -72,6 +72,29 @@ describe('convertEnquiry', () => {
     expect(gateway.all('stageTransition')).toHaveLength(1);
   });
 
+  it('reuses a contact created by a concurrent conversion', async () => {
+    const enquiry = seedEnquiry();
+    const createRecord = gateway.createRecord.bind(gateway);
+    // The competing conversion creates the same person just before ours does.
+    gateway.createRecord = async (objectName, data) => {
+      if (objectName === 'person' && gateway.all('person').length === 0) {
+        await createRecord('person', { ...data, name: { firstName: 'Other', lastName: 'Run' } });
+      }
+      return createRecord(objectName, data);
+    };
+
+    const result = await convertEnquiry(gateway, {
+      enquiryId: enquiry.id,
+      expectedVersion: 3,
+      actor: 'a',
+      newBuyer: { name: 'Race Buyer GmbH' },
+      newContact: { firstName: 'Lena', lastName: 'Kraus', email: 'lena@example.com' },
+    });
+
+    expect(result).toMatchObject({ ok: true, contactId: gateway.all('person')[0]?.id });
+    expect(gateway.all('person')).toHaveLength(1);
+  });
+
   it('links an existing company by name instead of creating a duplicate', async () => {
     const company = gateway.seed('company', { name: 'Hamburg Botanicals GmbH' });
     const enquiry = seedEnquiry();

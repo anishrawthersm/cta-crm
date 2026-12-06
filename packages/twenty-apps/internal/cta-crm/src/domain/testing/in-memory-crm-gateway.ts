@@ -10,6 +10,7 @@ import {
 const UNIQUE_FIELDS: Partial<Record<CrmObjectName, string[]>> = {
   opportunity: ['sourceEnquiryKey'],
   enquiry: ['sourceMessageId'],
+  person: ['emails.primaryEmail'],
 };
 
 const readPath = (record: CrmRecord, path: string): unknown =>
@@ -69,7 +70,8 @@ export class InMemoryCrmGateway implements CrmGateway {
 
   async createRecord(objectName: CrmObjectName, data: Record<string, unknown>) {
     for (const field of UNIQUE_FIELDS[objectName] ?? []) {
-      if (!isBlank(data[field]) && this.all(objectName).some((record) => record[field] === data[field])) {
+      const value = readPath(data as CrmRecord, field);
+      if (!isBlank(value) && this.all(objectName).some((record) => readPath(record, field) === value)) {
         throw new DuplicateRecordError(objectName);
       }
     }
