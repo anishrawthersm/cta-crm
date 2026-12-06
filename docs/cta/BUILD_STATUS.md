@@ -11,7 +11,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B0 | Foundation | `cta/b0-foundation` | [#2](https://github.com/anishrawthersm/cta-crm/pull/2) (draft) | done locally, push blocked on Anish | ~$6 |
 | B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | [#3](https://github.com/anishrawthersm/cta-crm/pull/3) (draft) | done locally; real-sheet import waits on blocker 4 | ~$19 |
 | B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | [#4](https://github.com/anishrawthersm/cta-crm/pull/4), [#5](https://github.com/anishrawthersm/cta-crm/pull/5) (drafts) | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
-| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; summaries and digest next; live AI waits on blocker 6 | Console $23.37 at start of hourly run 1 |
+| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; company summaries and daily digest done (large run 2); approvals and evaluation suite remain; live AI waits on blocker 6 | Console $31.86 at start of large run 2 |
 | B4 | Messaging and calls | — | — | not started | — |
 | B5 | Telegram and WeChat | — | — | not started | — |
 | B6 | Sales and service depth | — | — | not started | — |
@@ -135,6 +135,13 @@ Branch `cta/b3-ai-gateway`, stacked on `cta/b2-zoho-imap`. Design: ADR 0005.
 - **Quote drafting** (app): `draft-quotation` creates a DRAFT only: median of recent INR supplier quotes (120-day window, else latest 3, flagged) plus margin (default 15%, assumption), optional FX conversion, MOQ from the product, Incoterm place from the enquiry, 15-day validity, and the price basis on `draftBasis`. Refuses escalations, missing product, quotes or FX rate.
 - **Budget administration** (`twenty-cta`, `cta/b3-ai-gateway`): `yarn ai:budget set|report`, setting the monthly limit and reporting spend by task and model with open reservations.
 - Tests: app 59 unit + 10 live-server integration pass; `twenty-cta` 85 pass.
+
+## B3 Managed AI (large run 2 slices)
+
+- **Daily digest** (app, PR #7): `daily-digest` (08:15 IST cron, `POST /s/digest/daily`) writes one Twenty note per day: escalations for Anish (title only), new enquiries in the last 24 h by classification, top follow-ups, drafts waiting. Re-runs refresh the same note. Emailing it waits for an outbound send path.
+- **Company summaries** (`twenty-cta`, PR #6; fields in the app, PR #7): `record-summary-v1` via the gateway, daily worker job over recently changed companies. Writes `aiSummary`, `aiSummaryAt` and `aiSummarySource` (model, prompt version, run ID, cited record IDs, with any citation not in the provided records dropped). Excluded-party companies are never sent.
+- A live check against Twenty caught that it refuses nested one-to-many queries; quotations are now fetched in a second query.
+- Tests: app 61 unit + 11 live-server integration pass; `twenty-cta` 87 pass (+1 opt-in live Twenty check, passed locally).
 
 ## Blockers
 

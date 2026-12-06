@@ -189,8 +189,8 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 
 | ID | Requirement | Build | Test | Status |
 |---|---|---|---|---|
-| R-8.1-1 | Record and conversation summaries with citations and uncertainty (CTA: one-paragraph Company summary) | B3 | planned: `src/ai/tasks/__tests__/record-summary.spec.ts` | planned |
-| R-8.1-2 | Reply and call preparation as editable drafts (CTA: quote drafting saved as Draft only) | B3 | planned: `src/ai/tasks/__tests__/quote-draft.spec.ts` | planned |
+| R-8.1-1 | Record and conversation summaries with citations and uncertainty (CTA: one-paragraph Company summary) | B3 | `src/ai/__tests__/summarize-companies.integration-test.ts` (cited records only, excluded party skipped, AI off writes nothing, opt-in live Twenty run) | partial (B3) |
+| R-8.1-2 | Reply and call preparation as editable drafts (CTA: quote drafting saved as Draft only) | B3 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/draft-quotation.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/__tests__/crm-commands.integration-test.ts` (quotation drafted as DRAFT only, deterministic pricing with recorded basis) | partial (B3) |
 | R-8.1-3 | Extraction and triage as suggestions with evidence and confidence (CTA: enquiry classification ENQUIRY/CM_ENQUIRY/QTY_UNSTATED/PORTAL_BROADCAST/NOISE/ESCALATE, kg normalisation, dedup) | B2, B3 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/quantity.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/enquiry-classifier.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/ingest-email-enquiry.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/__tests__/ingest.integration-test.ts`; LLM parser in B3 | partial (B2) |
 | R-8.1-4 | Call notes and coaching from authorized recordings | B4+ | planned | planned |
 | R-8.1-5 | CRM and knowledge Q&A with caller permissions and citations (CTA: via MCP read access) | B6 | planned | planned |
