@@ -1,6 +1,11 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { createAiEnrichingPublisher } from '../ai/ai-enriching.publisher.js';
+import { createAiGateway, readAiGatewayConfig } from '../ai/ai-gateway.js';
+import { parseModelPrices } from '../ai/model-catalog.js';
+import { createAnthropicMessagesProvider } from '../ai/providers/anthropic-messages.provider.js';
 import { createDefaultAdapterRegistry } from '../connectors/default-adapter-registry.js';
+import { resolveCredentialReference } from '../platform/credentials/credential-reference.js';
 import { createDatabasePool } from '../platform/database/create-database-pool.js';
 import { createLogger } from '../platform/logging/logger.js';
 import { createLogEventPublisher, type EventPublisher } from '../platform/outbox/outbox-relay.js';
@@ -20,13 +25,27 @@ const buildPublisher = (): EventPublisher => {
   const apiKey = process.env.CTA_TWENTY_API_KEY;
 
   if (apiUrl && apiKey) {
+    const appRoute = createTwentyAppRoutePublisher({
+      apiUrl,
+      apiKey,
+      routePath: '/s/enquiries/ingest',
+      accepts: (envelope) => envelope.type === 'comm.message.received' && envelope.data.channel === 'email',
+    });
+    const aiConfig = readAiGatewayConfig(process.env, parseModelPrices(process.env.CTA_AI_MODEL_PRICES));
+
     publishers.push(
-      createTwentyAppRoutePublisher({
-        apiUrl,
-        apiKey,
-        routePath: '/s/enquiries/ingest',
-        accepts: (envelope) => envelope.type === 'comm.message.received' && envelope.data.channel === 'email',
-      }),
+      aiConfig.enabled
+        ? createAiEnrichingPublisher(
+            appRoute,
+            createAiGateway({
+              pool,
+              provider: createAnthropicMessagesProvider({ apiKey: resolveCredentialReference('env:CTA_ANTHROPIC_API_KEY') }),
+              config: aiConfig,
+              logger,
+            }),
+            logger,
+          )
+        : appRoute,
     );
   }
 
