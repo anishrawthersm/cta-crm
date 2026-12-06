@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { graphql, runDeployedFunction, uniqueSuffix } from './twenty-test-client';
+import { graphql, runDeployedFunction, setApplicationVariable, uniqueSuffix } from './twenty-test-client';
 
 type CommandResult = { ok: boolean; code?: string } & Record<string, unknown>;
 
@@ -32,6 +32,24 @@ const opportunitiesForEnquiry = async (enquiryId: string) => {
 };
 
 describe('CTA CRM commands on a live Twenty instance', () => {
+  // Runs first: later tests send quotations directly, which needs a raised threshold.
+  it('blocks a direct send at the default approval threshold and allows it once the threshold is raised', async () => {
+    const { createQuotation } = await graphql<{ createQuotation: { id: string } }>(
+      `mutation ($data: QuotationCreateInput!) { createQuotation(data: $data) { id } }`,
+      { data: { name: `Q-TH-${uniqueSuffix()}`, quantityKg: 500, incoterm: 'CIF', validUntil: '2027-03-31', paymentTerms: 'LC at sight', pricePerKg: { amountMicros: 40_000_000, currencyCode: 'USD' } } },
+    );
+
+    expect(await runDeployedFunction('transition-quotation', { recordId: createQuotation.id, toStage: 'SENT', expectedVersion: 1 })).toMatchObject({
+      ok: false,
+      details: { missingFields: ['approval (every quote needs approval until a threshold is set)'] },
+    });
+
+    await setApplicationVariable('CTA_QUOTE_APPROVAL_THRESHOLD_INR', '100000000');
+    await setApplicationVariable('CTA_FX_RATES_TO_INR', '{"USD": 84}');
+
+    expect(await runDeployedFunction('transition-quotation', { recordId: createQuotation.id, toStage: 'SENT', expectedVersion: 1 })).toMatchObject({ ok: true });
+  });
+
   it('converts an enquiry exactly once, even when repeated and raced', async () => {
     const suffix = uniqueSuffix();
     const enquiry = await createEnquiry(`Ashwagandha 5% ${suffix}`);

@@ -1,3 +1,4 @@
+import { DEFAULT_QUOTE_POLICY_SETTINGS, directSendNeedsApproval } from './quote-approval-threshold';
 import { quotationTerms, quotationTermsHash } from './quotation-terms';
 import { isBlank, requireFields, type TransitionPolicy } from './transition-policy';
 
@@ -34,13 +35,16 @@ export const QUOTATION_TRANSITION_POLICY: TransitionPolicy = {
   objectName: 'quotation',
   stageField: 'status',
   versionField: 'stageVersion',
-  rulesVersion: 'quotation-2026-12-07',
+  rulesVersion: 'quotation-2026-12-08',
   rules: [
-    // Direct send stays open: CTA's owner sends his own quotes; approval is for delegated ones.
+    // Direct send only below the workspace approval threshold (application variable).
     {
       from: ['DRAFT'],
       to: 'SENT',
-      missingFields: (record) => sendableFieldsMissing(record),
+      missingFields: (record, input) => {
+        const approval = directSendNeedsApproval(record, input.settings ?? DEFAULT_QUOTE_POLICY_SETTINGS);
+        return [...sendableFieldsMissing(record), ...(approval === undefined ? [] : [approval])];
+      },
       patch: (_record, _input, now) => ({ sentAt: now.toISOString() }),
     },
     {

@@ -6,13 +6,16 @@ import { QUOTATION_TRANSITION_POLICY } from 'src/domain/quotation-transitions';
 import { transitionRecord, type TransitionRecordInput } from 'src/domain/transition-record.command';
 import { GraphqlCrmGateway } from 'src/gateway/graphql-crm-gateway';
 
+import { readQuotePolicySettings } from './read-app-settings';
 import { readCommandInput } from './read-command-input';
 import { resolveActor } from './resolve-actor';
 
 const handler = (payload: unknown, context: LogicFunctionExecutionContext) =>
   transitionRecord(new GraphqlCrmGateway(), QUOTATION_TRANSITION_POLICY, {
-    ...readCommandInput<Omit<TransitionRecordInput, 'actor'>>(payload),
+    ...readCommandInput<Omit<TransitionRecordInput, 'actor' | 'settings'>>(payload),
     actor: resolveActor(context),
+    // Settings always come from the workspace, never from the caller.
+    settings: readQuotePolicySettings(),
   });
 
 export default defineLogicFunction({

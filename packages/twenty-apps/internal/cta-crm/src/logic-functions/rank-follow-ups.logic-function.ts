@@ -4,6 +4,7 @@ import { LOGIC_FUNCTION_IDS } from 'src/constants/universal-identifiers';
 import { FOLLOW_UP_RULES_VERSION, rankFollowUps, type RankableQuotation } from 'src/domain/follow-up-ranking';
 import { GraphqlCrmGateway } from 'src/gateway/graphql-crm-gateway';
 
+import { readQuotePolicySettings } from './read-app-settings';
 import { readCommandInput } from './read-command-input';
 
 type RankInput = { fxRatesToInr?: Record<string, number>; limit?: number };
@@ -14,7 +15,7 @@ const handler = async (payload: unknown) => {
   const gateway = new GraphqlCrmGateway();
   const now = new Date();
   const open = (await gateway.listRecordsWhere('quotation', { status: { eq: 'SENT' } }, 500)) as unknown as RankableQuotation[];
-  const ranked = rankFollowUps(open, now, { INR: 1, ...(input.fxRatesToInr ?? {}) });
+  const ranked = rankFollowUps(open, now, { ...readQuotePolicySettings().fxRatesToInr, ...(input.fxRatesToInr ?? {}) });
 
   for (const followUp of ranked) {
     await gateway.updateRecord('quotation', followUp.quotationId, {

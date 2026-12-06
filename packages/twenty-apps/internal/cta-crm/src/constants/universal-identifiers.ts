@@ -1,5 +1,9 @@
 // Stable universal identifiers. Never change a value once released: Twenty keys metadata on them.
 export const APPLICATION_UNIVERSAL_IDENTIFIER = 'bf29f335-4ed9-4235-9196-e6cb885c9dac';
+export const APPLICATION_VARIABLE_IDS = {
+  quoteApprovalThresholdInr: 'cd3e48f3-68ec-4d8c-aa2e-482a0ff08b9b',
+  fxRatesToInr: '80c6783c-dbdb-4a8e-9efc-cddc20dc206e',
+} as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 
 export const OBJECT_IDS = {
