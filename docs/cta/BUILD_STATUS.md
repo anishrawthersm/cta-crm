@@ -11,7 +11,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B0 | Foundation | `cta/b0-foundation` | not opened: GitHub write access missing (see blocker 1) | done locally, push blocked on Anish | ~$6 |
 | B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | not opened: blocker 1 | done locally; real-sheet import waits on blocker 4 | ~$19 |
 | B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | not opened: blocker 1 | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
-| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` | — | next | — |
+| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`) | not opened: blocker 1 | gateway, ledger, budgets and LLM enquiry parser done locally; live use waits on blocker 6 | — |
 | B4 | Messaging and calls | — | — | not started | — |
 | B5 | Telegram and WeChat | — | — | not started | — |
 | B6 | Sales and service depth | — | — | not started | — |
@@ -112,6 +112,23 @@ Branch `cta/b2-enquiry-ingest`, stacked on B1 (extends the CTA app). Detail: `do
 ### Not done in B2 (moved to a later slice)
 Shared inbox and cases with SLA (Twenty now ships inbox thread objects and a messaging-provider app API, which is the likely route), outbound send through Zoho SMTP, the `EmailProvider` interface with ZeptoMail/SES adapters, suppression and preference centre, and receipt payload encryption. All are needed before any live send; sends remain impossible today because no send path exists.
 
+## B3 Managed AI (part 1: gateway, ledger, LLM enquiry parser)
+
+Branch `cta/b3-ai-gateway`, stacked on `cta/b2-zoho-imap`. Design: ADR 0005.
+
+### What landed
+- Migration 0003: `cta.ai_budget` and `cta.ai_usage_ledger` with forced RLS.
+- Anthropic Messages adapter (transient vs terminal vs refusal errors; no content in errors or logs).
+- Gateway: global and per-task kill switches, excluded-party guard before any model call, operator-configured prices (none hard-coded), atomic monthly budget reservation, one retry on transient errors only, schema-validated output, ledger row per run with model, prompt version, tokens, cost, attempts and request ID.
+- `enquiry-parse-v1` task (Sonnet role): classification, buyer, country, product, spec, quantity + unit, destination, confidence, evidence; email treated as untrusted data.
+- Worker: email events get `data.aiParse` before delivery to the app; AI off or failing still delivers the event.
+
+### Tests run
+| Check | Result |
+|---|---|
+| `yarn lint`, `yarn typecheck` | clean |
+| `yarn test` (Postgres 16 + GreenMail) | 19 files, 83 tests pass, including: success recorded with cost; switches and missing price block calls; excluded party never sent; no budget or over budget denied; five concurrent runs admitted exactly to the budget; transient retry, exhaustion and refusal recorded; invalid output rejected with cost kept; enrichment publishes with and without AI |
+
 ## Blockers
 
 | # | Blocker | Needs | Impact |
@@ -121,4 +138,5 @@ Shared inbox and cases with SLA (Twenty now ships inbox thread objects and a mes
 | 2 | Building the fork's Docker image needs `dl-cdn.alpinelinux.org`, which the sandbox network blocks. | Nothing from Anish for now: the CI job `local-stack` builds it on GitHub runners once a PR exists. | Local fresh-install check used the published `twentycrm/twenty:latest` image. |
 | 3 | Node 26 (repo `.nvmrc`) is not installed in the sandbox; tests ran on Node 22, and the Twenty CLI ran in a `node:26` container. | Nothing: CI uses `.nvmrc`. | None expected. |
 | 5 | Zoho Mail live access for mail@centraltradeagency.com is not configured. | Anish: enable IMAP for mail@ in Zoho, create an app-specific password and store it as `CTA_ZOHO_MAIL_COM_MAIN` on the host (never in chat or git). | The connector is verified only against GreenMail. |
+| 6 | AI is off until configured. | Anish: on the worker host set `CTA_ANTHROPIC_API_KEY`, `CTA_AI_MODEL_PRICES` (from Anthropic's pricing page), `CTA_AI_DEFAULT_MONTHLY_BUDGET_USD`, then `CTA_AI_ENABLED=true`. | Enquiry parsing runs rule-based only. |
 | 4 | The CTA sheets (Extract Price database v2, Raw Botanicals Price Database, Purchase Price Database, supplier contacts file) are not in the repo or session uploads. | Anish: export each sheet as CSV (with SA Rawther rows removed or left for the importer to skip) and upload them to a session, or say where the supplier contacts file lives on GitHub. | Import presets use common header spellings and synthetic fixtures; the first real run needs a look at the mapping report. |

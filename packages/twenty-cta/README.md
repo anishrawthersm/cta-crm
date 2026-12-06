@@ -16,6 +16,7 @@ This is a standalone Yarn project (own `yarn.lock`), not a root workspace.
 | `src/platform/{logging,credentials,http}/` | Redacting JSON logger, credential references, RFC 9457 problem details |
 | `src/connectors/` | Adapter registry, the synthetic `test-channel` adapter and the read-only `imap-mail` (Zoho Mail) connector |
 | `src/ingress/` | Provider webhook HTTP process: `POST /ingress/v1/connections/{connectionId}/webhook`, `/healthz`, `/readyz` |
+| `src/ai/` | AI gateway (ADR 0005): Anthropic Messages adapter, model roles, operator prices, budget reservation, usage ledger, `enquiry-parse` task, enriching publisher |
 | `src/worker/` | Worker loop: IMAP sync, normalize pending receipts, relay outbox, per-tenant fairness |
 
 ## Setup
@@ -69,6 +70,11 @@ scripts/check-local-stack.sh --build    # build the fork image first
 | `CTA_WORKER_IDLE_DELAY_MS` | worker | Sleep when idle (default 1000) |
 | `CTA_MAIL_SYNC_INTERVAL_MS` | worker | IMAP sync interval (default 120000) |
 | `CTA_TWENTY_API_URL`, `CTA_TWENTY_API_KEY` | worker | When set, email events are delivered to the CTA app route `/s/enquiries/ingest` |
+| `CTA_AI_ENABLED` | worker | `true` turns the AI gateway on (default off) |
+| `CTA_AI_DISABLED_TASKS` | worker | Comma-separated task keys to switch off, e.g. `enquiry-parse` |
+| `CTA_AI_MODEL_PRICES` | worker | JSON: `{"claude-sonnet-5-5": {"inputUsdPerMillionTokens": …, "outputUsdPerMillionTokens": …, "effectiveFrom": "YYYY-MM-DD", "source": "<pricing page URL>"}}`; a model without a price never runs |
+| `CTA_AI_DEFAULT_MONTHLY_BUDGET_USD` | worker | Monthly AI budget per workspace; no budget means every call is denied |
+| `CTA_ANTHROPIC_API_KEY` | worker | Anthropic API key (server secret) |
 | `CTA_TEST_DATABASE_URL` | tests | Throwaway test database |
 | `CTA_TEST_IMAP_HOST`, `CTA_TEST_IMAP_PORT` | tests | GreenMail test server (default 127.0.0.1:3143) |
 | any `env:NAME` reference | ingress | Webhook secrets named by `cta.channel_connection.webhook_secret_ref` |

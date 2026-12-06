@@ -12,7 +12,7 @@ Last revised: 6 December 2026 (B2).
 | Zoho Mail SMTP / API send | send from info@ and sales@ (disabled by default, per-mailbox switch) | IN | internal CTA recipients only | planned | planned | Anish | B2: fake SMTP tests; live check to internal addresses only after Anish turns the switch on |
 | Zoho ZeptoMail | ESP send, bounce/complaint webhook, unsubscribe | IN | none yet | planned | planned | Anish (account, domain verification) | B2: adapter against local fake; sandbox needs account |
 | Amazon SES | ESP send and event feedback | ap-south-1 | none yet | planned | planned | Anish | B2: adapter against local fake |
-| Anthropic Messages | text generation (`claude-sonnet-5-5` routine, `claude-opus-5-5` drafting) | — | CTA workspace key | planned: `env:CTA_ANTHROPIC_API_KEY` | planned | Anish (server secret) | B3: gateway tests with a fake provider; live smoke test needs the key on the server |
+| Anthropic Messages | text generation (`claude-sonnet-5-5` routine, `claude-opus-5-5` drafting) | — | CTA workspace key | `env:CTA_ANTHROPIC_API_KEY` | local_verified (adapter against fake responses; gateway, budget and ledger against Postgres) | Anish (key, prices from the pricing page, monthly budget) | Live smoke run of `enquiry-parse` on synthetic mail, then the 50-enquiry review |
 | Gmail / Microsoft 365 (Twenty native sync) | mailbox and calendar sync | — | Farmicine later | — | planned | Anish | Upstream feature; enable for Farmicine when needed |
 | Twilio Messaging / Voice | SMS, voice | IN, US | none | — | planned | Anish | B4: adapters against local fakes |
 | Exotel SMS / Voice | SMS (DLT), voice | IN | none | — | planned | Anish | B4 |
