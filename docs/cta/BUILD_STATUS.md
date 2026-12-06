@@ -11,7 +11,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B0 | Foundation | `cta/b0-foundation` | not opened: GitHub write access missing (see blocker 1) | done locally, push blocked on Anish | ~$6 |
 | B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | not opened: blocker 1 | done locally; real-sheet import waits on blocker 4 | ~$19 |
 | B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | not opened: blocker 1 | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
-| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`) | not opened: blocker 1 | gateway, ledger, budgets and LLM enquiry parser done locally; live use waits on blocker 6 | — |
+| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`) | not opened: blocker 1 | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; summaries and digest next; live AI waits on blocker 6 | Console $23.37 at start of hourly run 1 |
 | B4 | Messaging and calls | — | — | not started | — |
 | B5 | Telegram and WeChat | — | — | not started | — |
 | B6 | Sales and service depth | — | — | not started | — |
@@ -128,6 +128,13 @@ Branch `cta/b3-ai-gateway`, stacked on `cta/b2-zoho-imap`. Design: ADR 0005.
 |---|---|
 | `yarn lint`, `yarn typecheck` | clean |
 | `yarn test` (Postgres 16 + GreenMail) | 19 files, 83 tests pass, including: success recorded with cost; switches and missing price block calls; excluded party never sent; no budget or over budget denied; five concurrent runs admitted exactly to the budget; transient retry, exhaustion and refusal recorded; invalid output rejected with cost kept; enrichment publishes with and without AI |
+
+## B3 Managed AI (hourly run 1 slices)
+
+- **Follow-up ranking** (app, `cta/b3-ai-enquiry-parse`): rule-based recency × value × tier score with reasons, written daily (08:00 IST cron and `POST /s/quotations/follow-ups`) onto each sent quotation (`followUpScore`, `followUpReason`). Past-validity quotes are flagged; operator FX rates value non-INR quotes.
+- **Quote drafting** (app): `draft-quotation` creates a DRAFT only: median of recent INR supplier quotes (120-day window, else latest 3, flagged) plus margin (default 15%, assumption), optional FX conversion, MOQ from the product, Incoterm place from the enquiry, 15-day validity, and the price basis on `draftBasis`. Refuses escalations, missing product, quotes or FX rate.
+- **Budget administration** (`twenty-cta`, `cta/b3-ai-gateway`): `yarn ai:budget set|report`, setting the monthly limit and reporting spend by task and model with open reservations.
+- Tests: app 59 unit + 10 live-server integration pass; `twenty-cta` 85 pass.
 
 ## Blockers
 
