@@ -75,6 +75,8 @@ export const QUANTITY_UNITS = [
 
 export const QUOTATION_STATUSES = [
   ['DRAFT', 'Draft', 'gray'],
+  ['PENDING_APPROVAL', 'Awaiting approval', 'yellow'],
+  ['APPROVED', 'Approved', 'turquoise'],
   ['SENT', 'Sent', 'blue'],
   ['WON', 'Won', 'green'],
   ['LOST', 'Lost', 'red'],

@@ -1,4 +1,5 @@
 export type TransitionInput = {
+  actor?: string;
   reason?: string;
   fields?: Record<string, unknown>;
 };

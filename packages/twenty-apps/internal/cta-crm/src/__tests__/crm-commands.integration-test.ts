@@ -237,4 +237,26 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(supplierQuotes.edges).toHaveLength(1);
     expect(Number(supplierQuotes.edges[0]?.node.pricePerKg.amountMicros)).toBe(2_100_000_000);
   });
+
+  it('submits a quotation for approval, refuses self-approval and freezes terms on win', async () => {
+    const { createQuotation } = await graphql<{ createQuotation: { id: string } }>(
+      `mutation ($data: QuotationCreateInput!) { createQuotation(data: $data) { id } }`,
+      { data: { name: `Q-AP-${uniqueSuffix()}`, quantityKg: 500, incoterm: 'CIF', incotermPlace: 'Hamburg', validUntil: '2027-03-31', paymentTerms: 'LC at sight', pricePerKg: { amountMicros: 42_500_000, currencyCode: 'USD' } } },
+    );
+    const id = createQuotation.id;
+
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'PENDING_APPROVAL', expectedVersion: 1 })).toMatchObject({ ok: true });
+    // The test token is one user, so approving their own submission must be refused.
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'APPROVED', expectedVersion: 2 })).toMatchObject({ ok: false, code: 'MISSING_REQUIRED_FIELDS' });
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'DRAFT', expectedVersion: 2, reason: 'send directly' })).toMatchObject({ ok: true });
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'SENT', expectedVersion: 3 })).toMatchObject({ ok: true });
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'WON', expectedVersion: 4 })).toMatchObject({ ok: true });
+
+    const { quotation } = await graphql<{ quotation: { acceptedTerms: { incotermPlace: string }; acceptedTermsHash: string } }>(
+      `query ($id: UUID!) { quotation(filter: { id: { eq: $id } }) { acceptedTerms acceptedTermsHash } }`,
+      { id },
+    );
+    expect(quotation.acceptedTerms.incotermPlace).toBe('Hamburg');
+    expect(quotation.acceptedTermsHash).toMatch(/^[0-9a-f]{64}$/);
+  });
 });
