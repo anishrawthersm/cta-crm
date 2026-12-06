@@ -1,0 +1,257 @@
+# Requirements-to-tests map
+
+Every requirement in `docs/cta/spec/CRM_AI_Build_Specification.md` (the spec) and every acceptance test AC-01..AC-17 is listed here with the build milestone that delivers it (`docs/cta/BUILD_PLAN.md`) and the test that proves it. A test path means the test exists on the branch named in the Status column; `planned` means the test is not written yet and names its intended file. Paths are relative to `packages/twenty-cta/` unless they start with `packages/` or `.github/`.
+
+Status values: `tested` (test exists and passes locally), `partial` (some cases tested, rest planned), `planned`, `upstream` (provided by Twenty core and covered by Twenty's own suites; CTA adds a test only where CTA code touches it), `out-of-scope` (excluded for CTA by INSTRUCTIONS.md, recorded with the reason).
+
+Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requirements appear in that section. Keep IDs stable; append new rows rather than renumbering.
+
+## Acceptance tests (spec §13)
+
+| AC | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| AC-01 | Tenant and field isolation: colliding external IDs, no cross-tenant read/search/export/stream/download/report/inference; restricted fields stay restricted | B0 (CTA tables), B1 (objects, fields), B3 (AI retrieval) | `src/platform/__tests__/tenant-isolation.integration-test.ts`; planned: `src/domain/__tests__/field-access.integration-test.ts`, `src/ai/__tests__/retrieval-isolation.spec.ts` | partial (B0) |
+| AC-02 | Lead converts once; versioned transition rules; quote approval freezes revision; repeated ERP request has one outcome; links and audit survive merge | B1, B6 | planned: `src/domain/sales/__tests__/lead-conversion.integration-test.ts`, `stage-transition.integration-test.ts`, `merge.integration-test.ts`, `src/domain/quotes/__tests__/erp-handoff.integration-test.ts` | planned |
+| AC-03 | Inbound reliability: duplicate, delayed, out-of-order, forged callbacks, worker crash, failed page commit → one correct timeline; cursor and replay inspectable | B0 (receipt + dedupe), B2 (cursors) | `src/ingress/__tests__/duplicate-webhook.integration-test.ts`, `src/platform/inbound/__tests__/receipt-processor.integration-test.ts`; planned: `src/platform/sync/__tests__/sync-cursor.integration-test.ts` | partial (B0) |
+| AC-04 | Ambiguous dispatch: timeout after possible acceptance, throttling, missed callback, outage → reconciliation; safe retry reuses key | B2 | planned: `src/platform/delivery/__tests__/ambiguous-dispatch.integration-test.ts` | planned |
+| AC-05 | Consent and scheduling: revoke after schedule, STOP, edit after approval, quiet hours/holiday/DST → pending actions suppressed with reason | B2, B6 | planned: `src/domain/policy/__tests__/dispatch-eligibility.spec.ts` | planned |
+| AC-06 | Gmail and Graph threading, Sent reconciliation, history/cursor recovery, moved messages, shared-mailbox permissions, revoke | B2 (upstream sync for Farmicine later) | planned: `src/connectors/gmail/__tests__/*`, `src/connectors/graph/__tests__/*` | planned (upstream sync exists; CTA uses Zoho first) |
+| AC-07 | Generic and campaign mail: UIDVALIDITY reset, ESP template send, unsubscribe, bounce/complaint suppression, headers, delivery vs tracking | B2 | planned: `src/connectors/imap/__tests__/uidvalidity.spec.ts`, `src/connectors/zoho-mail/__tests__/*`, `src/connectors/esp/__tests__/*` | planned |
+| AC-08 | SMS/MMS two-way route, regional blockers, delivery events, opt-out, media limits, outbound-only limitation, duplicate STOP | B4 | planned: `src/connectors/twilio-messaging/__tests__/*`, `src/connectors/exotel-sms/__tests__/*` | planned |
+| AC-09 | WhatsApp with/without phone, service window, templates, media, quality block, status | B4 | planned: `src/connectors/meta-whatsapp/__tests__/*` | planned |
+| AC-10 | Calls: queue, missed call, outbound, legs, transfer, replay, recording permission, playback, disposition | B4 | planned: `src/connectors/twilio-voice/__tests__/*`, `src/connectors/exotel-voice/__tests__/*` | planned |
+| AC-11 | Telegram: standard + business bot, windows, duplicate/expired update, media, groups, linking; data kept out of AI by default | B5 | planned: `src/connectors/telegram/__tests__/*` | planned |
+| AC-12 | WeChat/WeCom: secure challenge, scoped OpenID, reply eligibility, cursor recovery, handoff, employee confirmation, mismatched corp | B5 | planned: `src/connectors/wechat/__tests__/*` | planned |
+| AC-13 | Calendar/contacts: recurrence exception, update, cancel, private events, conflicts, gap recovery, contact delete | B2 (upstream for Google/Microsoft) | upstream; planned CTA wrapper: `src/connectors/calendar/__tests__/*` | upstream |
+| AC-14 | Sequence stops on reply/opt-out/conversion; in-flight workflow pinned; SLA business hours, priority, transfer, concurrent agents | B2 (SLA), B6 (workflows) | planned: `src/domain/service/__tests__/sla-clock.spec.ts`, `src/domain/workflow/__tests__/version-pinning.integration-test.ts` | planned |
+| AC-15 | AI traceability, approval replay/stale rejection, budget concurrency, disallowed data, deleted citation, refusal, fallback, partial, manual continuity, eval thresholds | B3 | planned: `src/ai/__tests__/gateway.spec.ts`, `approvals.spec.ts`, `budget.integration-test.ts`, `src/ai/evals/*` | planned |
+| AC-16 | Import reconciliation, preserved suppressions, forecast/funnel vs snapshots and dated FX, permissioned exports | B1 (import), B6 (reports) | planned: `src/import/__tests__/dry-run-import.integration-test.ts`, `src/reports/__tests__/*` | planned |
+| AC-17 | Fresh setup, safe migration, accessibility, load, key rotation, disconnect, restore, erasure replay, monitoring, kill switches | B0 (fresh setup, migrations, readiness), B7 (rest) | `src/platform/database/__tests__/migrations.integration-test.ts`, `src/ingress/__tests__/readiness.integration-test.ts`, `scripts/check-local-stack.sh`; planned: `scripts/restore-drill.sh`, load and a11y suites | partial (B0) |
+
+## §1 Benchmark and design decisions
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-1-1 | Three daily surfaces: seller work queue + pipeline, agent shared inbox + ticket queue, manager drillable reports | B1, B2, B6 | planned: `packages/twenty-e2e-testing` CTA specs | planned |
+| R-1-2 | Shallow navigation, record side panel, link to full record keeping filters | B1 | upstream (Twenty record side panel) | upstream |
+| R-1-3 | Document the reason for each imported product pattern | B0 | doc: `docs/cta/adr/` (no test) | planned |
+
+## §2.1 Identity and workspace
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-2.1-1 | Model tenant, legal entity, brand, workspace, team, territory, queue, user, service principal, portal user; spec roles; independent visibility, field, action and delegated scope | B1 (workspace = tenant per ADR 0001), B6 | planned: `src/domain/identity/__tests__/roles.integration-test.ts` | planned |
+| R-2.1-2 | Onboarding, workspace switching, global search, views, filters, bulk ops, notifications, mentions, assignment, exports, activity feeds, keyboard navigation | — | upstream | upstream |
+| R-2.1-3 | List, board, calendar, record views; quick create; mobile layouts; keyboard/screen-reader deal moves | B1 | upstream; planned: `packages/twenty-e2e-testing` a11y check for CTA pipelines | upstream |
+| R-2.1-4 | Admin schema/layout config, pipelines, assignment, locales, business hours, holidays, currencies, budgets, sandboxes; IANA zones for rules, UTC instants | B1, B2 | planned: `src/domain/calendar/__tests__/business-hours.spec.ts` | planned |
+| R-2.1-5 | Publish configuration with immutable version and change preview | B6 | planned: `src/platform/config/__tests__/config-version.integration-test.ts` | planned |
+| R-2.1-6 | Custom objects and typed fields with stable API keys, permissions, validation, relations, indexes, import mapping, audit | B1 | upstream (Twenty metadata); CTA objects: planned `app/__tests__/app-install.integration-test.ts` | planned |
+| R-2.1-7 | Preview formula/validation changes; dependency tracking before retiring a field; definition version resolvable for pending jobs | B6 | planned | planned |
+
+## §2.2 Sales and customer success
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-2.2-1 | Lead capture from forms, imports, connectors, API, inbox; source, attribution, consent, owner, status, qualification | B1, B2 | planned: `src/domain/sales/__tests__/lead-capture.integration-test.ts` | planned |
+| R-2.2-2 | Explainable routing (territory, language, skills, hours, workload, round robin) with overrides | B6 | planned: `src/domain/routing/__tests__/assignment.spec.ts` | planned |
+| R-2.2-3 | Lead conversion creates/links contact, account, optional opportunity in one transaction, once; preserves origin and identifiers | B1 | planned: `src/domain/sales/__tests__/lead-conversion.integration-test.ts` | planned |
+| R-2.2-4 | Account hierarchy, relationship maps, buying roles, team ownership, tags, segments, health, history | B1, B6 | planned | planned |
+| R-2.2-5 | Contact merge with field selection, audit, preserved external IDs; steward queue for ambiguous matches with verifier and evidence | B1 | planned: `src/domain/sales/__tests__/merge.integration-test.ts` | planned |
+| R-2.2-6 | Pipelines, stage gates, participants, stage history, forecast category, quota, close reasons; multi-pipeline, multi-currency, snapshots | B1, B6 | planned: `src/domain/sales/__tests__/stage-transition.integration-test.ts` | planned |
+| R-2.2-7 | Actions (transition, approve, reopen, win, lose) separate from field edits; record version enforced on transitions | B1 | planned: `src/domain/sales/__tests__/stage-transition.integration-test.ts` | planned |
+| R-2.2-8 | Products, price books, line items, discounts, bundles, quote versions, approval, PDF preview, share link, expiry, signature callback, win handoff; freeze accepted revision | B1 (CTA Quotation), B6 | planned: `src/domain/quotes/__tests__/quote-revision.integration-test.ts` | planned |
+| R-2.2-9 | Contracts, renewals, upsells, account plans, onboarding, CS tasks, health signals with definitions and freshness | B6 | planned | planned |
+| R-2.2-10 | Idempotent ERP order request with stable quote/line IDs; pending/accepted/rejected/reconciliation; ERP summaries with freshness | B6 | planned: `src/domain/quotes/__tests__/erp-handoff.integration-test.ts` | planned |
+
+## §2.3 Marketing and engagement
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-2.3-1 | Lists, dynamic segments, campaign members, attribution, forms, preference centre, templates, transactional notices, broadcasts, sequences | B2 (preference centre), B6 | planned: `src/domain/engagement/__tests__/*` | planned |
+| R-2.3-2 | Verified identities, versioned templates, test recipients, real-rule preview, approval by policy; scope by budget, rate, purpose, consent, audience size | B2, B6 | planned | planned |
+| R-2.3-3 | Single/scheduled sends, reply-all, forward, group email, merge-field validation, attachments, shared drafts | B2 | planned: `src/domain/messages/__tests__/compose.spec.ts` | planned |
+| R-2.3-4 | Personal, transactional and bulk on distinct connection and sender profiles (CTA: bulk only through ESP, never Zoho mailboxes) | B2 | planned: `src/domain/policy/__tests__/sender-profile.spec.ts` | planned |
+| R-2.3-5 | Channel actions only when connector exposes eligible route | B2 | planned: `src/contracts/__tests__/capability-manifest.spec.ts` | planned |
+| R-2.3-6 | Sequence steps, delays, branches, approvals, stop rules; cancel on reply/opt-out/conversion; resume from current policy; audience snapshots rechecked per recipient | B6 | planned: `src/domain/engagement/__tests__/sequence.integration-test.ts` | planned |
+| R-2.3-7 | Track review, delivery, response, unsubscribe; pixels are not evidence of a read | B2 | planned | planned |
+
+## §2.4 Service and collaboration
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-2.4-1 | Multi-channel inbox: queues, assignment, collision alerts, notes, mentions, snippets, views, hours, context, status history | B2 | planned: `src/domain/service/__tests__/inbox.integration-test.ts` | planned |
+| R-2.4-2 | Link a thread to multiple records keeping channel, sender, participants, ownership; unknown contacts to intake queue; contact-wide timeline | B2 | planned | planned |
+| R-2.4-3 | Cases with priority, category, SLA policy, calendars, escalation, transfer, reopen, timers, reason codes, parent-child, customer updates | B2 | planned: `src/domain/service/__tests__/case.integration-test.ts` | planned |
+| R-2.4-4 | Knowledge articles (versioned, reviewed, audience, expiry), portal, self-service forms, announcements, CSAT, analytics | B6 | planned | planned |
+| R-2.4-5 | SLA clocks stop only where policy allows | B2 | planned: `src/domain/service/__tests__/sla-clock.spec.ts` | planned |
+| R-2.4-6 | Browser calling panel, screen pop, verification, transfers, notes, dispositions, voicemail, callbacks, supervisor views, missed-call flow | B4 | planned | planned |
+
+## §2.5 Automation and work management
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-2.5-1 | Versioned visual workflow editor with listed node types; drafts, simulation, publish, pause, cancel, resume, copy, audit, run logs | B6 | upstream editor; planned: `src/domain/workflow/__tests__/*` | planned |
+| R-2.5-2 | Typed rule spec with stable node IDs; cycle blocking; rate/execution caps; recursion protection | B6 | planned: `src/domain/workflow/__tests__/rule-spec.spec.ts` | planned |
+| R-2.5-3 | Running instances pinned to published versions; migration preview | B6 | planned: `src/domain/workflow/__tests__/version-pinning.integration-test.ts` | planned |
+| R-2.5-4 | Working-hours schedules with explicit DST behaviour; explain passing conditions and blocking policy; deterministic rules for consent/approval/attribution/finance | B6 | planned | planned |
+
+## §3 Data model and ownership
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-3-1 | Aggregates per domain table (Organization … AI) | B0 (InboundReceipt, OutboxEvent, ChannelConnection, idempotency), B1+ | B0: `src/platform/database/__tests__/migrations.integration-test.ts` | partial (B0) |
+| R-3-2 | Immutable opaque IDs, tenant-aware FKs, timestamps, actor, source, optimistic version, deletion state | B0 (CTA tables) | `src/platform/__tests__/tenant-isolation.integration-test.ts` (tenant-aware FK case) | partial (B0) |
+| R-3-3 | Money as fixed-precision decimal with currency and FX basis | B1 | planned: `src/domain/money/__tests__/money.spec.ts` | planned |
+| R-3-4 | Event time, provider time and ingestion time stored separately | B0 | `src/platform/inbound/__tests__/receipt-processor.integration-test.ts` | tested (B0) |
+| R-3-5 | External IDs scoped by tenant, connector account, resource type, provider ID | B0 (receipt dedupe scope), B2 | `src/platform/__tests__/tenant-isolation.integration-test.ts` (colliding IDs) | partial (B0) |
+| R-3-6 | Normalized email and E.164 phone plus original; alias normalization only as duplicate hint; messenger ID scopes; shared numbers/mailboxes not mis-attached | B1, B2 | planned: `src/domain/identity/__tests__/contact-point.spec.ts` | planned |
+| R-3-7 | Channel-specific conversations, native thread keys, directional participants, typed associations; delivery truth as provider events; versioned bodies | B2 | planned | planned |
+| R-3-8 | Append-only histories for stages, configs, policy decisions, audited actions | B1 | planned: `src/domain/audit/__tests__/append-only.integration-test.ts` | planned |
+| R-3-9 | Erasure propagates to search, analytics, caches, embeddings, storage; rerun after restore | B7 | planned | planned |
+| R-3-10 | Authoritative source per entity/field; sync origin, external version, hash, mapping version; conflict strategies; loop prevention | B6 | planned | planned |
+
+## §4 Platform architecture
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-4-1 | Stack and layout (mapped onto Twenty by ADR 0001; CTA package layout by ADR 0002) | B0 | doc: `docs/cta/adr/0001-*`, `0002-*` | tested (doc) |
+| R-4-2 | Modules with private tables; independently deployable web, ingress, API, workers; fair worker capacity | B0 (separate ingress process + worker loop), B2+ | `src/ingress/__tests__/readiness.integration-test.ts` | partial (B0) |
+| R-4-3 | PostgreSQL full-text/trigram search first, optional pgvector behind authorized retrieval | B1, B3 | upstream search; planned for CTA retrieval | planned |
+| R-4-4 | Forced RLS on tenant tables; service identity neither owner nor BYPASSRLS; tenant context per transaction; tenant-aware FKs | B0 | `src/platform/__tests__/tenant-isolation.integration-test.ts` | tested (B0) |
+| R-4-5 | Network deny, secret manager, KMS, private DB/storage, encryption, regional partitions, encrypted backups, tested restore | B7 | planned: `docs/cta/deploy/`, `scripts/restore-drill.sh` | planned |
+| R-4-6 | Optimistic lock, tenant checks, validation, mutation and outbox insert in one transaction | B0 (receipt → outbox), B1 (domain commands) | `src/platform/inbound/__tests__/receipt-processor.integration-test.ts` | partial (B0) |
+| R-4-7 | Durable side effects with idempotency or reconciliation; small state in orchestration history; replay verification | B0 (outbox relay), B2 | `src/platform/outbox/__tests__/outbox-relay.integration-test.ts` | partial (B0) |
+| R-4-8 | `/api/v1` with OpenAPI, cursor pagination, projections, stable error codes, correlation IDs | B0 (conventions + RFC 9457 errors), B1 | `src/platform/http/__tests__/problem-details.spec.ts` | partial (B0) |
+| R-4-9 | Idempotency-Key bound to tenant, principal, operation, request hash; replay returns previous result; conflict → 409 | B0 | `src/platform/idempotency/__tests__/idempotency.integration-test.ts` | tested (B0) |
+| R-4-10 | ETags or version checks; service account scopes; event subscriptions; audit endpoints | B1, B6 | planned | planned |
+
+## §5 Integration framework
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-5.1-1 | Versioned connector manifest with separate capabilities (region, account type, scopes, entitlements) and health screen | B0 (contract), B2 (UI) | `src/connectors/test-channel/__tests__/test-channel.adapter.spec.ts` (manifest shape) | partial (B0) |
+| R-5.1-2 | One progress state per connection and capability from the spec list | B0 | `src/contracts/__tests__/connection-state.spec.ts` | tested (B0) |
+| R-5.1-3 | Scoped credential, ownership and controlled test before live sends | B2 | planned: `src/platform/connections/__tests__/enable-live-send.integration-test.ts` | planned |
+| R-5.1-4 | `ChannelAdapter` contract and typed companion interfaces | B0 | `src/connectors/test-channel/__tests__/test-channel.adapter.spec.ts` | tested (B0) |
+| R-5.1-5 | Missing optional operation → `unsupported_capability` with setup guidance | B0 | `src/contracts/__tests__/channel-adapter.spec.ts` | tested (B0) |
+| R-5.1-6 | Webhook intake: raw bytes for verification, connection resolved independently of tenant hints, signature check, size limit, persisted receipt, prompt ack, async processing | B0 | `src/ingress/__tests__/duplicate-webhook.integration-test.ts` | tested (B0) |
+| R-5.1-7 | Dedupe by provider event ID + connection, else deterministic semantic key | B0 | `src/connectors/test-channel/__tests__/test-channel.adapter.spec.ts`, `src/ingress/__tests__/duplicate-webhook.integration-test.ts` | tested (B0) |
+| R-5.1-8 | Checkpoint advances only after normalized data, dedupe and outbox writes commit | B0 | `src/platform/inbound/__tests__/receipt-processor.integration-test.ts` | tested (B0) |
+| R-5.1-9 | Backfill, increments, renewals, gaps, quarantine, dead-letter replay, rebuild; replay processing only; external sends need explicit action | B0 (quarantine + replay of processing), B2 (sync) | `src/platform/inbound/__tests__/receipt-processor.integration-test.ts` (quarantine, replay) | partial (B0) |
+| R-5.2-1 | Delivery attempt state machine with independent dimensions and listed states; raw codes; late events never regress stronger evidence | B2 | planned: `src/platform/delivery/__tests__/delivery-state.spec.ts` | planned |
+| R-5.2-2 | Pre-dispatch checks (sender, policy, limits, consent, window) with rule version; unique logical send identity; provider idempotency | B2 | planned: `src/platform/delivery/__tests__/dispatch.integration-test.ts` | planned |
+| R-5.2-3 | Rate limits and Retry-After with bounded backoff and jitter | B2 | planned | planned |
+| R-5.2-4 | Timeout after possible acceptance → reconciliation; retries only with proof; opt-outs block and cancel | B2 | planned: `src/platform/delivery/__tests__/ambiguous-dispatch.integration-test.ts` | planned |
+| R-5.3-1 | OAuth 2.0 code + PKCE + state, installation lifecycle, brokered secrets, rotation, scope validation, revocation, fenced token refresh | B2 (Zoho OAuth) | planned: `src/platform/oauth/__tests__/*` | planned |
+| R-5.3-2 | OpenAPI, OAuth/PATs, signed outbound webhooks with event ID, timestamp, signature, schema version, rotation; capped retries; governed HTTP egress | B6 | planned | planned |
+| R-5.3-3 | Google/Microsoft calendar and contact sync, recurrence, conflicts, iCalendar | B2 | upstream (Twenty calendar sync) | upstream |
+| R-5.3-4 | Import framework for other CRMs; ERP and app links declared `planned` until tested | B1 (CSV import), B6 | planned: `src/import/__tests__/dry-run-import.integration-test.ts` | planned |
+
+## §6 Channel implementation
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-6.1-1 | Reference connectors per channel table; capabilities published in release registry | B2–B5 | `docs/cta/release-registry.md` (registry, no test) | planned |
+| R-6.2-1 | Gmail: scopes, watch, history, backfill, renewal, 404 rebuild, header preservation, threading | B2 (Farmicine later) | upstream Gmail sync | upstream |
+| R-6.2-2 | Outlook/Graph: immutable IDs, delta per folder, subscriptions, clientState, renewal, throttling, send semantics | B2 (Farmicine later) | upstream Microsoft sync | upstream |
+| R-6.2-3 | Mailbox UX: folders/labels, shared modes, private by default, attach to records, MIME parsing, HTML sanitizing, remote resources off, attachment scanning | B2 | planned: `src/connectors/mail/__tests__/mime-sanitize.spec.ts` | planned |
+| R-6.3-1 | Generic IMAP/SMTP: TLS, selected folders, UIDVALIDITY + UID, IDLE/polling, rebuild on reset, SMTP auth, acceptance vs delivery | B2 (Zoho Mail via IMAP, read-only for mail@) | planned: `src/connectors/imap/__tests__/uidvalidity.spec.ts`, `src/connectors/zoho-mail/__tests__/read-only.spec.ts` | planned |
+| R-6.3-2 | SES (CTA: ZeptoMail first): verified domains, event publishing, bounce/complaint, suppression, SPF/DKIM/DMARC, separate streams | B2 | planned: `src/connectors/esp/__tests__/*` | planned |
+| R-6.3-3 | Footers, List-Unsubscribe + RFC 8058 one-click POST with signed token; GET read-only; idempotent suppression; scanner-safe analytics | B2 | planned: `src/domain/policy/__tests__/one-click-unsubscribe.integration-test.ts` | planned |
+| R-6.4-1 | SMS sender provisioning, Twilio/Exotel callbacks with signature checks, actionable errors | B4 | planned | planned |
+| R-6.4-2 | Inbound, media, templates, Unicode, segments, scheduling, throttling, reconciliation; STOP/HELP rules across providers | B4 | planned | planned |
+| R-6.4-3 | 10DLC vs toll-free vs short code; India DLT fields and template matching | B4 | planned | planned |
+| R-6.5-1 | Meta Cloud API onboarding, account model (WAAC/PMA), verification, raw-byte signature, subscriptions | B4 | planned | planned |
+| R-6.5-2 | BSUID contacts with nullable phone; provider identity mapping | B4 | planned | planned |
+| R-6.5-3 | Text/media/interactive; templates; 24-hour window tracking; consent; opt-out; handoff | B4 | planned | planned |
+| R-6.5-4 | Coexistence, calling, groups only through capability-specific onboarding | B4 | planned | planned |
+| R-6.6-1 | PSTN in/out, numbers, SIP/BYOC, caller ID, queues, IVR, transfers, conference, voicemail, DTMF; short-lived WebRTC tokens; pre-dial checks | B4 | planned | planned |
+| R-6.6-2 | Call and CallLeg model; recording policy, consent, redaction, restricted playback | B4 | planned | planned |
+| R-6.6-3 | Twilio Voice and Exotel first; human-operated calling initially | B4 | planned | planned |
+| R-6.7-1 | Telegram standard bot: secret_token, update_id dedupe, retry_after, linking tokens | B5 | planned | planned |
+| R-6.7-2 | Telegram business bot: connection rights, can_reply window, 24-hour gap display, no LLM routing without policy | B5 | planned | planned |
+| R-6.8-1 | WeChat Official Account: secure-mode signature, safe XML, MsgId dedupe, scoped OpenID/UnionID | B5 | planned | planned |
+| R-6.8-2 | WeChat Customer Service via WeCom: sync_msg cursor after commit, send_msg, assignment | B5 | planned | planned |
+| R-6.8-3 | WeCom Customer Contact: external contacts, callbacks, employee confirmation tasks | B5 | planned | planned |
+| R-6.9-1 | Calendar sync tokens, 410 rebuild, watch renewal, recurrence mapping, People sync, Graph delta, DST tests | B2 | upstream | upstream |
+
+## §7 Communications policy and operations
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-7-1 | Consent and preferences by tenant, entity/brand, channel, contact point, purpose, topic, source, evidence, status, time; preference centre; global and brand suppression | B2 | planned: `src/domain/policy/__tests__/consent.integration-test.ts` | planned |
+| R-7-2 | Eligibility at enrollment, send, call, replay, failover → allow/deny/needs_review with reason, policy version, action, timestamp; stricter rules win | B2 | planned: `src/domain/policy/__tests__/dispatch-eligibility.spec.ts` | planned |
+| R-7-3 | CTA cap: 20 external emails/day from info@, ListClean-verified addresses only, no guessed addresses (INSTRUCTIONS §5) | B2 | planned: `src/domain/policy/__tests__/cta-send-caps.spec.ts` | planned |
+| R-7-4 | Operator dashboard; pause by tenant/channel/sender/campaign; approvals bound to exact scope; failover only to authorized sender; spend reconciliation | B2, B6 | planned | planned |
+| R-7-5 | Regional launch packs (India TRAI/DPDP first) | B7 | doc: `docs/cta/deploy/launch-pack-india.md` (planned) | planned |
+
+## §8 LLM management and AI features
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-8.1-1 | Record and conversation summaries with citations and uncertainty (CTA: one-paragraph Company summary) | B3 | planned: `src/ai/tasks/__tests__/record-summary.spec.ts` | planned |
+| R-8.1-2 | Reply and call preparation as editable drafts (CTA: quote drafting saved as Draft only) | B3 | planned: `src/ai/tasks/__tests__/quote-draft.spec.ts` | planned |
+| R-8.1-3 | Extraction and triage as suggestions with evidence and confidence (CTA: enquiry classification ENQUIRY/CM_ENQUIRY/QTY_UNSTATED/PORTAL_BROADCAST/NOISE/ESCALATE, kg normalisation, dedup) | B2, B3 | planned: `src/ai/tasks/__tests__/enquiry-parser.spec.ts`, `src/domain/enquiry/__tests__/quantity-normalisation.spec.ts` | planned |
+| R-8.1-4 | Call notes and coaching from authorized recordings | B4+ | planned | planned |
+| R-8.1-5 | CRM and knowledge Q&A with caller permissions and citations (CTA: via MCP read access) | B6 | planned | planned |
+| R-8.1-6 | Workflow authoring as typed draft | B6 | planned | planned |
+| R-8.1-7 | Customer-facing assistant, opt-in per channel and region | — | out-of-scope for CTA phase 1 (INSTRUCTIONS §6 lists no customer-facing assistant) | out-of-scope |
+| R-8.1-8 | Rules for computed results; AI sidebar; admin disable by scope; AI outage leaves manual CRM working | B3 | planned: `src/ai/__tests__/kill-switch.spec.ts` | planned |
+| R-8.1-9 | Escalation: legal/regulatory and SA Rawther Spices P Ltd items flagged to anish@centraltradeagency.co.in, never auto-replied (INSTRUCTIONS §6) | B2, B3 | planned: `src/ai/tasks/__tests__/escalation.spec.ts` | planned |
+| R-8.2-1 | Anthropic Messages reference adapter (OpenAI Responses and cloud/private adapters as follow-ons) preserving tools, streaming, refusal, usage | B3 | planned: `src/ai/providers/__tests__/anthropic.adapter.spec.ts` | planned |
+| R-8.2-2 | Provider/deployment catalog with credential reference, region, retention, features, pricing date, health; masked config | B3 | planned: `src/ai/__tests__/model-registry.spec.ts` | planned |
+| R-8.2-3 | Versioned routing, prompts, schemas, tool allowlists; AiRun stores version tuple, deployment, request ID, latency, tokens, cost, outcome; no content in telemetry | B3 | planned: `src/ai/__tests__/usage-ledger.integration-test.ts` | planned |
+| R-8.2-4 | Routing by entitlement/task/classification/region; atomic budget reservation and reconciliation; quotas, circuit breakers, kill switches; fallback only on transient failure; refusals terminal | B3 | planned: `src/ai/__tests__/budget.integration-test.ts`, `gateway.spec.ts` | planned |
+| R-8.2-5 | Model change/price catalog refresh as admin operation | B3 | planned | planned |
+| R-8.3-1 | RAG with tenant/record/field/purpose filters before the model; provenance per chunk; citation re-check; per-tenant indexes | B3 | planned: `src/ai/__tests__/retrieval-isolation.spec.ts` | planned |
+| R-8.3-2 | All external input treated as content; allowlisted typed tool broker; no SQL or raw credentials in tools | B3 | planned: `src/ai/__tests__/tool-broker.spec.ts` | planned |
+| R-8.3-3 | Human approval bound to argument hash, revision, expiry; recheck on execution; edited/expired proposals need fresh approval | B3 | planned: `src/ai/__tests__/approvals.spec.ts` | planned |
+| R-8.3-4 | Provider provenance rules: Telegram out of AI by default; WeChat/WhatsApp equivalents | B3, B5 | planned | planned |
+| R-8.3-5 | Google Workspace Limited Use provenance | B3 | planned (only when Google-origin data exists) | planned |
+| R-8.4-1 | Provider-neutral evaluation suite in CI with thresholds (0 unauthorized actions, ≥99% valid structured output, ≥95% supported claims); failing model stays disabled | B3 | planned: `src/ai/evals/` + CI job | planned |
+
+## §9 Security, privacy and deployment controls
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-9-1 | OIDC, MFA IdP, SAML/SCIM where licensed, revocable sessions, support access flow | — | upstream (no enterprise files copied, ADR 0001) | upstream |
+| R-9-2 | Tenant/entity boundaries, ownership, team/territory sharing, field visibility, explicit grants for export/playback/private mail/consent/connector changes | B1, B6 | planned | planned |
+| R-9-3 | Same authorization across API, import, search, reports, exports, media, notifications, sockets, AI | B1, B3 | planned | planned |
+| R-9-4 | Secrets as brokered references; envelope encryption; log redaction; sanitize inputs; quarantine media; size and decompression limits | B0 (credential references, log redaction, webhook size limit), B2 | `src/platform/logging/__tests__/logger.spec.ts`, `src/platform/credentials/__tests__/credential-reference.spec.ts`, `src/ingress/__tests__/duplicate-webhook.integration-test.ts` (size limit) | partial (B0) |
+| R-9-5 | Legal holds, retention, access/correction, deletion/export jobs, journaled erasure, signed expiring links, offboarding | B7 | planned | planned |
+| R-9-6 | Mailbox and workspace privacy, permission reconciliation, separate observability views, threat model, SBOM, dependency and secret checks, incident runbook | B0 (secret scan in CI), B7 | `.github/workflows/ci-cta.yaml` (secret scan step) | partial (B0) |
+
+## §10 Reporting, migration and adoption
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-10-1 | Reports listed in §10 with metric definition, zone, currency, basis, refresh, drill-down; win rate and weighted pipeline formulas; snapshots; permissioned exports | B6 | planned: `src/reports/__tests__/*` | planned |
+| R-10-2 | Migration: mapping presets, CSV/XLSX, preview, duplicates, batches, reconcile counts; blank vs omitted vs cleared; original IDs; bounded rollback; opt-outs preserved; outbound disabled on imported records | B1 | planned: `src/import/__tests__/dry-run-import.integration-test.ts` | planned |
+| R-10-3 | CTA seed sheets (Extract Price v2, Raw Botanicals, Purchase Price, supplier contacts); never import SA Rawther Spices P Ltd records | B1 | planned: `src/import/__tests__/excluded-parties.spec.ts` | planned |
+| R-10-4 | Two synthetic tenants locally; sandbox and pilot tenants; runbooks; deactivation checklist | B0 (two synthetic tenants), B7 | `src/platform/__tests__/tenant-isolation.integration-test.ts` | partial (B0) |
+
+## §11 Administration and production operations
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-11-1 | Admin centre; connection test shows scope, callback reachability, entitlements, cursor, health without secrets | B2 | planned | planned |
+| R-11-2 | IaC and CI with lint, types, migrations, contract tests, Playwright, secret scanning, smoke tests; expand-and-contract migrations | B0 (CTA CI), B7 | `.github/workflows/ci-cta.yaml` | partial (B0) |
+| R-11-3 | Targets: 99.9%, p95 < 500 ms reads, webhook ack < 1 s, receipt-to-visible p95 < 15 s, RPO 15 min, RTO 4 h; pilot load mix | B7 | planned: load suite; B0 asserts ack path does no provider work (`src/ingress/__tests__/duplicate-webhook.integration-test.ts`) | planned |
+| R-11-4 | Monitoring of ingestion, queues, renewals, gaps, failures, spend, backups; alerts on dead letters and unknown acceptance | B0 (structured operator logs), B7 | `src/platform/logging/__tests__/logger.spec.ts` | partial (B0) |
+
+## §12 Milestones, registry and API surface
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-12-1 | Milestone 0 exit: fresh install and readiness pass; two tenants isolated; synthetic webhook → one event after duplicate | B0 | `scripts/check-local-stack.sh`, `src/ingress/__tests__/readiness.integration-test.ts`, `src/platform/__tests__/tenant-isolation.integration-test.ts`, `src/ingress/__tests__/duplicate-webhook.integration-test.ts` | partial (B0: CTA tables and ingress; Twenty UI/media/search isolation is upstream) |
+| R-12.1-1 | Release registry, one row per vendor/account/market/capability with status, owner, reason, next evidence; secrets by reference | B0 | doc: `docs/cta/release-registry.md` | tested (doc) |
+| R-12.2-1 | Minimum API surface (`/api/v1` CRM, communications, integrations, automation and AI) | B1–B6 | planned per milestone | planned |
+| R-12.2-2 | Event envelope: type, source, ID, schema version, time, opaque subject, correlation, causation, tenant (CloudEvents); sample event types | B0 | `src/contracts/__tests__/event-envelope.spec.ts` | tested (B0) |
+| R-12.2-3 | RFC 9457 errors with stable codes and correlation reference | B0 | `src/platform/http/__tests__/problem-details.spec.ts` | tested (B0) |
+
+## §14 Assignment deliverables
+
+| ID | Requirement | Build | Test | Status |
+|---|---|---|---|---|
+| R-14-1 | README with setup, seed, run, test, deploy commands | B0 (setup/run/test), B7 (deploy) | doc: `packages/twenty-cta/README.md` | partial (B0) |
+| R-14-2 | API/event contracts, connector SDK and setup guides, migration and rollback, security, admin guide, release registry | B0+ | docs per milestone | partial (B0) |
