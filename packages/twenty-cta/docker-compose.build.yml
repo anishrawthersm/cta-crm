@@ -1,0 +1,10 @@
+# Builds the fork's own image instead of pulling twentycrm/twenty.
+services:
+  server:
+    image: cta-crm:local
+    build:
+      context: ../..
+      dockerfile: packages/twenty-docker/twenty/Dockerfile
+      target: twenty
+  worker:
+    image: cta-crm:local

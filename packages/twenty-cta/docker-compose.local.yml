@@ -1,0 +1,10 @@
+# Override for packages/twenty-docker/docker-compose.yml used by scripts/check-local-stack.sh.
+# Publishes Postgres on loopback so the CTA migrator and ingress can reach it.
+services:
+  db:
+    ports:
+      - "127.0.0.1:${CTA_LOCAL_PG_PORT:-55432}:5432"
+  server:
+    restart: "no"
+  worker:
+    restart: "no"
