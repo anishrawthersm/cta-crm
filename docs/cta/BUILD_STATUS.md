@@ -8,10 +8,10 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 
 | Build # | Milestone | Branch | PR | Status | Spend so far (run total, estimate) |
 |---|---|---|---|---|---|
-| B0 | Foundation | `cta/b0-foundation` | not opened: GitHub write access missing (see blocker 1) | done locally, push blocked on Anish | ~$6 |
-| B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | not opened: blocker 1 | done locally; real-sheet import waits on blocker 4 | ~$19 |
-| B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | not opened: blocker 1 | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
-| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`) | not opened: blocker 1 | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; summaries and digest next; live AI waits on blocker 6 | Console $23.37 at start of hourly run 1 |
+| B0 | Foundation | `cta/b0-foundation` | [#2](https://github.com/anishrawthersm/cta-crm/pull/2) (draft) | done locally, push blocked on Anish | ~$6 |
+| B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | [#3](https://github.com/anishrawthersm/cta-crm/pull/3) (draft) | done locally; real-sheet import waits on blocker 4 | ~$19 |
+| B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | [#4](https://github.com/anishrawthersm/cta-crm/pull/4), [#5](https://github.com/anishrawthersm/cta-crm/pull/5) (drafts) | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
+| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; summaries and digest next; live AI waits on blocker 6 | Console $23.37 at start of hourly run 1 |
 | B4 | Messaging and calls | — | — | not started | — |
 | B5 | Telegram and WeChat | — | — | not started | — |
 | B6 | Sales and service depth | — | — | not started | — |
@@ -140,8 +140,8 @@ Branch `cta/b3-ai-gateway`, stacked on `cta/b2-zoho-imap`. Design: ADR 0005.
 
 | # | Blocker | Needs | Impact |
 |---|---|---|---|
-| 1 | The GitHub integration used by the agent gets `403 Resource not accessible by integration` when creating a branch in `anishrawthersm/cta-crm`, and the sandbox has no git credentials. Branches cannot be pushed and PRs cannot be opened. | Anish: give the agent's GitHub app `Contents: write` and `Pull requests: write` on the repo, or provide an authorization token for this repository in the session. | Work is committed locally on `cta/b0-foundation`. A git bundle and patch series are attached to the session outputs so nothing is lost. |
-| 1a | GitHub MCP write retried after B2 (6 Dec 2026). `create_branch` returned `failed to create branch: POST https://api.github.com/repos/anishrawthersm/cta-crm/git/refs: 403 Resource not accessible by integration []`; `push_files` returned `failed to create branch from default: failed to create new branch reference: POST .../git/refs: 403 Resource not accessible by integration []`. | Same as blocker 1. | All branches are in `/mnt/session/outputs/cta-crm-branches.bundle`, refreshed after each milestone. |
+| 1 | Resolved in large run 2: the Claude GitHub MCP Connector app is installed on the repo. All six branches were pushed commit by commit (same messages; remote SHAs differ from local) and draft PRs #2–#7 opened. | — | — |
+| 1a | The GitHub app has no Workflows permission: writing `.github/workflows/ci-cta.yaml` returns `failed to create tree: POST https://api.github.com/repos/anishrawthersm/cta-crm/git/trees: 403 Resource not accessible by integration []`. The two CI commits were pushed without that file. | Anish: grant the app Workflows (read and write), or add `ci-cta.yaml` by hand from the session outputs. | CTA CI (Postgres + GreenMail tests, secret scan, fork-image check) does not run on the PRs yet; Twenty's app CI still covers the CTA app. |
 | 2 | Building the fork's Docker image needs `dl-cdn.alpinelinux.org`, which the sandbox network blocks. | Nothing from Anish for now: the CI job `local-stack` builds it on GitHub runners once a PR exists. | Local fresh-install check used the published `twentycrm/twenty:latest` image. |
 | 3 | Node 26 (repo `.nvmrc`) is not installed in the sandbox; tests ran on Node 22, and the Twenty CLI ran in a `node:26` container. | Nothing: CI uses `.nvmrc`. | None expected. |
 | 5 | Zoho Mail live access for mail@centraltradeagency.com is not configured. | Anish: enable IMAP for mail@ in Zoho, create an app-specific password and store it as `CTA_ZOHO_MAIL_COM_MAIN` on the host (never in chat or git). | The connector is verified only against GreenMail. |
