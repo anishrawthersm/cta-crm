@@ -57,6 +57,8 @@ export type RawWebhookRequest = {
   webhookSecret: string | undefined;
   headers: Record<string, string | undefined>;
   query: Record<string, string>;
+  // Non-secret connection settings, e.g. the public webhook URL a provider signs.
+  settings: Record<string, unknown>;
   rawBody: Buffer;
   receivedAt: Date;
 };

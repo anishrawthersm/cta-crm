@@ -169,6 +169,7 @@ export const createIngressServer = ({
       webhookSecret,
       headers: flattenHeaders(request),
       query: parseQuery(request.url),
+      settings: (await loadSyncConnection(pool, connection.workspaceId, connectionId))?.settings ?? {},
       rawBody,
       receivedAt,
     });

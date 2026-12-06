@@ -10,7 +10,7 @@ const connection = { connectionId: '7d7e6f0a-1b2c-4d3e-8f90-a1b2c3d4e5f6', works
 const adapter = createMetaWhatsappAdapter();
 
 const accept = (rawBody: Buffer, signature: string, secret: string | undefined = SECRET) =>
-  adapter.acceptWebhook({ connection, webhookSecret: secret, headers: { 'x-hub-signature-256': signature }, query: {}, rawBody, receivedAt: new Date() });
+  adapter.acceptWebhook({ connection, webhookSecret: secret, headers: { 'x-hub-signature-256': signature }, query: {}, settings: {}, rawBody, receivedAt: new Date() });
 
 const normalize = async (rawBody: Buffer) => {
   const events: CanonicalEvent[] = [];
@@ -48,7 +48,7 @@ describe('Meta WhatsApp adapter', () => {
     expect(await accept(reordered, signMetaPayload(SECRET, reordered))).toEqual(accepted);
     expect(await accept(rawBody, signMetaPayload('attacker', rawBody))).toEqual({ outcome: 'rejected', reason: 'invalid_signature' });
     expect(
-      await adapter.acceptWebhook({ connection, webhookSecret: undefined, headers: { 'x-hub-signature-256': signMetaPayload(SECRET, rawBody) }, query: {}, rawBody, receivedAt: new Date() }),
+      await adapter.acceptWebhook({ connection, webhookSecret: undefined, headers: { 'x-hub-signature-256': signMetaPayload(SECRET, rawBody) }, query: {}, settings: {}, rawBody, receivedAt: new Date() }),
     ).toEqual({ outcome: 'rejected', reason: 'missing_credentials' });
     const junk = Buffer.from('{"object":"page"}');
     expect(await accept(junk, signMetaPayload(SECRET, junk))).toEqual({ outcome: 'rejected', reason: 'malformed_payload' });
