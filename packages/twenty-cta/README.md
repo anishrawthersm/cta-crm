@@ -14,9 +14,9 @@ This is a standalone Yarn project (own `yarn.lock`), not a root workspace.
 | `src/platform/outbox/` | Outbox insert and relay with backoff |
 | `src/platform/idempotency/` | `Idempotency-Key` handling bound to tenant, principal, operation and request hash |
 | `src/platform/{logging,credentials,http}/` | Redacting JSON logger, credential references, RFC 9457 problem details |
-| `src/connectors/` | Adapter registry and the synthetic `test-channel` adapter |
+| `src/connectors/` | Adapter registry, the synthetic `test-channel` adapter and the read-only `imap-mail` (Zoho Mail) connector |
 | `src/ingress/` | Provider webhook HTTP process: `POST /ingress/v1/connections/{connectionId}/webhook`, `/healthz`, `/readyz` |
-| `src/worker/` | Worker loop: normalize pending receipts, relay outbox, per-tenant fairness |
+| `src/worker/` | Worker loop: IMAP sync, normalize pending receipts, relay outbox, per-tenant fairness |
 
 ## Setup
 
@@ -67,8 +67,29 @@ scripts/check-local-stack.sh --build    # build the fork image first
 | `CTA_INGRESS_PORT` | ingress | Listen port (default 3010) |
 | `CTA_INGRESS_MAX_BODY_BYTES` | ingress | Webhook size limit (default 1 MiB) |
 | `CTA_WORKER_IDLE_DELAY_MS` | worker | Sleep when idle (default 1000) |
+| `CTA_MAIL_SYNC_INTERVAL_MS` | worker | IMAP sync interval (default 120000) |
+| `CTA_TWENTY_API_URL`, `CTA_TWENTY_API_KEY` | worker | When set, email events are delivered to the CTA app route `/s/enquiries/ingest` |
 | `CTA_TEST_DATABASE_URL` | tests | Throwaway test database |
+| `CTA_TEST_IMAP_HOST`, `CTA_TEST_IMAP_PORT` | tests | GreenMail test server (default 127.0.0.1:3143) |
 | any `env:NAME` reference | ingress | Webhook secrets named by `cta.channel_connection.webhook_secret_ref` |
+
+## Connecting a Zoho mailbox (read-only)
+
+Design: `docs/cta/adr/0004-read-only-zoho-imap-connector.md`. Folders are opened with `EXAMINE`, so the server refuses any flag, move or delete; mail is never marked read.
+
+1. In Zoho Mail for the mailbox, enable IMAP access and create an app-specific password (Anish).
+2. Put the password in the worker's environment, e.g. `CTA_ZOHO_MAIL_COM_MAIN=...` (never in git or the database).
+3. Create the connection (SQL as the database owner, or the admin API when it lands):
+
+```sql
+SET ROLE cta_app; SELECT set_config('cta.workspace_id', '<twenty workspace id>', true);
+INSERT INTO cta.channel_connection (workspace_id, adapter_key, display_name, state, credential_ref, settings)
+VALUES ('<twenty workspace id>', 'imap-mail', 'mail@centraltradeagency.com (read-only)', 'connected',
+        'env:CTA_ZOHO_MAIL_COM_MAIN',
+        '{"host": "imap.zoho.com", "username": "mail@centraltradeagency.com", "folders": ["INBOX"]}');
+```
+
+Use `imap.zoho.in` for .co.in mailboxes. GreenMail for local tests: `docker run -d -p 3143:3143 -e GREENMAIL_OPTS='-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled' greenmail/standalone:2.1.3`.
 
 ## Webhook flow
 
