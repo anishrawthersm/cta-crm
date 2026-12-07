@@ -141,7 +141,7 @@ describe('command layer', () => {
     expect(gateway.all('commandLog').at(-1)).toMatchObject({ planner: 'ai:claude-sonnet-5-5', commandArguments: { supplier: 'Kerala Herbals', price: 3100, currency: 'INR' } });
     const lastLog = gateway.all('commandLog').at(-1);
     expect(lastLog).toBeDefined();
-    expect((lastLog as { commandArguments: Record<string, unknown> }).commandArguments.injected).toBeUndefined();
+    expect((lastLog as unknown as { commandArguments: Record<string, unknown> }).commandArguments.injected).toBeUndefined();
 
     await say('yes');
     await say('yes');
