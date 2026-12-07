@@ -25,7 +25,7 @@ describe('ingress health and readiness', () => {
     expect(notReady.status).toBe(503);
     expect(await notReady.json()).toEqual({
       status: 'not_ready',
-      pendingMigrations: ['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent'],
+      pendingMigrations: ['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent', '0005_outbound_email'],
     });
 
     await runMigrations(pool);

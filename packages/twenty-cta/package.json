@@ -26,6 +26,7 @@
   "dependencies": {
     "imapflow": "^2.12.2",
     "mailparser": "^3.15.2",
+    "nodemailer": "^10.6.3",
     "pg": "8.12.0",
     "uuid": "^13.0.2",
     "zod": "^4.6.6"
@@ -33,8 +34,11 @@
   "devDependencies": {
     "@types/mailparser": "^3.9.0",
     "@types/node": "^24.7.2",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.15.6",
+    "@types/smtp-server": "^3.5.13",
     "oxlint": "^0.16.0",
+    "smtp-server": "^3.21.9",
     "tsx": "^4.17.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"

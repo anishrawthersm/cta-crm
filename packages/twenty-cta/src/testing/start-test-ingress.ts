@@ -2,6 +2,8 @@ import type { AddressInfo } from 'node:net';
 
 import type { Pool } from 'pg';
 
+import type { PayloadCipher } from '../platform/crypto/payload-cipher.js';
+
 import { createDefaultAdapterRegistry } from '../connectors/default-adapter-registry.js';
 import { createIngressServer } from '../ingress/create-ingress-server.js';
 import { createSilentLogger } from './silent-logger.js';
@@ -12,6 +14,7 @@ export const startTestIngress = async (
   pool: Pool,
   environment: Record<string, string | undefined>,
   maxWebhookBytes?: number,
+  payloadCipher?: PayloadCipher,
 ): Promise<TestIngress> => {
   const server = createIngressServer({
     pool,
@@ -19,6 +22,7 @@ export const startTestIngress = async (
     logger: createSilentLogger(),
     environment,
     ...(maxWebhookBytes === undefined ? {} : { maxWebhookBytes }),
+    payloadCipher,
   });
 
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import type { Pool } from 'pg';
 
+import { processPayloadCipher, type PayloadCipher } from '../crypto/payload-cipher.js';
 import { withTenantTransaction } from '../database/tenant-transaction.js';
 
 export type PersistReceiptInput = {
@@ -16,6 +17,9 @@ export type PersistReceiptInput = {
   rawBody: Buffer;
 };
 
+export const receiptAssociatedData = (workspaceId: string, connectionId: string, dedupeKey: string) =>
+  `receipt:${workspaceId}:${connectionId}:${dedupeKey}`;
+
 export type PersistReceiptResult = {
   receiptId: string;
   outcome: 'accepted' | 'duplicate';
@@ -25,13 +29,17 @@ export type PersistReceiptResult = {
 export const persistInboundReceipt = (
   pool: Pool,
   input: PersistReceiptInput,
+  cipher: PayloadCipher | undefined = processPayloadCipher(),
 ): Promise<PersistReceiptResult> =>
   withTenantTransaction(pool, input.workspaceId, async (client) => {
+    const payload = cipher === undefined
+      ? input.rawBody
+      : cipher.encrypt(input.rawBody, receiptAssociatedData(input.workspaceId, input.connectionId, input.dedupeKey));
     const { rows } = await client.query<{ id: string; inserted: boolean }>(
       `INSERT INTO cta.inbound_receipt
          (workspace_id, connection_id, dedupe_key, dedupe_basis, provider_event_type,
-          provider_time, received_at, content_type, payload, payload_sha256)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+          provider_time, received_at, content_type, payload, payload_sha256, payload_key_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT (workspace_id, connection_id, dedupe_key) DO UPDATE
          SET duplicate_count = cta.inbound_receipt.duplicate_count + 1,
              last_duplicate_at = now()
@@ -45,8 +53,9 @@ export const persistInboundReceipt = (
         input.providerTime ?? null,
         input.receivedAt,
         input.contentType ?? null,
-        input.rawBody,
-        createHash('sha256').update(input.rawBody).digest('hex'),
+        payload,
+        createHash('sha256').update(payload).digest('hex'),
+        cipher?.activeKeyId ?? null,
       ],
     );
     const row = rows[0] as { id: string; inserted: boolean };

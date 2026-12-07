@@ -4,13 +4,13 @@ Updated after every milestone of a continuous build (`docs/cta/BUILD_PLAN.md` st
 
 ## Current run
 
-Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCTIONS.md §8).
+Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCTIONS.md §8). From 7 December 2026 the run continues on Anish's laptop with Claude Code, at his request; the Console session is paused and laptop spend is not on the Console meter.
 
 | Build # | Milestone | Branch | PR | Status | Spend so far (run total, estimate) |
 |---|---|---|---|---|---|
 | B0 | Foundation | `cta/b0-foundation` | [#2](https://github.com/anishrawthersm/cta-crm/pull/2) (draft) | done locally, push blocked on Anish | ~$6 |
 | B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | [#3](https://github.com/anishrawthersm/cta-crm/pull/3) (draft) | done locally; real-sheet import waits on blocker 4 | ~$19 |
-| B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | [#4](https://github.com/anishrawthersm/cta-crm/pull/4), [#5](https://github.com/anishrawthersm/cta-crm/pull/5) (drafts) | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
+| B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1); `cta/b2-email-send` (stacked on B4) | [#4](https://github.com/anishrawthersm/cta-crm/pull/4), [#5](https://github.com/anishrawthersm/cta-crm/pull/5), send-path PR (drafts) | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
 | B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; company summaries, daily digest and evaluation suite done; approvals deferred until AI proposes external actions; live AI waits on blocker 6 | Console $31.86 at start of large run 2 |
 | B4 | Messaging and calls | `cta/b4-messaging` (stacked on `cta/b3-ai-gateway`) | [#8](https://github.com/anishrawthersm/cta-crm/pull/8) (draft) | WhatsApp, Twilio and Exotel inbound, consent ledger and eligibility done against fixtures; sending and voice wait on a sandbox account (blocker 7) | Console $46.40 at start of large run 4 |
 | B5 | Telegram and WeChat | — | — | not started | — |
@@ -174,12 +174,33 @@ Branch `cta/b6-sales-depth`, PR #9. Detail: `docs/cta/status/b6-sales-depth.md` 
 - ERP order handoff: Order request object; one PENDING request per won quotation revision from the frozen terms, idempotent on `quotation:<id>:rev:<n>`.
 - Tests: app 77 unit + 14 live-server integration pass.
 
+## Laptop run (7 December 2026)
+
+### Housekeeping
+- Both stacks were already linear in git; PR bases now point at the branch below each one (#2/#3 → `claude/project-thread-4mwbe2`, #4 → B0, #5 → B1, #6 → `cta/b2-zoho-imap`, #7 → `cta/b2-enquiry-ingest`, #8 → `cta/b3-ai-gateway`, #9 → `cta/b3-ai-enquiry-parse`), so each PR shows only its own diff.
+- `.github/workflows/ci-cta.yaml` committed with git (blocker 1a resolved) on `claude/project-thread-4mwbe2` and merged forward into every branch. It runs on every pull request, including stacked ones that Twenty's own app CI skips: `twenty-cta` lint, typecheck, unit and integration tests on Postgres 16 + GreenMail; the CTA app's lint, typecheck and unit tests; TruffleHog on commits since `main`.
+- Local toolchain: Node 26.14, Yarn 4.18.1 from the repo, Postgres 16 from portable binaries. No Docker Desktop or Java on the laptop, so GreenMail and live-Twenty tests run only in CI.
+
+### B2 part 3: send path, suppression, preference centre, receipt encryption
+Branch `cta/b2-email-send`, stacked on `cta/b4-messaging`. Design: ADR 0006.
+- Migration 0005: `inbound_receipt.payload_key_id`, `cta.suppression`, `cta.delivery_attempt` (forced RLS), routing function for due sends.
+- Receipt payloads encrypted with AES-256-GCM (keyring, row-bound associated data); production refuses to start without a key.
+- `EmailProvider` with SMTP (Zoho mailboxes), ZeptoMail and SES (SigV4) adapters; `ses-events` adapter for SNS bounce, complaint and delivery feedback.
+- Dispatcher with spec §5.2 gates (global and per-sender switches off by default, ESP-only marketing, suppression, consent, 20/day cap per sender on the IST day, test-recipient allowlist), retry only before acceptance, `needs_reconciliation` otherwise, status history and `comm.delivery.changed` events.
+- RFC 8058 one-click unsubscribe and a preference centre on the ingress; internal queue and status API.
+
+| Check | Result |
+|---|---|
+| `yarn lint`, `yarn typecheck` | clean |
+| `yarn test:unit` | 30 files pass (adds cipher, SigV4 test vector, SMTP against an in-process server, ZeptoMail/SES request mapping, SNS signature) |
+| `yarn test:integration` (local Postgres 16) | 70 pass, 6 skipped; the GreenMail IMAP file needs Docker or Java and runs in CI |
+
 ## Blockers
 
 | # | Blocker | Needs | Impact |
 |---|---|---|---|
 | 1 | Resolved in large run 2: the Claude GitHub MCP Connector app is installed on the repo. All six branches were pushed commit by commit (same messages; remote SHAs differ from local) and draft PRs #2–#7 opened. | — | — |
-| 1a | The GitHub app has no Workflows permission: writing `.github/workflows/ci-cta.yaml` returns `failed to create tree: POST https://api.github.com/repos/anishrawthersm/cta-crm/git/trees: 403 Resource not accessible by integration []`. The two CI commits were pushed without that file. | Anish: grant the app Workflows (read and write), or add `ci-cta.yaml` by hand from the session outputs. | CTA CI (Postgres + GreenMail tests, secret scan, fork-image check) does not run on the PRs yet; Twenty's app CI still covers the CTA app. |
+| 1a | Resolved 7 December 2026: `ci-cta.yaml` pushed with git from the laptop. Was: the GitHub app has no Workflows permission: writing `.github/workflows/ci-cta.yaml` returns `failed to create tree: POST https://api.github.com/repos/anishrawthersm/cta-crm/git/trees: 403 Resource not accessible by integration []`. The two CI commits were pushed without that file. | Anish: grant the app Workflows (read and write), or add `ci-cta.yaml` by hand from the session outputs. | CTA CI (Postgres + GreenMail tests, secret scan, fork-image check) does not run on the PRs yet; Twenty's app CI still covers the CTA app. |
 | 2 | Building the fork's Docker image needs `dl-cdn.alpinelinux.org`, which the sandbox network blocks. | Nothing from Anish for now: the CI job `local-stack` builds it on GitHub runners once a PR exists. | Local fresh-install check used the published `twentycrm/twenty:latest` image. |
 | 3 | Node 26 (repo `.nvmrc`) is not installed in the sandbox; tests ran on Node 22, and the Twenty CLI ran in a `node:26` container. | Nothing: CI uses `.nvmrc`. | None expected. |
 | 5 | Zoho Mail live access for mail@centraltradeagency.com is not configured. | Anish: enable IMAP for mail@ in Zoho, create an app-specific password and store it as `CTA_ZOHO_MAIL_COM_MAIN` on the host (never in chat or git). | The connector is verified only against GreenMail. |
