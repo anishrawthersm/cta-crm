@@ -139,7 +139,9 @@ describe('command layer', () => {
     expect(preview.status).toBe('proposed');
     expect(preview.message).toContain("Record Kerala Herbals's quote: Bacopa extract 20% at ₹3,100 per kg");
     expect(gateway.all('commandLog').at(-1)).toMatchObject({ planner: 'ai:claude-sonnet-5-5', commandArguments: { supplier: 'Kerala Herbals', price: 3100, currency: 'INR' } });
-    expect((gateway.all('commandLog').at(-1)?.commandArguments as Record<string, unknown>).injected).toBeUndefined();
+    const lastLog = gateway.all('commandLog').at(-1);
+    expect(lastLog).toBeDefined();
+    expect((lastLog as { commandArguments: Record<string, unknown> }).commandArguments.injected).toBeUndefined();
 
     await say('yes');
     await say('yes');
