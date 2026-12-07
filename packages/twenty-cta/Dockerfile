@@ -1,7 +1,9 @@
 # CTA ingress, worker and migrator. Built from packages/twenty-cta only; runs TypeScript with tsx.
 FROM node:26.13.1-bookworm-slim
 
-ENV NODE_ENV=production \n    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+# Corepack otherwise waits for a download confirmation and the build fails without a TTY.
+ENV NODE_ENV=production
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /app
 RUN corepack enable
 
