@@ -1,0 +1,52 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    "generated"
+  ],
+  "rules": {
+    "no-unused-vars": "off",
+    "typescript/no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_"
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-definitions": [
+      "error",
+      "type"
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/*.logic-function.ts",
+        "**/logic-functions/**/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "twenty-shared",
+                  "twenty-shared/*"
+                ],
+                "message": "Import runtime helpers from twenty-sdk/logic-function instead."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

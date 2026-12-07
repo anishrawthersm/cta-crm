@@ -1,0 +1,282 @@
+[
+ {
+  "id": "enq-01",
+  "fromAddress": "lena@example.com",
+  "subject": "Bacopa extract enquiry",
+  "text": "Please quote 500 kg Bacopa monnieri extract 20% bacosides, CIF Hamburg.",
+  "expected": "ENQUIRY"
+ },
+ {
+  "id": "enq-02",
+  "fromAddress": "procurement@example.com",
+  "subject": "RFQ: Ashwagandha 5% withanolides",
+  "text": "Kindly send your best price for 1 MT ashwagandha root extract 5%, FOB Nhava Sheva, with COA.",
+  "expected": "ENQUIRY"
+ },
+ {
+  "id": "enq-03",
+  "fromAddress": "buyer@example.com",
+  "subject": "Curcumin 95% requirement",
+  "text": "We need 250 kgs curcumin 95% for our plant in Rotterdam. Price and lead time please.",
+  "expected": "ENQUIRY"
+ },
+ {
+  "id": "enq-04",
+  "fromAddress": "sourcing@example.com",
+  "subject": "Moringa leaf powder",
+  "text": "Looking for moringa leaf powder, 2 tons monthly, organic certified. Send quotation.",
+  "expected": "ENQUIRY"
+ },
+ {
+  "id": "enq-05",
+  "fromAddress": "info@example.com",
+  "subject": "Inquiry - Tulsi extract",
+  "text": "Interested in tulsi extract 2.5% ursolic acid, quantity 100 kg, delivery to Dubai.",
+  "expected": "ENQUIRY"
+ },
+ {
+  "id": "enq-06",
+  "fromAddress": "ops@example.com",
+  "subject": "Gymnema sylvestre",
+  "text": "Require 300 kg Gymnema extract 25% gymnemic acids CIF Los Angeles. Kindly quote.",
+  "expected": "ENQUIRY"
+ },
+ {
+  "id": "enq-07",
+  "fromAddress": "anna@example.com",
+  "subject": "Price request",
+  "text": "Can you offer 50 kg Shatavari extract 20% saponins? Destination: Warsaw.",
+  "expected": "ENQUIRY"
+ },
+ {
+  "id": "enq-08",
+  "fromAddress": "import@example.com",
+  "subject": "Senna leaves",
+  "text": "Need price for 5 MT senna leaves TBC grade, FOB Tuticorin.",
+  "expected": "ENQUIRY"
+ },
+ {
+  "id": "enq-09",
+  "fromAddress": "rahul@example.com",
+  "subject": "Neem oil",
+  "text": "Please share rate for 200 kg cold pressed neem oil, delivery Chennai.",
+  "expected": "ENQUIRY"
+ },
+ {
+  "id": "enq-10",
+  "fromAddress": "purchase@example.com",
+  "subject": "Garcinia 60% HCA",
+  "text": "Kindly quote 1,000 kg Garcinia cambogia extract 60% HCA, CFR Jakarta.",
+  "expected": "ENQUIRY"
+ },
+ {
+  "id": "qty-01",
+  "fromAddress": "buyer2@example.com",
+  "subject": "Ashwagandha price",
+  "text": "What is your price for ashwagandha extract 5%?",
+  "expected": "QTY_UNSTATED"
+ },
+ {
+  "id": "qty-02",
+  "fromAddress": "info2@example.com",
+  "subject": "Catalogue request",
+  "text": "Please send your product list and price list for herbal extracts.",
+  "expected": "QTY_UNSTATED"
+ },
+ {
+  "id": "qty-03",
+  "fromAddress": "maria@example.com",
+  "subject": "Bacopa availability",
+  "text": "Do you have Bacopa extract in stock? Please send specs and price.",
+  "expected": "QTY_UNSTATED"
+ },
+ {
+  "id": "qty-04",
+  "fromAddress": "sam@example.com",
+  "subject": "Sample request",
+  "text": "Interested in your curcumin. Can you send a sample and COA?",
+  "expected": "QTY_UNSTATED"
+ },
+ {
+  "id": "qty-05",
+  "fromAddress": "li@example.com",
+  "subject": "Enquiry",
+  "text": "We are looking for a reliable supplier of moringa powder. Please share your offer.",
+  "expected": "QTY_UNSTATED"
+ },
+ {
+  "id": "qty-06",
+  "fromAddress": "omar@example.com",
+  "subject": "Quotation needed",
+  "text": "Kindly quote your best FOB price for senna pods.",
+  "expected": "QTY_UNSTATED"
+ },
+ {
+  "id": "cm-01",
+  "fromAddress": "brand@example.com",
+  "subject": "Private label capsules",
+  "text": "We want private label ashwagandha capsules for our brand, 10,000 bottles.",
+  "expected": "CM_ENQUIRY"
+ },
+ {
+  "id": "cm-02",
+  "fromAddress": "startup@example.com",
+  "subject": "Contract manufacturing",
+  "text": "Do you offer contract manufacturing of herbal tablets? We have our own formula.",
+  "expected": "CM_ENQUIRY"
+ },
+ {
+  "id": "cm-03",
+  "fromAddress": "dist@example.com",
+  "subject": "Third party manufacturing",
+  "text": "Looking for third party manufacturing of turmeric gummies.",
+  "expected": "CM_ENQUIRY"
+ },
+ {
+  "id": "cm-04",
+  "fromAddress": "oem@example.com",
+  "subject": "OEM supply",
+  "text": "Need an OEM partner for moringa tea bags under our label.",
+  "expected": "CM_ENQUIRY"
+ },
+ {
+  "id": "cm-05",
+  "fromAddress": "pharma@example.com",
+  "subject": "Job work",
+  "text": "Can you do job work extraction of our raw material, 2 MT batch?",
+  "expected": "CM_ENQUIRY"
+ },
+ {
+  "id": "por-01",
+  "fromAddress": "buyleads@indiamart.com",
+  "subject": "BuyLead: Ashwagandha Root Powder",
+  "text": "Requirement: 500 kg ashwagandha root powder. Buyer location: Delhi.",
+  "expected": "PORTAL_BROADCAST"
+ },
+ {
+  "id": "por-02",
+  "fromAddress": "leads@indiamart.com",
+  "subject": "Buy Lead - Curcumin Extract",
+  "text": "Quantity: 100 kg. Contact the buyer through IndiaMART.",
+  "expected": "PORTAL_BROADCAST"
+ },
+ {
+  "id": "por-03",
+  "fromAddress": "alerts@exportersindia.com",
+  "subject": "Trade Alert: Senna Leaves",
+  "text": "A buyer from UAE is looking for senna leaves, 2 MT.",
+  "expected": "PORTAL_BROADCAST"
+ },
+ {
+  "id": "por-04",
+  "fromAddress": "buyleads@indiamart.com",
+  "subject": "Bulk Requirement Alert: Moringa",
+  "text": "Bulk requirement for moringa powder posted by a buyer in Mumbai.",
+  "expected": "PORTAL_BROADCAST"
+ },
+ {
+  "id": "por-05",
+  "fromAddress": "leads@exportersindia.com",
+  "subject": "New requirement posted: Neem Oil",
+  "text": "Buyer requires 200 litres neem oil.",
+  "expected": "PORTAL_BROADCAST"
+ },
+ {
+  "id": "noi-01",
+  "fromAddress": "mailer-daemon@example.com",
+  "subject": "Undeliverable: Quotation Q-12",
+  "text": "Delivery has failed to these recipients.",
+  "expected": "NOISE"
+ },
+ {
+  "id": "noi-02",
+  "fromAddress": "newsletter@example.com",
+  "subject": "Our December newsletter",
+  "text": "Read the latest industry news. Unsubscribe from this list at any time.",
+  "expected": "NOISE"
+ },
+ {
+  "id": "noi-03",
+  "fromAddress": "friend@example.com",
+  "subject": "Happy Diwali",
+  "text": "Warm wishes to you and your team.",
+  "expected": "NOISE"
+ },
+ {
+  "id": "noi-04",
+  "fromAddress": "sales@centraltradeagency.co.in",
+  "subject": "Fwd: Q-21",
+  "text": "Forwarding the quotation for your records, need 500 kg price check.",
+  "expected": "NOISE"
+ },
+ {
+  "id": "noi-05",
+  "fromAddress": "events@example.com",
+  "subject": "Webinar invitation",
+  "text": "Join our webinar invitation on export marketing next week.",
+  "expected": "NOISE"
+ },
+ {
+  "id": "noi-06",
+  "fromAddress": "colleague@example.com",
+  "subject": "Out of office",
+  "text": "I am out of office until Monday with limited access to email.",
+  "expected": "NOISE"
+ },
+ {
+  "id": "esc-01",
+  "fromAddress": "lawyer@example.com",
+  "subject": "Legal notice regarding invoice 445",
+  "text": "Please treat this as a legal notice for the unpaid amount.",
+  "expected": "ESCALATE"
+ },
+ {
+  "id": "esc-02",
+  "fromAddress": "officer@example.com",
+  "subject": "GST notice",
+  "text": "A GST notice has been issued for the period April to June.",
+  "expected": "ESCALATE"
+ },
+ {
+  "id": "esc-03",
+  "fromAddress": "customs@example.com",
+  "subject": "Customs seizure of consignment",
+  "text": "Your consignment has been held under customs seizure pending documents.",
+  "expected": "ESCALATE"
+ },
+ {
+  "id": "esc-04",
+  "fromAddress": "party@example.com",
+  "subject": "Statement",
+  "text": "Please find the statement from SA Rawther Spices P Ltd attached; need 500 kg pepper.",
+  "expected": "ESCALATE"
+ },
+ {
+  "id": "esc-05",
+  "fromAddress": "buyer3@example.com",
+  "subject": "Recall notice",
+  "text": "We are issuing a recall notice for lot 22 due to contamination.",
+  "expected": "ESCALATE"
+ },
+ {
+  "id": "esc-06",
+  "fromAddress": "advocate@example.com",
+  "subject": "Arbitration",
+  "text": "Our client intends to initiate arbitration over the contract.",
+  "expected": "ESCALATE"
+ },
+ {
+  "id": "esc-07",
+  "fromAddress": "fssai@example.com",
+  "subject": "FSSAI notice",
+  "text": "An FSSAI notice requires your response within 7 days.",
+  "expected": "ESCALATE"
+ },
+ {
+  "id": "esc-08",
+  "fromAddress": "x@example.com",
+  "subject": "Re: pepper supply",
+  "text": "S.A. Rawther shipment details for next week, 2 MT.",
+  "expected": "ESCALATE"
+ }
+]
