@@ -2,7 +2,7 @@
 
 Spec §12.1. One row per vendor, account, market and capability. Status is one of `planned`, `local_verified`, `sandbox_verified`, `pilot_verified`, `production_verified`, `blocked`. Credentials appear only as references (`env:NAME`), never values. Account owner for every external provider is Anish (the agent creates no accounts).
 
-Last revised: 7 December 2026 (B2 send path).
+Last revised: 7 December 2026 (B5).
 
 | Vendor / adapter | Capability | Market | Account / test identity | Credential reference | Status | Owner | Reason / next evidence |
 |---|---|---|---|---|---|---|---|
@@ -19,5 +19,7 @@ Last revised: 7 December 2026 (B2 send path).
 | Exotel SMS | receive, status callbacks, STOP/START and DND (NCPR) opt-out | IN | none | callback token `env:` reference in `webhook_secret_ref` | local_verified (fixtures) | Anish (Exotel account, TRAI DLT registration) | Trial account callback to the CTA ingress; outbound needs DLT entity, header and templates |
 | Exotel Voice | calls | IN | none | — | planned | Anish | Later B4 slice |
 | Meta WhatsApp Cloud API | receive, delivery statuses, STOP consent, 24 h service window, webhook challenge | IN, global | none | app secret `env:` reference in `webhook_secret_ref`; `settings.verifyTokenRef` | local_verified (fixtures: signature over raw bytes, challenge, dedupe, statuses, STOP) | Anish (Meta app, WABA, phone number, Embedded Signup) | Sandbox: Meta test number webhook; send, templates and media not built |
-| Telegram Bot API | standard and business bot | — | none | — | planned | Anish | B5 |
-| WeChat Official Account / WeCom | messaging, customer service | CN | none | — | planned | Anish | B5; needs PIPL review before any live use |
+| Telegram Bot API (`telegram-bot`) | receive (standard and connected business bot), authorized groups, /start link tokens, STOP consent, business connection rights; send client with retry_after (not wired) | global | none | secret_token via `webhook_secret_ref`; bot token for sends via a future credential ref | local_verified (fixtures) | Anish (BotFather bot, setWebhook with secret_token, business connection) | Sandbox: a test bot posting to the CTA ingress; Telegram data stays out of AI until a data policy is approved |
+| WeChat Official Account (`wechat-official-account`) | receive in safe mode (challenge, msg_signature, AES, account binding), subscribe/unsubscribe consent, 48 h service window marker | CN | none | callback token via `webhook_secret_ref` and `settings.verifyTokenRef`; EncodingAESKey via `settings.encodingAesKeyRef`; `settings.appId` | local_verified (fixtures and ingress test) | Anish (verified Service Account; PIPL review) | Sandbox: Tencent test account callback; service replies need access token and current quota check |
+| WeCom Customer Service (`wecom-customer-service`) | callback verification and decrypt → sync request; kf/sync_msg page client | CN | none | callback token via `webhook_secret_ref`; EncodingAESKey via `settings.encodingAesKeyRef`; `settings.corpId` | local_verified (fixtures) | Anish (WeCom enterprise, Customer Service app; PIPL review) | Worker sync with persisted cursor and access-token cache; send_msg |
+| WeCom Customer Contact | external contacts, callbacks, employee confirmation tasks | CN | none | — | planned | Anish | After Customer Service is verified in a real enterprise |

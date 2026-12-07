@@ -68,6 +68,7 @@ export type SubscriptionChallenge = {
   query: Record<string, string>;
   // Resolved from the connection's settings.verifyTokenRef by the ingress; never logged.
   verifyToken: string | undefined;
+  settings?: Record<string, unknown>;
 };
 
 export type SubscriptionChallengeResult = { status: number; body: string };
@@ -94,6 +95,8 @@ export type AuthorizedReceipt = {
   rawBody: Buffer;
   receivedAt: Date;
   providerTime: Date | undefined;
+  // Non-secret connection settings at processing time, e.g. authorized group IDs.
+  settings?: Record<string, unknown>;
 };
 
 export type CanonicalEvent = {
@@ -135,6 +138,8 @@ export type DisconnectResult = { state: 'disconnected'; revokedAt: string };
 // Spec §5.1 ChannelAdapter, written as a type per repo conventions.
 export type ChannelAdapter = {
   manifest: CapabilityManifest;
+  // Fixed body some providers require on success (WeChat treats anything but "success" as a failure).
+  acknowledgement?: { contentType: string; body: string };
   probe(connection: ConnectionRef): Promise<ConnectionProbe>;
   acceptWebhook(request: RawWebhookRequest): Promise<WebhookAcceptance>;
   // Provider subscription handshake on GET (e.g. Meta hub.challenge).

@@ -7,6 +7,10 @@ export const EVENT_TYPES = [
   'comm.consent.changed',
   'integration.sync.failed',
   'ai.action.executed',
+  'comm.message.deleted',
+  'comm.identity.link_requested',
+  'integration.connection.changed',
+  'integration.sync.requested',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
