@@ -268,7 +268,17 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'APPROVED', expectedVersion: 2 })).toMatchObject({ ok: false, code: 'MISSING_REQUIRED_FIELDS' });
     expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'DRAFT', expectedVersion: 2, reason: 'send directly' })).toMatchObject({ ok: true });
     expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'SENT', expectedVersion: 3 })).toMatchObject({ ok: true });
-    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'WON', expectedVersion: 4 })).toMatchObject({ ok: true });
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'WON', expectedVersion: 4 })).toMatchObject({
+      ok: true,
+      orderRequest: { ok: true, outcome: 'created', requestKey: `quotation:${id}:rev:1` },
+    });
+    expect(await runDeployedFunction('request-order', { quotationId: id })).toMatchObject({ ok: true, outcome: 'already_requested' });
+    const { orderRequests } = await graphql<{ orderRequests: { edges: { node: { status: string; payload: { lines: { quantityKg: number }[] } } }[] } }>(
+      `query ($key: String!) { orderRequests(filter: { requestKey: { eq: $key } }) { edges { node { status payload } } } }`,
+      { key: `quotation:${id}:rev:1` },
+    );
+    expect(orderRequests.edges).toHaveLength(1);
+    expect(orderRequests.edges[0]?.node).toMatchObject({ status: 'PENDING', payload: { lines: [{ quantityKg: 500 }] } });
 
     const { quotation } = await graphql<{ quotation: { acceptedTerms: { incotermPlace: string }; acceptedTermsHash: string } }>(
       `query ($id: UUID!) { quotation(filter: { id: { eq: $id } }) { acceptedTerms acceptedTermsHash } }`,

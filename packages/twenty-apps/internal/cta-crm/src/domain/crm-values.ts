@@ -95,6 +95,13 @@ export const INCOTERMS = [
   ['DDP', 'DDP', 'purple'],
 ] as const satisfies readonly SelectOptionSpec[];
 
+export const ORDER_REQUEST_STATUSES = [
+  ['PENDING', 'Pending', 'yellow'],
+  ['ACCEPTED', 'Accepted by ERP', 'green'],
+  ['REJECTED', 'Rejected by ERP', 'red'],
+  ['NEEDS_RECONCILIATION', 'Needs reconciliation', 'orange'],
+] as const satisfies readonly SelectOptionSpec[];
+
 export const MANUFACTURING_JOB_STATUSES = [
   ['ENQUIRY', 'Enquiry', 'sky'],
   ['SAMPLING', 'Sampling', 'yellow'],
