@@ -3,6 +3,7 @@ export const APPLICATION_UNIVERSAL_IDENTIFIER = 'bf29f335-4ed9-4235-9196-e6cb885
 export const APPLICATION_VARIABLE_IDS = {
   quoteApprovalThresholdInr: 'cd3e48f3-68ec-4d8c-aa2e-482a0ff08b9b',
   fxRatesToInr: '80c6783c-dbdb-4a8e-9efc-cddc20dc206e',
+  serviceHolidays: '7d7f5e50-466f-420b-9510-345885ce2779',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 
@@ -16,6 +17,7 @@ export const OBJECT_IDS = {
   stageTransition: 'd2852050-0b96-48e2-be07-0ebc9975e0da',
   orderRequest: 'cb4810df-9d45-4808-8af5-1b067a163386',
   mergeAudit: '0b3838bd-869a-4bcb-b4a2-1d160d9c7212',
+  serviceCase: '2fca2920-0082-4ed8-b120-7b7e80ec4ba6',
 } as const;
 
 export const LABEL_FIELD_IDS = {
@@ -28,6 +30,7 @@ export const LABEL_FIELD_IDS = {
   stageTransition: '4b846ea4-095b-4859-9397-3ec1c3af7bab',
   orderRequest: '633b5dc5-8ded-43ec-ab8e-80788057ecc0',
   mergeAudit: '4a35ee41-f48a-4935-8244-4a0d1b1c59c8',
+  serviceCase: '8b192678-e91c-4f80-a669-b93e14f7cb85',
 } as const;
 
 // Each relation is a pair: the MANY_TO_ONE side and its ONE_TO_MANY inverse.
@@ -58,6 +61,10 @@ export const RELATION_IDS = {
   quotationOrderRequests: 'bbaab447-ebbc-4534-8e72-8bbd8012b6f6',
   interactionPerson: 'e829d8c6-986a-4cd0-8ed9-26f67162ba0e',
   personInteractions: '26dfbc27-96e8-4929-b3f7-8bf69219c8ef',
+  serviceCaseCompany: '2e016f69-b621-453d-8298-169ac4ff6196',
+  companyServiceCases: 'dd696172-3941-4150-9f8c-8e1fdcb25fe8',
+  serviceCasePerson: '88ac224b-c88e-41a4-846a-97c08dcf6320',
+  personServiceCases: '73a22f7a-2be3-4f3e-8582-727f9bc462d8',
 } as const;
 
 export const STANDARD_OBJECT_FIELD_IDS = {
@@ -87,4 +94,25 @@ export const LOGIC_FUNCTION_IDS = {
   dailyDigest: '02e521e0-0687-4823-b65f-28b5cad04593',
   recordSupplierQuote: '99410805-a993-4093-8a6e-508b2a890047',
   requestOrder: 'ddaf7cbb-4959-40b1-9d5d-72f70411314b',
+  openCase: '9f4d671d-3c18-4549-adb9-9b0025359ce9',
+  transitionCase: '06a715a4-7e12-4c12-92b9-e93049b62bb5',
+  checkCaseSlas: 'a84bed7f-df23-494e-8899-92f4dd36c829',
+} as const;
+
+export const SERVICE_CASE_FIELD_IDS = {
+  caseKey: 'a86eb335-b5f7-4aaf-998e-534a0a33dd08',
+  status: '7241eb78-88bd-4937-810d-b8a423d96b09',
+  priority: '77d403a1-7e01-40dc-b141-ecb7ad4b0a89',
+  category: '9ffc4e86-8b74-45a7-8aba-a58da3bb1877',
+  queue: '45170b37-bdb5-4a3e-b7da-c9377ab431ad',
+  assignedTo: '5a022488-335f-4a51-bc48-65d507b6e243',
+  resolutionDueAt: '47ff81a5-7b90-4b55-8038-0feacc4d11a8',
+  firstResponseDueAt: 'a3c5790b-3072-48c8-bc04-70d398fb09c9',
+  slaBreach: '17ec660d-cb22-47f6-9ab8-afc586c2f043',
+} as const;
+
+export const VIEW_IDS = {
+  openCases: 'ab9f6265-2747-44e1-a1e8-0124ed296a61',
+  intakeQueue: '3993fabe-ce26-4e85-a44a-ca63b9dbff29',
+  slaBreached: 'be7240c4-3b77-4a9d-97db-896f12022b03',
 } as const;

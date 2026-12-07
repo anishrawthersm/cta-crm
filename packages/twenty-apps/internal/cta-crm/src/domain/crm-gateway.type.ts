@@ -9,7 +9,8 @@ export type CrmObjectName =
   | 'stageTransition'
   | 'mergeAudit'
   | 'note'
-  | 'orderRequest';
+  | 'orderRequest'
+  | 'serviceCase';
 
 export type CrmRecord = { id: string } & Record<string, unknown>;
 

@@ -14,6 +14,7 @@ Central Trade Agency's data model and commands for the Twenty fork. Design: `doc
 | Activity (`interaction`) | Logged email, call, WhatsApp or meeting |
 | Stage transition | Append-only history of guarded status changes, with actor and rules version |
 | Merge audit | Who merged which records, with the merged-away identifiers |
+| Case (`serviceCase`) | Service case in a shared queue with business-hours SLA due dates, pause, breach and escalation |
 
 Standard objects get: Company party type, tier, source, GSTIN; Person ListClean status, verified-at, WhatsApp, preferred language; Opportunity `sourceEnquiryKey` (unique) and `stageVersion`.
 
@@ -25,6 +26,9 @@ Standard objects get: Company party type, tier, source, GSTIN; Person ListClean 
 | `transition-enquiry` | `POST /s/enquiries/transition` | NEW → QUALIFIED/QUOTED/DISQUALIFIED/DUPLICATE, DISQUALIFIED → NEW |
 | `transition-quotation` | `POST /s/quotations/transition` | DRAFT → SENT (requires price, quantity, Incoterm, validity, payment terms), SENT → WON/LOST/EXPIRED, revise or reopen to DRAFT |
 | `merge-records` | `POST /s/records/merge` | Merges companies or people (dry run available) and writes a merge audit |
+| `open-case` | `POST /s/cases/open` | Opens one case per source message; unknown senders go to the INTAKE queue |
+| `transition-case` | `POST /s/cases/transition` | Assign, wait on customer (pauses SLA), resolve (needs resolution code), close, reopen (needs reason) |
+| `check-case-slas` | every 15 min, `POST /s/cases/check-slas` | Marks SLA breaches once and stamps escalation |
 
 Every command takes `expectedVersion` and refuses with `VERSION_CONFLICT` if the record changed. Anything naming the excluded party returns `ESCALATION_REQUIRED` and changes nothing.
 
