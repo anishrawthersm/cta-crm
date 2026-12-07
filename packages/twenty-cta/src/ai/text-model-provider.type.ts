@@ -3,7 +3,11 @@ export type TextGenerationRequest = {
   system: string;
   userContent: string;
   maxOutputTokens: number;
+  // Images (image/jpeg, image/png, image/webp) and PDFs for document reading tasks.
+  attachments?: ModelAttachment[];
 };
+
+export type ModelAttachment = { mediaType: string; dataBase64: string };
 
 export type TextGenerationResult = {
   text: string;

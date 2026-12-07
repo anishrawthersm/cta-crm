@@ -4,25 +4,34 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 
+import { getAiSpendReport } from '../ai/ai-budget.service.js';
+import type { AiGateway } from '../ai/ai-gateway.js';
+import { COMMAND_PLAN_TASK } from '../ai/tasks/command-plan.task.js';
+import { DOCUMENT_EXTRACT_TASK } from '../ai/tasks/document-extract.task.js';
+import { addSuppression } from '../domain/suppression/suppression-store.js';
 import { enqueueEmail, getDeliveryAttempt } from '../outbound/email/email-dispatch.service.js';
 import type { Logger } from '../platform/logging/logger.js';
 
 const MESSAGES_PATH = '/internal/v1/messages';
+const SUPPRESSIONS_PATH = '/internal/v1/suppressions';
 const ATTEMPT_PATH = /^\/internal\/v1\/delivery-attempts\/([0-9a-f-]{36})$/;
 const MAX_BODY_BYTES = 256 * 1024;
+// Photos and PDFs for document reading travel base64-encoded.
+const MAX_DOCUMENT_BODY_BYTES = 12 * 1024 * 1024;
+const DOCUMENT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf']);
 
 const sendJson = (response: ServerResponse, status: number, body: unknown) => {
   response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
   response.end(JSON.stringify(body));
 };
 
-const readJson = (request: IncomingMessage): Promise<unknown> =>
+const readJson = (request: IncomingMessage, maxBytes = MAX_BODY_BYTES): Promise<unknown> =>
   new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     request.on('data', (chunk: Buffer) => {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         request.destroy();
         reject(new Error('Body too large'));
         return;
@@ -45,14 +54,14 @@ const isAuthorized = (request: IncomingMessage, token: string | undefined) => {
   return expected.length >= 32 && provided.length === expected.length && timingSafeEqual(provided, expected);
 };
 
-export type InternalApiContext = { pool: Pool; logger: Logger; token: string | undefined };
+export type InternalApiContext = { pool: Pool; logger: Logger; token: string | undefined; aiGateway?: AiGateway | undefined; now?: () => Date };
 
 // Spec §12.2 "POST /messages returns an operation ID and an inspectable status resource". Used by
 // the CTA app inside the same deployment; a queued send still passes every dispatch gate later.
-export const handleInternalApiRoute = async (request: IncomingMessage, response: ServerResponse, path: string, { pool, logger, token }: InternalApiContext): Promise<boolean> => {
+export const handleInternalApiRoute = async (request: IncomingMessage, response: ServerResponse, path: string, { pool, logger, token, aiGateway, now = () => new Date() }: InternalApiContext): Promise<boolean> => {
   const attemptMatch = ATTEMPT_PATH.exec(path);
 
-  if (path !== MESSAGES_PATH && attemptMatch === null) {
+  if (path !== MESSAGES_PATH && attemptMatch === null && !path.startsWith('/internal/v1/ai/') && path !== SUPPRESSIONS_PATH) {
     return false;
   }
   if (!isAuthorized(request, token)) {
@@ -79,6 +88,54 @@ export const handleInternalApiRoute = async (request: IncomingMessage, response:
     } catch (error) {
       sendJson(response, 400, { code: 'INVALID_MESSAGE', detail: error instanceof z.ZodError ? error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) : 'Unreadable request' });
     }
+    return true;
+  }
+
+  if (path === '/internal/v1/ai/spend' && request.method === 'GET') {
+    sendJson(response, 200, await getAiSpendReport(pool, workspace.data, now().toISOString().slice(0, 7)));
+    return true;
+  }
+  if (path === SUPPRESSIONS_PATH && request.method === 'POST') {
+    const body = z.object({ email: z.email(), reason: z.string().max(200).optional(), actor: z.string().max(200) }).safeParse(await readJson(request).catch(() => undefined));
+    if (!body.success) {
+      sendJson(response, 400, { code: 'INVALID_SUPPRESSION' });
+      return true;
+    }
+    const outcome = await addSuppression(pool, workspace.data, { email: body.data.email, scope: 'global', reason: 'manual', source: 'owner_command', evidence: { actor: body.data.actor, note: body.data.reason ?? null } });
+    sendJson(response, 200, { outcome });
+    return true;
+  }
+  if ((path === '/internal/v1/ai/command-plan' || path === '/internal/v1/ai/document-extract') && request.method === 'POST') {
+    if (aiGateway === undefined) {
+      sendJson(response, 200, { status: 'disabled', reason: 'AI is not configured on this server' });
+      return true;
+    }
+    const raw = await readJson(request, path.endsWith('document-extract') ? MAX_DOCUMENT_BODY_BYTES : MAX_BODY_BYTES).catch(() => undefined);
+    const context = { workspaceId: workspace.data, correlationId: `command:${now().getTime()}` };
+
+    if (path.endsWith('command-plan')) {
+      const input = z.object({
+        text: z.string().min(1).max(4000),
+        tools: z.array(z.object({ name: z.string(), description: z.string(), parameters: z.record(z.string(), z.unknown()) })).max(60),
+        conversation: z.array(z.object({ role: z.enum(['owner', 'crm']), text: z.string().max(1000) })).max(10).optional(),
+      }).safeParse(raw);
+      if (!input.success) {
+        sendJson(response, 400, { code: 'INVALID_COMMAND_PLAN_REQUEST' });
+        return true;
+      }
+      sendJson(response, 200, await aiGateway.runTask(COMMAND_PLAN_TASK, { ...input.data, today: now().toISOString().slice(0, 10) }, context));
+      return true;
+    }
+
+    const input = z.object({
+      attachments: z.array(z.object({ mediaType: z.string().refine((type) => DOCUMENT_TYPES.has(type)), dataBase64: z.string().min(1) })).min(1).max(5),
+      hint: z.string().max(500).optional(),
+    }).safeParse(raw);
+    if (!input.success) {
+      sendJson(response, 400, { code: 'INVALID_DOCUMENT_REQUEST' });
+      return true;
+    }
+    sendJson(response, 200, await aiGateway.runTask(DOCUMENT_EXTRACT_TASK, input.data, context));
     return true;
   }
 
