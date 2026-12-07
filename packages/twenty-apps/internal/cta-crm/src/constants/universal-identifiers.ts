@@ -4,6 +4,11 @@ export const APPLICATION_VARIABLE_IDS = {
   quoteApprovalThresholdInr: 'cd3e48f3-68ec-4d8c-aa2e-482a0ff08b9b',
   fxRatesToInr: '80c6783c-dbdb-4a8e-9efc-cddc20dc206e',
   serviceHolidays: '7d7f5e50-466f-420b-9510-345885ce2779',
+  internalApiUrl: '44c3e065-30d3-42b0-87cc-fe4fd27a5385',
+  internalApiToken: 'a19487bf-1178-46ff-9939-eddc0cc17e72',
+  internalWorkspaceId: 'c1bac560-b255-4c3d-af45-cb47616867ca',
+  sequenceSenderConnectionId: '02d58f9e-ef2f-4dc1-8d78-5b85bd759cf3',
+  reorderCycleDays: '46787e4c-e508-4b75-8109-02ed92e2a1a1',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 
@@ -18,6 +23,8 @@ export const OBJECT_IDS = {
   orderRequest: 'cb4810df-9d45-4808-8af5-1b067a163386',
   mergeAudit: '0b3838bd-869a-4bcb-b4a2-1d160d9c7212',
   serviceCase: '2fca2920-0082-4ed8-b120-7b7e80ec4ba6',
+  sequence: '1720cb01-0375-4f24-affd-f9f1c0bcf4de',
+  sequenceEnrollment: '13806443-c641-4813-b785-20eacc345ee2',
 } as const;
 
 export const LABEL_FIELD_IDS = {
@@ -31,6 +38,8 @@ export const LABEL_FIELD_IDS = {
   orderRequest: '633b5dc5-8ded-43ec-ab8e-80788057ecc0',
   mergeAudit: '4a35ee41-f48a-4935-8244-4a0d1b1c59c8',
   serviceCase: '8b192678-e91c-4f80-a669-b93e14f7cb85',
+  sequence: '551ae53e-d59d-4525-b0f6-5a12f7946281',
+  sequenceEnrollment: 'db77cd92-dcfc-46d9-8a20-f24c9c97014e',
 } as const;
 
 // Each relation is a pair: the MANY_TO_ONE side and its ONE_TO_MANY inverse.
@@ -97,6 +106,11 @@ export const LOGIC_FUNCTION_IDS = {
   openCase: '9f4d671d-3c18-4549-adb9-9b0025359ce9',
   transitionCase: '06a715a4-7e12-4c12-92b9-e93049b62bb5',
   checkCaseSlas: 'a84bed7f-df23-494e-8899-92f4dd36c829',
+  manageSequence: '3c42bb4f-c81b-41cd-9ba6-72a34e4877a6',
+  advanceSequences: 'f0b5f420-df6a-4c41-8daa-9f128966991f',
+  exportOrderRequests: '415177eb-85be-426a-9e61-44dff36826d1',
+  recordErpDecision: '8b8eec7a-d329-462f-b5f2-ea27d53b933e',
+  createRenewals: 'db22c8ac-4831-4deb-bd60-7a88f5c9ac17',
 } as const;
 
 export const SERVICE_CASE_FIELD_IDS = {

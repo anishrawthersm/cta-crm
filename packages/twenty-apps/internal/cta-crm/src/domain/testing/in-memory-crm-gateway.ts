@@ -14,6 +14,8 @@ const UNIQUE_FIELDS: Partial<Record<CrmObjectName, string[]>> = {
   supplierQuote: ['sourceReference'],
   orderRequest: ['requestKey'],
   serviceCase: ['caseKey'],
+  sequence: ['versionKey'],
+  sequenceEnrollment: ['enrollmentKey'],
 };
 
 const readPath = (record: CrmRecord, path: string): unknown =>

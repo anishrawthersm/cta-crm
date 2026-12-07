@@ -104,6 +104,18 @@ export const CASE_RESOLUTION_CODES = [
   ['NO_RESPONSE', 'Customer did not respond', 'yellow'],
 ] as const satisfies readonly SelectOptionSpec[];
 
+export const SEQUENCE_STATUSES = [
+  ['DRAFT', 'Draft', 'gray'],
+  ['PUBLISHED', 'Published', 'green'],
+  ['ARCHIVED', 'Archived', 'gray'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const ENROLLMENT_STATUSES = [
+  ['ACTIVE', 'Active', 'blue'],
+  ['COMPLETED', 'Completed', 'green'],
+  ['STOPPED', 'Stopped', 'gray'],
+] as const satisfies readonly SelectOptionSpec[];
+
 export const ENQUIRY_STATUSES = [
   ['NEW', 'New', 'sky'],
   ['QUALIFIED', 'Qualified', 'blue'],
