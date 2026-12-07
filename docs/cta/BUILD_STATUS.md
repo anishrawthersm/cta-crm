@@ -14,7 +14,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; company summaries, daily digest and evaluation suite done; approvals deferred until AI proposes external actions; live AI waits on blocker 6 | Console $31.86 at start of large run 2 |
 | B4 | Messaging and calls | `cta/b4-messaging` (stacked on `cta/b3-ai-gateway`) | [#8](https://github.com/anishrawthersm/cta-crm/pull/8) (draft) | WhatsApp, Twilio and Exotel inbound, consent ledger and eligibility done against fixtures; sending and voice wait on a sandbox account (blocker 7) | Console $46.40 at start of large run 4 |
 | B5 | Telegram and WeChat | — | — | not started | — |
-| B6 | Sales and service depth | `cta/b6-sales-depth` (stacked on `cta/b3-ai-enquiry-parse`) | [#9](https://github.com/anishrawthersm/cta-crm/pull/9) (draft) | supplier-quote writes for purchase agents and quotation approval with frozen terms done; workflows, sequences, ERP handoff and MCP guide remain | Console $46.40 at start of large run 4 |
+| B6 | Sales and service depth | `cta/b6-sales-depth` (stacked on `cta/b3-ai-enquiry-parse`) | [#9](https://github.com/anishrawthersm/cta-crm/pull/9) (draft) | supplier-quote writes, quotation approval with frozen terms, approval threshold (default 0), read-only MCP agent access and ERP order handoff done; ERP adapter, workflows and sequences remain | Console $62.01 at start of large run 6 |
 | B7 | Production rollout | — | — | not started | — |
 
 Earlier per-milestone spend figures were agent estimates (too high); Anish reported the Console meter at $18.06 after B2.
@@ -168,6 +168,12 @@ Branch `cta/b6-sales-depth`, PR #9. Detail: `docs/cta/status/b6-sales-depth.md` 
 - Quotation approval: `PENDING_APPROVAL` / `APPROVED`, approver ≠ submitter, approval bound to a terms hash, WON freezes the accepted terms.
 - Tests: app 70 unit + 13 live-server integration pass.
 
+## B6 additions (large runs 5 and 6)
+- Quote approval threshold as an app setting (`CTA_QUOTE_APPROVAL_THRESHOLD_INR`, default 0 = every quote needs approval) with FX rates (`CTA_FX_RATES_TO_INR`).
+- Read-only agent access through Twenty's MCP server: setup script and guide (`docs/cta/guides/read-only-agent-access.md`). Probe result: Twenty lists update/delete tools for attachment, calendarEventTarget, callRecording and messageThreadTarget for a read-only key, but every call is refused (FORBIDDEN) and a real attachment was unchanged. The script re-probes on every run and revokes the key if any write is accepted. All test and probe keys on the local server are revoked.
+- ERP order handoff: Order request object; one PENDING request per won quotation revision from the frozen terms, idempotent on `quotation:<id>:rev:<n>`.
+- Tests: app 77 unit + 14 live-server integration pass.
+
 ## Blockers
 
 | # | Blocker | Needs | Impact |
@@ -179,4 +185,5 @@ Branch `cta/b6-sales-depth`, PR #9. Detail: `docs/cta/status/b6-sales-depth.md` 
 | 5 | Zoho Mail live access for mail@centraltradeagency.com is not configured. | Anish: enable IMAP for mail@ in Zoho, create an app-specific password and store it as `CTA_ZOHO_MAIL_COM_MAIN` on the host (never in chat or git). | The connector is verified only against GreenMail. |
 | 6 | AI is off until configured. | Anish: on the worker host set `CTA_ANTHROPIC_API_KEY`, `CTA_AI_MODEL_PRICES` (from Anthropic's pricing page), `CTA_AI_DEFAULT_MONTHLY_BUDGET_USD`, then `CTA_AI_ENABLED=true`. | Enquiry parsing runs rule-based only. |
 | 7 | No messaging sandboxes exist (Meta WhatsApp, Twilio, Exotel). | Anish: decide which channel matters first and create its sandbox or test account (Meta test number, Twilio trial, or Exotel trial). Credentials go on the server as `env:` references, never in chat. | B4 adapters are verified only against fixtures; sends stay unbuilt. |
+| 8 | ERP target unknown. | Anish: which system should receive order requests (Tally, Zoho Books, another ERP, or a manual export)? | Order requests stay PENDING; no adapter built. |
 | 4 | The CTA sheets (Extract Price database v2, Raw Botanicals Price Database, Purchase Price Database, supplier contacts file) are not in the repo or session uploads. | Anish: export each sheet as CSV (with SA Rawther rows removed or left for the importer to skip) and upload them to a session, or say where the supplier contacts file lives on GitHub. | Import presets use common header spellings and synthetic fixtures; the first real run needs a look at the mapping report. |
