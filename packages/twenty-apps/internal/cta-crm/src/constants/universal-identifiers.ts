@@ -115,12 +115,15 @@ export const LOGIC_FUNCTION_IDS = {
   recordErpDecision: '8b8eec7a-d329-462f-b5f2-ea27d53b933e',
   createRenewals: 'db22c8ac-4831-4deb-bd60-7a88f5c9ac17',
   crmCommand: '6155e12c-2ac1-402e-8271-fb99e47d0368',
+  crmHealth: '5e2a7c41-8d3f-4b9e-a1c6-2f7d9e0b4a53',
 } as const;
 
 export const COMMAND_UI_IDS = {
   talkToCrmFrontComponent: 'bdab8531-0c24-4311-beb1-df3a5a681113',
   talkToCrmCommandMenuItem: '2b8f0c6e-6a4d-4d2f-9d7a-0f3c1e5b7a21',
   ctaAssistantAgent: '3c9a1d7f-7b5e-4e3a-8e8b-1a4d2f6c8b32',
+  healthFrontComponent: '6f3b8d52-9e4a-4cad-b2d7-3a8e0f1c5b64',
+  healthCommandMenuItem: '7a4c9e63-0f5b-4dbe-83e8-4b9f1a2d6c75',
 } as const;
 
 export const SERVICE_CASE_FIELD_IDS = {

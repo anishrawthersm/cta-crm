@@ -1,0 +1,65 @@
+# Local demo on a laptop (B9): Twenty with a seeded dev workspace, plus the CTA engine.
+# Started by scripts/start-local.ps1 or scripts/start-local.sh. Every live switch is off.
+name: cta-crm-demo
+
+x-cta-env: &cta-env
+  CTA_DATABASE_URL: postgres://postgres:postgres@cta-db:5432/cta
+  CTA_INTERNAL_API_TOKEN: ${CTA_INTERNAL_API_TOKEN}
+  CTA_PUBLIC_BASE_URL: http://localhost:3010
+  CTA_TWENTY_API_URL: http://twenty:2021
+  CTA_TWENTY_API_KEY: ${TWENTY_DEV_TOKEN}
+  CTA_TWENTY_WORKSPACE_ID: 20202020-1c25-4d02-bf25-6aeccf7ea419
+  CTA_OUTBOUND_EMAIL_ENABLED: "false"
+  CTA_AI_ENABLED: ${CTA_AI_ENABLED:-false}
+  CTA_AI_MODEL_PRICES: ${CTA_AI_MODEL_PRICES:-}
+  CTA_AI_DEFAULT_MONTHLY_BUDGET_USD: ${CTA_AI_DEFAULT_MONTHLY_BUDGET_USD:-}
+  CTA_ANTHROPIC_API_KEY: ${CTA_ANTHROPIC_API_KEY:-}
+
+services:
+  twenty:
+    image: twentycrm/twenty-app-dev:latest
+    environment:
+      NODE_PORT: "2021"
+      SERVER_URL: http://localhost:2021
+    ports: ["127.0.0.1:2021:2021"]
+    healthcheck:
+      test: curl --fail http://localhost:2021/healthz
+      interval: 10s
+      timeout: 5s
+      retries: 60
+
+  cta-db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cta
+    healthcheck:
+      test: pg_isready -U postgres -d cta
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  cta-migrate:
+    build: { context: .., dockerfile: Dockerfile }
+    image: cta-crm-cta:demo
+    command: ["yarn", "db:migrate"]
+    environment: *cta-env
+    depends_on:
+      cta-db: { condition: service_healthy }
+
+  cta-ingress:
+    image: cta-crm-cta:demo
+    command: ["yarn", "ingress:start"]
+    environment:
+      <<: *cta-env
+      CTA_INGRESS_PORT: "3010"
+    ports: ["127.0.0.1:3010:3010"]
+    depends_on:
+      cta-migrate: { condition: service_completed_successfully }
+
+  cta-worker:
+    image: cta-crm-cta:demo
+    command: ["yarn", "worker:start"]
+    environment: *cta-env
+    depends_on:
+      cta-migrate: { condition: service_completed_successfully }

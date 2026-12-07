@@ -15,6 +15,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B4 | Messaging and calls | `cta/b4-messaging` (stacked on `cta/b3-ai-gateway`) | [#8](https://github.com/anishrawthersm/cta-crm/pull/8) (draft) | WhatsApp, Twilio and Exotel inbound, consent ledger and eligibility done against fixtures; sending and voice wait on a sandbox account (blocker 7) | Console $46.40 at start of large run 4 |
 | B5 | Telegram and WeChat | `cta/b5-telegram-wechat` (stacked on `cta/b2-email-send`) | PR pending (draft) | Telegram, WeChat Official Account and WeCom Customer Service adapters done against fixtures; live use waits on bots/accounts and a PIPL review | laptop run |
 | B6 | Sales and service depth | `cta/b6-sales-depth` (stacked on `cta/b3-ai-enquiry-parse`); `cta/b6-workflows-erp` (stacked on `cta/b2-cases-sla`) | [#9](https://github.com/anishrawthersm/cta-crm/pull/9), part 2 PR pending (drafts) | supplier-quote writes, approval with frozen terms, threshold, read-only MCP access, order handoff; part 2: versioned sequences with stop rules, ERP CSV export and decisions, renewals; real ERP adapter waits on Anish's choice | Console $62.01 at start of large run 6 |
+| B9 | Open and verify locally | `cta/b9-local-dashboard` (stacked on B8) | PR pending (draft) | one-command local start (PowerShell and sh), demo compose, synthetic demo data, "CRM health and demo" dashboard with 12 self-tests, engine health endpoint, guide; running it waits on Docker Desktop | laptop run |
 | B8 | Command layer for owners | `cta/b8-command-layer` (on `cta/b7-production`, with `cta/b6-workflows-erp` merged in) | PR pending (draft) | review, design (ADR 0009, owner guide), command registry with 23 commands, AI and rule planners, preview / confirm / undo, command log, photo/PDF/CSV input, chat panel, agent and MCP tool done; live AI and the panel in a running Twenty need Docker and a key | laptop run |
 | B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
@@ -244,6 +245,14 @@ Branch `cta/b8-command-layer`: `cta/b7-production` with `cta/b6-workflows-erp` m
 | twenty-cta `yarn test` (local Postgres 16) | 151 pass, 6 skipped; GreenMail file runs in CI |
 | Panel in a running Twenty, live AI planning | not run: needs Docker (B9) and an Anthropic key |
 
+### B9 Open and verify locally
+Branch `cta/b9-local-dashboard`, stacked on B8. Asked for by Anish on 7 December 2026 ("setup the application dashboard for opening and verifying its functionality").
+- `packages/twenty-cta/scripts/start-local.ps1` and `start-local.sh`: check Docker, generate a local token into `deploy/.env.demo` (git-ignored), start `deploy/docker-compose.demo.yml` (Twenty dev image with its seeded workspace on localhost:2021, CTA engine on localhost:3010 with its own Postgres; email, AI and messaging off), install the CTA app with the Twenty CLI, load synthetic demo data (`yarn seed:demo`, refuses anything but localhost), open the browser.
+- Engine: `GET /internal/v1/health` (switch states, adapters, counts; no payloads).
+- App: "CRM health and demo" (Ctrl+K): one row per function (enquiry intake, conversion, quotes and approval, supplier quotes, email in/out, cases and SLA, messaging, sequences, ERP CSV, renewals, command panel, agents and MCP) with a status light, last check time, "Run check" (read-only self-test), "Try it" (sample command through the command panel) and "Open screen". `crm-health` logic function behind it.
+- Guide: `docs/cta/guides/open-and-verify.md` (screenshots after the first run).
+- Tests: health checks run against demo data and write nothing; engine health route test. The start script was run on this laptop and stops with the plain "Docker Desktop is not installed" message; the full run waits on Docker.
+
 ## Blockers
 
 | # | Blocker | Needs | Impact |
@@ -256,5 +265,6 @@ Branch `cta/b8-command-layer`: `cta/b7-production` with `cta/b6-workflows-erp` m
 | 6 | AI is off until configured. | Anish: on the worker host set `CTA_ANTHROPIC_API_KEY`, `CTA_AI_MODEL_PRICES` (from Anthropic's pricing page), `CTA_AI_DEFAULT_MONTHLY_BUDGET_USD`, then `CTA_AI_ENABLED=true`. | Enquiry parsing runs rule-based only. |
 | 7 | No messaging sandboxes exist (Meta WhatsApp, Twilio, Exotel). | Anish: decide which channel matters first and create its sandbox or test account (Meta test number, Twilio trial, or Exotel trial). Credentials go on the server as `env:` references, never in chat. | B4 adapters are verified only against fixtures; sends stay unbuilt. |
 | 8 | ERP target unknown. | Anish: which system should receive order requests (Tally, Zoho Books, another ERP, or a manual export)? | Order requests stay PENDING; no adapter built. |
+| 10 | Docker Desktop is not installed on the laptop. | Anish: install Docker Desktop (admin approval and a restart). | The local demo, live-Twenty app tests and the restore drill cannot run on the laptop; CI covers the rest. |
 | 9 | Deployment needs a host. | Anish: approve `docs/cta/deploy/DEPLOYMENT_PLAN.md`, create the Lightsail (or chosen) account and instance, DNS A record for crm.centraltradeagency.co.in, backup bucket and age key pair. | Nothing is deployed; scripts are validated in CI only. |
 | 4 | The CTA sheets (Extract Price database v2, Raw Botanicals Price Database, Purchase Price Database, supplier contacts file) are not in the repo or session uploads. | Anish: export each sheet as CSV (with SA Rawther rows removed or left for the importer to skip) and upload them to a session, or say where the supplier contacts file lives on GitHub. | Import presets use common header spellings and synthetic fixtures; the first real run needs a look at the mapping report. |
