@@ -5,7 +5,8 @@ FROM node:26.13.1-bookworm-slim
 ENV NODE_ENV=production
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /app
-RUN corepack enable
+# Node 25+ no longer bundles corepack.
+RUN npm install --global corepack@0.34.6 && corepack enable
 
 COPY package.json yarn.lock .yarnrc.yml ./
 RUN yarn install --immutable
