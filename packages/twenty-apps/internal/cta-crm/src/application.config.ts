@@ -64,6 +64,14 @@ export default defineApplication({
       type: FieldType.TEXT,
       value: '',
     },
+    CTA_COMMAND_AI_ENABLED: {
+      universalIdentifier: APPLICATION_VARIABLE_IDS.commandAiEnabled,
+      label: 'Use AI to understand commands',
+      description: 'true (default) sends commands to the CTA AI gateway when it is set up; false uses the built-in rules and menu only.',
+      isSecret: false,
+      type: FieldType.TEXT,
+      value: 'true',
+    },
     CTA_REORDER_CYCLE_DAYS: {
       universalIdentifier: APPLICATION_VARIABLE_IDS.reorderCycleDays,
       label: 'Reorder cycle (days)',

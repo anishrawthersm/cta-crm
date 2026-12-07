@@ -44,7 +44,7 @@ describe('internal AI and suppression routes for the command layer', () => {
     expect(await response.json()).toMatchObject({ status: 'ok', promptVersion: 'command-plan-v1', output: { kind: 'tool_call', command: 'log-enquiry' } });
     expect(requests[0]?.userContent).toContain('<owner>Sami Labs wants 500 kg Ashwagandha 5%</owner>');
 
-    const spend = await (await fetch(`${ingress.baseUrl}/internal/v1/ai/spend`, { headers: { authorization: `Bearer ${TOKEN}`, 'x-cta-workspace-id': WORKSPACE_A } })).json();
+    const spend = (await (await fetch(`${ingress.baseUrl}/internal/v1/ai/spend`, { headers: { authorization: `Bearer ${TOKEN}`, 'x-cta-workspace-id': WORKSPACE_A } })).json()) as { spentUsd: number };
     expect(spend.spentUsd).toBeGreaterThan(0);
   });
 

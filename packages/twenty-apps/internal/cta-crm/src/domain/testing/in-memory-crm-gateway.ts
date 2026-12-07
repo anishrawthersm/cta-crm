@@ -68,6 +68,19 @@ export class InMemoryCrmGateway implements CrmGateway {
     return this.all(objectName).slice(0, limit).map((record) => ({ ...record }));
   }
 
+  async searchRecords(objectName: CrmObjectName, field: string, text: string, limit: number) {
+    const needle = text.toLowerCase();
+    return this.all(objectName)
+      .filter((record) => String(readPath(record, field) ?? '').toLowerCase().includes(needle))
+      .reverse()
+      .slice(0, limit)
+      .map((record) => ({ ...record }));
+  }
+
+  async deleteRecord(objectName: CrmObjectName, id: string) {
+    this.table(objectName).delete(id);
+  }
+
   async listRecordsWhere(objectName: CrmObjectName, filter: Record<string, { eq: unknown }>, limit: number) {
     return this.all(objectName)
       .filter((record) => Object.entries(filter).every(([field, condition]) => readPath(record, field) === condition.eq))

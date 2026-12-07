@@ -12,7 +12,7 @@ type ObjectNames = { singular: string; plural: string; selection: string };
 const capitalize = (value: string) => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
 
 const OBJECTS: Record<CrmObjectName, ObjectNames> = {
-  company: { singular: 'company', plural: 'companies', selection: 'id name domainName { primaryLinkUrl } gstin partyType' },
+  company: { singular: 'company', plural: 'companies', selection: 'id name domainName { primaryLinkUrl } gstin partyType tier aiSummary createdAt' },
   person: { singular: 'person', plural: 'people', selection: 'id name { firstName lastName } emails { primaryEmail } phones { primaryPhoneNumber } companyId' },
   opportunity: { singular: 'opportunity', plural: 'opportunities', selection: 'id name stage stageVersion amount { amountMicros currencyCode } sourceEnquiryKey companyId' },
   enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt productId destination' },
@@ -26,6 +26,7 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   sequence: { singular: 'sequence', plural: 'sequences', selection: 'id name sequenceKey version versionKey status steps specHash publishedAt' },
   sequenceEnrollment: { singular: 'sequenceEnrollment', plural: 'sequenceEnrollments', selection: 'id name enrollmentKey sequenceVersionKey specHash personId companyId status currentStepId nextStepAt enrolledAt stopReason history' },
   task: { singular: 'task', plural: 'tasks', selection: 'id title status dueAt' },
+  commandLog: { singular: 'commandLog', plural: 'commandLogs', selection: 'id name status command commandArguments risk preview actor planner model expiresAt undo conversation createdAt' },
   serviceCase: {
     singular: 'serviceCase',
     plural: 'serviceCases',
@@ -165,6 +166,22 @@ export class GraphqlCrmGateway implements CrmGateway {
     );
 
     return ((result[mutation] as unknown[] | null) ?? []).length === 1;
+  }
+
+  async searchRecords(objectName: CrmObjectName, field: string, text: string, limit: number) {
+    const { plural, singular, selection } = OBJECTS[objectName];
+    const data = await this.execute(
+      `query SearchRecords($filter: ${capitalize(singular)}FilterInput, $first: Int) { ${plural}(filter: $filter, first: $first, orderBy: [{ createdAt: DescNullsLast }]) { edges { node { ${selection} } } } }`,
+      { filter: field.split('.').reverse().reduce<Record<string, unknown>>((filter, key) => ({ [key]: filter }), { ilike: `%${text.replace(/[%_]/g, '')}%` }), first: limit },
+    );
+    const connection = data[plural] as { edges: { node: CrmRecord }[] } | null;
+
+    return connection?.edges.map((edge) => edge.node) ?? [];
+  }
+
+  async deleteRecord(objectName: CrmObjectName, id: string) {
+    const { singular } = OBJECTS[objectName];
+    await this.execute(`mutation DeleteRecord($id: UUID!) { delete${capitalize(singular)}(id: $id) { id } }`, { id }, objectName);
   }
 
   async mergeRecords(objectName: 'company' | 'person', ids: string[], conflictPriorityIndex: number, dryRun: boolean) {
