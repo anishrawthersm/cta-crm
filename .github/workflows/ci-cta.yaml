@@ -98,3 +98,26 @@ jobs:
         run: >-
           docker run --rm -v "$PWD:/repo" trufflesecurity/trufflehog:3.88.0
           git file:///repo --since-commit origin/main --branch HEAD --only-verified --fail
+
+  deploy-config:
+    name: production config (image build, compose, Caddyfile, scripts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - id: present
+        run: test -f packages/twenty-cta/deploy/docker-compose.prod.yml && echo found=true >> "$GITHUB_OUTPUT" || echo found=false >> "$GITHUB_OUTPUT"
+      - name: Build the CTA image
+        if: steps.present.outputs.found == 'true'
+        run: docker build -t cta-crm-cta:ci packages/twenty-cta
+      - name: Validate compose with the example env
+        if: steps.present.outputs.found == 'true'
+        working-directory: packages/twenty-cta/deploy
+        run: docker compose --env-file prod.env.example -f docker-compose.prod.yml config --quiet
+      - name: Validate the Caddyfile
+        if: steps.present.outputs.found == 'true'
+        working-directory: packages/twenty-cta/deploy
+        run: docker run --rm -e CRM_DOMAIN=crm.example.com -e ACME_EMAIL=ops@example.com -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10 caddy validate --config /etc/caddy/Caddyfile
+      - name: Check shell scripts
+        if: steps.present.outputs.found == 'true'
+        run: for script in packages/twenty-cta/deploy/scripts/*.sh; do bash -n "$script"; done

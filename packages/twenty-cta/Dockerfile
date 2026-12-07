@@ -1,0 +1,16 @@
+# CTA ingress, worker and migrator. Built from packages/twenty-cta only; runs TypeScript with tsx.
+FROM node:26.13.1-bookworm-slim
+
+ENV NODE_ENV=production
+WORKDIR /app
+RUN corepack enable
+
+COPY package.json yarn.lock .yarnrc.yml ./
+RUN yarn install --immutable
+
+COPY tsconfig.json ./
+COPY src ./src
+
+USER node
+EXPOSE 3010
+CMD ["yarn", "ingress:start"]
