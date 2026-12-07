@@ -1,0 +1,100 @@
+name: CI CTA
+
+# Runs on every CTA pull request, including stacked PRs whose base is another cta/ branch.
+on:
+  pull_request:
+  push:
+    branches: ['cta/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  twenty-cta:
+    name: twenty-cta (lint, typecheck, unit, integration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: packages/twenty-cta
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cta_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      greenmail:
+        image: greenmail/standalone:2.1.3
+        env:
+          GREENMAIL_OPTS: -Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled
+        ports: ['3143:3143', '3025:3025']
+    env:
+      CTA_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/cta_test
+      CTA_TEST_SMTP_PORT: '3025'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - id: present
+        working-directory: .
+        run: test -f packages/twenty-cta/package.json && echo found=true >> "$GITHUB_OUTPUT" || echo found=false >> "$GITHUB_OUTPUT"
+      - run: corepack enable
+        if: steps.present.outputs.found == 'true'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.present.outputs.found == 'true'
+        with:
+          node-version-file: packages/twenty-cta/.nvmrc
+      - run: yarn install --immutable
+        if: steps.present.outputs.found == 'true'
+      - run: yarn lint
+        if: steps.present.outputs.found == 'true'
+      - run: yarn typecheck
+        if: steps.present.outputs.found == 'true'
+      - run: yarn test
+        if: steps.present.outputs.found == 'true'
+
+  cta-app:
+    name: cta-crm app (lint, typecheck, unit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/twenty-apps/internal/cta-crm
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - id: present
+        working-directory: .
+        run: test -f packages/twenty-apps/internal/cta-crm/package.json && echo found=true >> "$GITHUB_OUTPUT" || echo found=false >> "$GITHUB_OUTPUT"
+      - run: corepack enable
+        if: steps.present.outputs.found == 'true'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.present.outputs.found == 'true'
+        with:
+          node-version-file: packages/twenty-apps/internal/cta-crm/.nvmrc
+      - run: yarn install --immutable
+        if: steps.present.outputs.found == 'true'
+      - run: yarn lint
+        if: steps.present.outputs.found == 'true'
+      - run: yarn typecheck
+        if: steps.present.outputs.found == 'true'
+      - run: yarn test:unit
+        if: steps.present.outputs.found == 'true'
+
+  secret-scan:
+    name: secret scan (TruffleHog)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+      - name: Scan commits since main
+        run: >-
+          docker run --rm -v "$PWD:/repo" trufflesecurity/trufflehog:3.88.0
+          git file:///repo --since-commit origin/main --branch HEAD --only-verified --fail
