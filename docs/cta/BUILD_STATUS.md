@@ -8,10 +8,10 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 
 | Build # | Milestone | Branch | PR | Status | Spend so far (run total, estimate) |
 |---|---|---|---|---|---|
-| B0 | Foundation | `cta/b0-foundation` | not opened: GitHub write access missing (see blocker 1) | done locally, push blocked on Anish | ~$6 |
-| B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | not opened: blocker 1 | done locally; real-sheet import waits on blocker 4 | ~$19 |
-| B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | not opened: blocker 1 | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
-| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` | — | next | — |
+| B0 | Foundation | `cta/b0-foundation` | [#2](https://github.com/anishrawthersm/cta-crm/pull/2) (draft) | done locally, push blocked on Anish | ~$6 |
+| B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | [#3](https://github.com/anishrawthersm/cta-crm/pull/3) (draft) | done locally; real-sheet import waits on blocker 4 | ~$19 |
+| B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | [#4](https://github.com/anishrawthersm/cta-crm/pull/4), [#5](https://github.com/anishrawthersm/cta-crm/pull/5) (drafts) | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
+| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; company summaries and daily digest done (large run 2); approvals and evaluation suite remain; live AI waits on blocker 6 | Console $31.86 at start of large run 2 |
 | B4 | Messaging and calls | — | — | not started | — |
 | B5 | Telegram and WeChat | — | — | not started | — |
 | B6 | Sales and service depth | — | — | not started | — |
@@ -112,12 +112,45 @@ Branch `cta/b2-enquiry-ingest`, stacked on B1 (extends the CTA app). Detail: `do
 ### Not done in B2 (moved to a later slice)
 Shared inbox and cases with SLA (Twenty now ships inbox thread objects and a messaging-provider app API, which is the likely route), outbound send through Zoho SMTP, the `EmailProvider` interface with ZeptoMail/SES adapters, suppression and preference centre, and receipt payload encryption. All are needed before any live send; sends remain impossible today because no send path exists.
 
+## B3 Managed AI (part 1: gateway, ledger, LLM enquiry parser)
+
+Branch `cta/b3-ai-gateway`, stacked on `cta/b2-zoho-imap`. Design: ADR 0005.
+
+### What landed
+- Migration 0003: `cta.ai_budget` and `cta.ai_usage_ledger` with forced RLS.
+- Anthropic Messages adapter (transient vs terminal vs refusal errors; no content in errors or logs).
+- Gateway: global and per-task kill switches, excluded-party guard before any model call, operator-configured prices (none hard-coded), atomic monthly budget reservation, one retry on transient errors only, schema-validated output, ledger row per run with model, prompt version, tokens, cost, attempts and request ID.
+- `enquiry-parse-v1` task (Sonnet role): classification, buyer, country, product, spec, quantity + unit, destination, confidence, evidence; email treated as untrusted data.
+- Worker: email events get `data.aiParse` before delivery to the app; AI off or failing still delivers the event.
+
+### Tests run
+| Check | Result |
+|---|---|
+| `yarn lint`, `yarn typecheck` | clean |
+| `yarn test` (Postgres 16 + GreenMail) | 19 files, 83 tests pass, including: success recorded with cost; switches and missing price block calls; excluded party never sent; no budget or over budget denied; five concurrent runs admitted exactly to the budget; transient retry, exhaustion and refusal recorded; invalid output rejected with cost kept; enrichment publishes with and without AI |
+
+## B3 Managed AI (hourly run 1 slices)
+
+- **Follow-up ranking** (app, `cta/b3-ai-enquiry-parse`): rule-based recency × value × tier score with reasons, written daily (08:00 IST cron and `POST /s/quotations/follow-ups`) onto each sent quotation (`followUpScore`, `followUpReason`). Past-validity quotes are flagged; operator FX rates value non-INR quotes.
+- **Quote drafting** (app): `draft-quotation` creates a DRAFT only: median of recent INR supplier quotes (120-day window, else latest 3, flagged) plus margin (default 15%, assumption), optional FX conversion, MOQ from the product, Incoterm place from the enquiry, 15-day validity, and the price basis on `draftBasis`. Refuses escalations, missing product, quotes or FX rate.
+- **Budget administration** (`twenty-cta`, `cta/b3-ai-gateway`): `yarn ai:budget set|report`, setting the monthly limit and reporting spend by task and model with open reservations.
+- Tests: app 59 unit + 10 live-server integration pass; `twenty-cta` 85 pass.
+
+## B3 Managed AI (large run 2 slices)
+
+- **Daily digest** (app, PR #7): `daily-digest` (08:15 IST cron, `POST /s/digest/daily`) writes one Twenty note per day: escalations for Anish (title only), new enquiries in the last 24 h by classification, top follow-ups, drafts waiting. Re-runs refresh the same note. Emailing it waits for an outbound send path.
+- **Company summaries** (`twenty-cta`, PR #6; fields in the app, PR #7): `record-summary-v1` via the gateway, daily worker job over recently changed companies. Writes `aiSummary`, `aiSummaryAt` and `aiSummarySource` (model, prompt version, run ID, cited record IDs, with any citation not in the provided records dropped). Excluded-party companies are never sent.
+- A live check against Twenty caught that it refuses nested one-to-many queries; quotations are now fetched in a second query.
+- Tests: app 61 unit + 11 live-server integration pass; `twenty-cta` 87 pass (+1 opt-in live Twenty check, passed locally).
+
 ## Blockers
 
 | # | Blocker | Needs | Impact |
 |---|---|---|---|
-| 1 | The GitHub integration used by the agent gets `403 Resource not accessible by integration` when creating a branch in `anishrawthersm/cta-crm`, and the sandbox has no git credentials. Branches cannot be pushed and PRs cannot be opened. | Anish: give the agent's GitHub app `Contents: write` and `Pull requests: write` on the repo, or provide an authorization token for this repository in the session. | Work is committed locally on `cta/b0-foundation`. A git bundle and patch series are attached to the session outputs so nothing is lost. |
+| 1 | Resolved in large run 2: the Claude GitHub MCP Connector app is installed on the repo. All six branches were pushed commit by commit (same messages; remote SHAs differ from local) and draft PRs #2–#7 opened. | — | — |
+| 1a | The GitHub app has no Workflows permission: writing `.github/workflows/ci-cta.yaml` returns `failed to create tree: POST https://api.github.com/repos/anishrawthersm/cta-crm/git/trees: 403 Resource not accessible by integration []`. The two CI commits were pushed without that file. | Anish: grant the app Workflows (read and write), or add `ci-cta.yaml` by hand from the session outputs. | CTA CI (Postgres + GreenMail tests, secret scan, fork-image check) does not run on the PRs yet; Twenty's app CI still covers the CTA app. |
 | 2 | Building the fork's Docker image needs `dl-cdn.alpinelinux.org`, which the sandbox network blocks. | Nothing from Anish for now: the CI job `local-stack` builds it on GitHub runners once a PR exists. | Local fresh-install check used the published `twentycrm/twenty:latest` image. |
 | 3 | Node 26 (repo `.nvmrc`) is not installed in the sandbox; tests ran on Node 22, and the Twenty CLI ran in a `node:26` container. | Nothing: CI uses `.nvmrc`. | None expected. |
 | 5 | Zoho Mail live access for mail@centraltradeagency.com is not configured. | Anish: enable IMAP for mail@ in Zoho, create an app-specific password and store it as `CTA_ZOHO_MAIL_COM_MAIN` on the host (never in chat or git). | The connector is verified only against GreenMail. |
+| 6 | AI is off until configured. | Anish: on the worker host set `CTA_ANTHROPIC_API_KEY`, `CTA_AI_MODEL_PRICES` (from Anthropic's pricing page), `CTA_AI_DEFAULT_MONTHLY_BUDGET_USD`, then `CTA_AI_ENABLED=true`. | Enquiry parsing runs rule-based only. |
 | 4 | The CTA sheets (Extract Price database v2, Raw Botanicals Price Database, Purchase Price Database, supplier contacts file) are not in the repo or session uploads. | Anish: export each sheet as CSV (with SA Rawther rows removed or left for the importer to skip) and upload them to a session, or say where the supplier contacts file lives on GitHub. | Import presets use common header spellings and synthetic fixtures; the first real run needs a look at the mapping report. |
