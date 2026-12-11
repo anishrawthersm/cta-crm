@@ -6,6 +6,7 @@ import { summarizeCompanies } from '../ai/jobs/summarize-companies.job.js';
 import { parseModelPrices } from '../ai/model-catalog.js';
 import { createAnthropicMessagesProvider } from '../ai/providers/anthropic-messages.provider.js';
 import { createDefaultAdapterRegistry } from '../connectors/default-adapter-registry.js';
+import { createConsentRecordingPublisher } from '../domain/consent/consent-recording.publisher.js';
 import { resolveCredentialReference } from '../platform/credentials/credential-reference.js';
 import { createDatabasePool } from '../platform/database/create-database-pool.js';
 import { createLogger } from '../platform/logging/logger.js';
@@ -47,7 +48,7 @@ const buildPublisher = (): EventPublisher => {
     publishers.push(aiGateway === undefined ? appRoute : createAiEnrichingPublisher(appRoute, aiGateway, logger));
   }
 
-  return composePublishers(publishers);
+  return createConsentRecordingPublisher(composePublishers(publishers), pool, logger);
 };
 
 const publisher = buildPublisher();

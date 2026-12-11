@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { isAcceptingInboundTraffic } from '../contracts/connection-state.js';
 import type { AdapterRegistry } from '../connectors/adapter-registry.js';
-import { resolveIngressConnection } from '../platform/connections/connection-store.js';
+import { loadSyncConnection, resolveIngressConnection } from '../platform/connections/connection-store.js';
 import { resolveCredentialReference } from '../platform/credentials/credential-reference.js';
 import { getPendingMigrations } from '../platform/database/migrate.js';
 import {
@@ -90,6 +90,9 @@ const flattenHeaders = (request: IncomingMessage): Record<string, string | undef
     ]),
   );
 
+const parseQuery = (url: string | undefined): Record<string, string> =>
+  Object.fromEntries(new URL(url ?? '/', 'http://ingress.local').searchParams.entries());
+
 const isCorrelationId = (value: string | undefined): value is string =>
   value !== undefined && /^[A-Za-z0-9._-]{1,128}$/.test(value);
 
@@ -165,6 +168,8 @@ export const createIngressServer = ({
       },
       webhookSecret,
       headers: flattenHeaders(request),
+      query: parseQuery(request.url),
+      settings: (await loadSyncConnection(pool, connection.workspaceId, connectionId))?.settings ?? {},
       rawBody,
       receivedAt,
     });
@@ -201,6 +206,41 @@ export const createIngressServer = ({
       { status: receipt.outcome, receiptId: receipt.receiptId },
       { 'x-correlation-id': correlationId },
     );
+  };
+
+  const handleSubscriptionChallenge = async (
+    request: IncomingMessage,
+    response: ServerResponse,
+    connectionId: string,
+    correlationId: string,
+  ) => {
+    const connection = z.uuid().safeParse(connectionId).success ? await resolveIngressConnection(pool, connectionId) : undefined;
+    const adapter = connection !== undefined && adapterRegistry.has(connection.adapterKey) ? adapterRegistry.get(connection.adapterKey) : undefined;
+
+    if (connection === undefined || connection.state === 'disconnected' || adapter?.verifySubscription === undefined) {
+      sendProblem(response, adapter === undefined || connection === undefined ? 'CONNECTION_NOT_FOUND' : 'METHOD_NOT_ALLOWED', correlationId);
+      return;
+    }
+
+    const settings = (await loadSyncConnection(pool, connection.workspaceId, connectionId))?.settings ?? {};
+    const verifyTokenRef = typeof settings.verifyTokenRef === 'string' ? settings.verifyTokenRef : undefined;
+    let verifyToken: string | undefined;
+
+    try {
+      verifyToken = verifyTokenRef === undefined ? undefined : resolveCredentialReference(verifyTokenRef, environment);
+    } catch {
+      logger.error('Verify token reference could not be resolved', { correlationId, connectionId });
+    }
+
+    const result = await adapter.verifySubscription({
+      connection: { connectionId, workspaceId: connection.workspaceId, adapterKey: connection.adapterKey },
+      query: parseQuery(request.url),
+      verifyToken,
+    });
+
+    logger.info('Subscription challenge answered', { correlationId, connectionId, status: result.status });
+    response.writeHead(result.status, { 'content-type': 'text/plain' });
+    response.end(result.body);
   };
 
   const handleReadiness = async (response: ServerResponse, correlationId: string) => {
@@ -240,8 +280,12 @@ export const createIngressServer = ({
       const webhookMatch = WEBHOOK_PATH_PATTERN.exec(path);
 
       if (webhookMatch !== null) {
+        if (request.method === 'GET') {
+          await handleSubscriptionChallenge(request, response, webhookMatch[1] as string, correlationId);
+          return;
+        }
         if (request.method !== 'POST') {
-          sendProblem(response, 'METHOD_NOT_ALLOWED', correlationId, { allow: 'POST' });
+          sendProblem(response, 'METHOD_NOT_ALLOWED', correlationId, { allow: 'GET, POST' });
           return;
         }
         await handleWebhook(request, response, webhookMatch[1] as string, correlationId);

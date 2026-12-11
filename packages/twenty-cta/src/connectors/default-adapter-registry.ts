@@ -1,7 +1,16 @@
 import { createAdapterRegistry, type AdapterRegistry } from './adapter-registry.js';
+import { createExotelSmsAdapter } from './exotel-sms/exotel-sms.adapter.js';
 import { createImapMailAdapter } from './imap/imap-mail.adapter.js';
+import { createMetaWhatsappAdapter } from './meta-whatsapp/meta-whatsapp.adapter.js';
 import { createTestChannelAdapter } from './test-channel/test-channel.adapter.js';
+import { createTwilioMessagingAdapter } from './twilio-messaging/twilio-messaging.adapter.js';
 
 // Real provider adapters are registered here as each milestone lands them.
 export const createDefaultAdapterRegistry = (): AdapterRegistry =>
-  createAdapterRegistry([createTestChannelAdapter(), createImapMailAdapter()]);
+  createAdapterRegistry([
+    createTestChannelAdapter(),
+    createImapMailAdapter(),
+    createMetaWhatsappAdapter(),
+    createTwilioMessagingAdapter(),
+    createExotelSmsAdapter(),
+  ]);

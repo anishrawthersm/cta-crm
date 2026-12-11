@@ -25,7 +25,7 @@ describe('ingress health and readiness', () => {
     expect(notReady.status).toBe(503);
     expect(await notReady.json()).toEqual({
       status: 'not_ready',
-      pendingMigrations: ['0001_foundation', '0002_mail_sync', '0003_ai_gateway'],
+      pendingMigrations: ['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent'],
     });
 
     await runMigrations(pool);
@@ -58,11 +58,12 @@ describe('ingress health and readiness', () => {
     const unknown = await fetch(`${ingress.baseUrl}/nope`);
     const wrongMethod = await fetch(
       `${ingress.baseUrl}/ingress/v1/connections/aaaaaaaa-0000-4000-8000-000000000000/webhook`,
+      { method: 'PUT' },
     );
 
     expect(unknown.status).toBe(404);
     expect(await unknown.json()).toMatchObject({ code: 'NOT_FOUND' });
     expect(wrongMethod.status).toBe(405);
-    expect(wrongMethod.headers.get('allow')).toBe('POST');
+    expect(wrongMethod.headers.get('allow')).toBe('GET, POST');
   });
 });

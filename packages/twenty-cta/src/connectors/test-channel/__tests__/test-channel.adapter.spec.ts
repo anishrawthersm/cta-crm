@@ -30,6 +30,8 @@ const accept = (rawBody: Buffer, headers: Record<string, string>, secret?: strin
     connection,
     webhookSecret: secret,
     headers,
+    query: {},
+    settings: {},
     rawBody,
     receivedAt: NOW,
   });

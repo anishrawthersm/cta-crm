@@ -56,9 +56,21 @@ export type RawWebhookRequest = {
   // Resolved from the connection's credential reference by the ingress; never logged.
   webhookSecret: string | undefined;
   headers: Record<string, string | undefined>;
+  query: Record<string, string>;
+  // Non-secret connection settings, e.g. the public webhook URL a provider signs.
+  settings: Record<string, unknown>;
   rawBody: Buffer;
   receivedAt: Date;
 };
+
+export type SubscriptionChallenge = {
+  connection: ConnectionRef;
+  query: Record<string, string>;
+  // Resolved from the connection's settings.verifyTokenRef by the ingress; never logged.
+  verifyToken: string | undefined;
+};
+
+export type SubscriptionChallengeResult = { status: number; body: string };
 
 export type WebhookRejectionReason =
   | 'invalid_signature'
@@ -123,6 +135,8 @@ export type ChannelAdapter = {
   manifest: CapabilityManifest;
   probe(connection: ConnectionRef): Promise<ConnectionProbe>;
   acceptWebhook(request: RawWebhookRequest): Promise<WebhookAcceptance>;
+  // Provider subscription handshake on GET (e.g. Meta hub.challenge).
+  verifySubscription?(challenge: SubscriptionChallenge): Promise<SubscriptionChallengeResult>;
   normalize(receipt: AuthorizedReceipt): AsyncIterable<CanonicalEvent>;
   sync?(input: SyncRequest): Promise<SyncPage>;
   send?(input: AuthorizedSendCommand): Promise<ProviderSubmission>;
