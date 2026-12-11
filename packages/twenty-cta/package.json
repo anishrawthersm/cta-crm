@@ -23,7 +23,11 @@
     "ai:budget": "tsx src/ai/ai-budget.cli.ts",
     "ai:eval": "tsx src/ai/evals/run-enquiry-parse-eval.cli.ts",
     "review:collect": "tsx src/review/collect-review-sample.cli.ts",
-    "webhooks": "tsx src/outbound/webhooks/webhooks.cli.ts"
+    "webhooks": "tsx src/outbound/webhooks/webhooks.cli.ts",
+    "data:erase": "tsx src/platform/governance/data-governance.cli.ts erase",
+    "data:replay-erasures": "tsx src/platform/governance/data-governance.cli.ts replay",
+    "keys:report": "tsx src/platform/governance/data-governance.cli.ts report",
+    "keys:reencrypt": "tsx src/platform/governance/data-governance.cli.ts reencrypt"
   },
   "dependencies": {
     "imapflow": "^2.12.2",

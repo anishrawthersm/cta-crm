@@ -107,7 +107,7 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 | R-3-6 | Normalized email and E.164 phone plus original; alias normalization only as duplicate hint; messenger ID scopes; shared numbers/mailboxes not mis-attached | B1, B2 | `src/domain/consent/__tests__/contact-point-key.spec.ts` (E.164 with India default, lowercased email, per-channel keys); duplicate hints and shared numbers planned | partial (B4) |
 | R-3-7 | Channel-specific conversations, native thread keys, directional participants, typed associations; delivery truth as provider events; versioned bodies | B2 | planned | planned |
 | R-3-8 | Append-only histories for stages, configs, policy decisions, audited actions | B1 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/transition-record.spec.ts` (stage history with rules version); config and policy histories planned | partial (B1) |
-| R-3-9 | Erasure propagates to search, analytics, caches, embeddings, storage; rerun after restore | B7 | planned | planned |
+| R-3-9 | Erasure propagates to search, analytics, caches, embeddings, storage; rerun after restore | B7 | `src/platform/governance/__tests__/erasure.integration-test.ts` (engine tables, workspace-scoped, opt-out kept, replay after restore from an encrypted log); Twenty records, search and embeddings are upstream | partial (C8) |
 | R-3-10 | Authoritative source per entity/field; sync origin, external version, hash, mapping version; conflict strategies; loop prevention | B6 | planned | planned |
 
 ## §4 Platform architecture
