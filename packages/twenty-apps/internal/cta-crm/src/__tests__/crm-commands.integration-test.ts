@@ -141,4 +141,65 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ ok: true, fromStage: 'QUALIFIED', toStage: 'DISQUALIFIED' });
   });
+
+  it('ranks sent quotations for follow-up and writes the score', async () => {
+    const buyerId = await createCompany(`Tier A Buyer ${uniqueSuffix()}`, { tier: 'A' });
+    const enquiry = await createEnquiry(`Follow-up ${uniqueSuffix()}`, buyerId);
+    const { createQuotation } = await graphql<{ createQuotation: { id: string } }>(
+      `mutation ($data: QuotationCreateInput!) { createQuotation(data: $data) { id } }`,
+      { data: { name: `Q-FU-${uniqueSuffix()}`, enquiryId: enquiry.id, quantityKg: 500, incoterm: 'FOB', validUntil: '2027-03-31', paymentTerms: 'LC at sight', pricePerKg: { amountMicros: 40_000_000, currencyCode: 'USD' } } },
+    );
+    await runDeployedFunction('transition-quotation', { recordId: createQuotation.id, toStage: 'SENT', expectedVersion: 1 });
+
+    const result = await runDeployedFunction<{ ok: boolean; ranked: { quotationId: string; reason: string }[] }>('rank-follow-ups', { fxRatesToInr: { USD: 84 } });
+    const { quotation } = await graphql<{ quotation: { followUpScore: number; followUpReason: string } }>(
+      `query ($id: UUID!) { quotation(filter: { id: { eq: $id } }) { followUpScore followUpReason } }`,
+      { id: createQuotation.id },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(quotation.followUpScore).toBeGreaterThan(0);
+    expect(quotation.followUpReason).toContain('tier A');
+  });
+
+  it('drafts a quotation from supplier quotes and stores it only as DRAFT', async () => {
+    const suffix = uniqueSuffix();
+    const { createProduct } = await graphql<{ createProduct: { id: string } }>(
+      `mutation ($data: ProductCreateInput!) { createProduct(data: $data) { id } }`,
+      { data: { name: `Moringa leaf powder ${suffix}`, standardMoqKg: 100 } },
+    );
+    await graphql(`mutation ($data: SupplierQuoteCreateInput!) { createSupplierQuote(data: $data) { id } }`, {
+      data: { name: `SQ-${suffix}`, productId: createProduct.id, pricePerKg: { amountMicros: 300_000_000, currencyCode: 'INR' }, quotedOn: new Date().toISOString().slice(0, 10) },
+    });
+    const enquiry = await createEnquiry(`Moringa ${suffix}`);
+    await graphql(`mutation ($id: UUID!, $data: EnquiryUpdateInput!) { updateEnquiry(id: $id, data: $data) { id } }`, {
+      id: enquiry.id,
+      data: { productId: createProduct.id, destination: 'Dubai' },
+    });
+
+    const result = await runDeployedFunction<CommandResult & { quotationId: string }>('draft-quotation', { enquiryId: enquiry.id, incoterm: 'FOB' });
+    const { quotation } = await graphql<{ quotation: { status: string; pricePerKg: { amountMicros: number }; moqKg: number; draftBasis: string } }>(
+      `query ($id: UUID!) { quotation(filter: { id: { eq: $id } }) { status pricePerKg { amountMicros } moqKg draftBasis } }`,
+      { id: result.quotationId },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(quotation).toMatchObject({ status: 'DRAFT', moqKg: 100 });
+    expect(Number(quotation.pricePerKg.amountMicros)).toBe(345_000_000);
+    expect(quotation.draftBasis).toContain('margin 15%');
+  });
+
+  it('writes one daily digest note per day and refreshes it on re-run', async () => {
+    const first = await runDeployedFunction<{ ok: boolean; noteId: string }>('daily-digest', {});
+    const second = await runDeployedFunction<{ ok: boolean; noteId: string }>('daily-digest', {});
+    const { note } = await graphql<{ note: { title: string; bodyV2: { markdown: string } } }>(
+      `query ($id: UUID!) { note(filter: { id: { eq: $id } }) { title bodyV2 { markdown } } }`,
+      { id: first.noteId },
+    );
+
+    expect(second.noteId).toBe(first.noteId);
+    expect(note.title).toMatch(/^CTA daily digest \d{4}-\d{2}-\d{2}$/);
+    expect(note.bodyV2.markdown).toContain('## Escalations for Anish');
+    expect(note.bodyV2.markdown).toContain('## Follow up today');
+  });
 });

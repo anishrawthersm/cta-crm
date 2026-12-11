@@ -47,16 +47,34 @@ const resolveBuyer = async (
     return undefined;
   }
 
-  const existing = await gateway.findOneBy('company', 'name', input.newBuyer.name.trim());
+  const name = input.newBuyer.name.trim();
+  const existing = await gateway.findOneBy('company', 'name', name);
 
   return (
     existing ??
-    gateway.createRecord('company', {
-      name: input.newBuyer.name.trim(),
-      partyType: 'BUYER',
-      partySource: enquiry.source ?? null,
-    })
+    createOrFindExisting(
+      () => gateway.createRecord('company', { name, partyType: 'BUYER', partySource: enquiry.source ?? null }),
+      () => gateway.findOneBy('company', 'name', name),
+    )
   );
+};
+
+// A concurrent conversion may create the same company or contact first; reuse it.
+const createOrFindExisting = async (
+  create: () => Promise<CrmRecord>,
+  findExisting: () => Promise<CrmRecord | undefined>,
+): Promise<CrmRecord> => {
+  try {
+    return await create();
+  } catch (error) {
+    const existing = error instanceof DuplicateRecordError ? await findExisting() : undefined;
+
+    if (existing === undefined) {
+      throw error;
+    }
+
+    return existing;
+  }
 };
 
 const resolveContactId = async (
@@ -79,11 +97,15 @@ const resolveContactId = async (
     return existing.id;
   }
 
-  const created = await gateway.createRecord('person', {
-    name: { firstName: input.newContact.firstName, lastName: input.newContact.lastName },
-    ...(email === undefined ? {} : { emails: { primaryEmail: email } }),
-    companyId,
-  });
+  const created = await createOrFindExisting(
+    () =>
+      gateway.createRecord('person', {
+        name: { firstName: input.newContact?.firstName, lastName: input.newContact?.lastName },
+        ...(email === undefined ? {} : { emails: { primaryEmail: email } }),
+        companyId,
+      }),
+    async () => (email === undefined ? undefined : gateway.findOneBy('person', 'emails.primaryEmail', email)),
+  );
 
   return created.id;
 };

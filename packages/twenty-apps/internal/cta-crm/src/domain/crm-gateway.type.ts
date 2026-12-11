@@ -7,7 +7,8 @@ export type CrmObjectName =
   | 'product'
   | 'supplierQuote'
   | 'stageTransition'
-  | 'mergeAudit';
+  | 'mergeAudit'
+  | 'note';
 
 export type CrmRecord = { id: string } & Record<string, unknown>;
 
@@ -23,6 +24,10 @@ export type CrmGateway = {
   findRecord(objectName: CrmObjectName, id: string): Promise<CrmRecord | undefined>;
   findRecords(objectName: CrmObjectName, ids: string[]): Promise<CrmRecord[]>;
   listRecords(objectName: CrmObjectName, limit: number): Promise<CrmRecord[]>;
+  // Equality filters only, e.g. { status: { eq: 'SENT' } }.
+  listRecordsWhere(objectName: CrmObjectName, filter: Record<string, { eq: unknown }>, limit: number): Promise<CrmRecord[]>;
+  // Plain field update for derived data; status changes go through transitionRecord.
+  updateRecord(objectName: CrmObjectName, id: string, patch: Record<string, unknown>): Promise<void>;
   findOneBy(
     objectName: CrmObjectName,
     field: string,

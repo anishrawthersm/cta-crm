@@ -51,4 +51,24 @@ describe('email enquiry ingest route on a live Twenty instance', () => {
   it('rejects payloads that are not email message events', async () => {
     expect(await postToIngestRoute({ type: 'crm.lead.converted', data: {} })).toMatchObject({ ok: false, code: 'VALIDATION_FAILED' });
   });
+
+  it('uses a confident AI parse delivered with the event', async () => {
+    const result = await postToIngestRoute(
+      envelope(`<ingest-ai-${uniqueSuffix()}@example.com>`, {
+        subject: 'Shatavari requirement',
+        text: 'We need two tons of shatavari extract, 20% saponins, delivered Dubai.',
+        aiParse: {
+          status: 'ok', runId: 'run-it', model: 'claude-sonnet-5-5', promptVersion: 'enquiry-parse-v1',
+          output: { classification: 'ENQUIRY', quantity: 2, unit: 'MT', spec: '20% saponins', destination: 'Dubai', confidence: 0.88, evidence: 'two tons' },
+        },
+      }),
+    );
+    const { enquiry } = await graphql<{ enquiry: { quantityKg: number; destination: string; classification: string; classificationReason: string } }>(
+      `query ($id: UUID!) { enquiry(filter: { id: { eq: $id } }) { quantityKg destination classification classificationReason } }`,
+      { id: result.enquiryId },
+    );
+
+    expect(enquiry).toMatchObject({ quantityKg: 2000, destination: 'Dubai', classification: 'ENQUIRY' });
+    expect(enquiry.classificationReason).toContain('enquiry-parse-v1 run run-it');
+  });
 });

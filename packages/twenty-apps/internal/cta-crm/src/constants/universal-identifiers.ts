@@ -62,6 +62,9 @@ export const STANDARD_OBJECT_FIELD_IDS = {
   personWhatsapp: 'bbb50cb8-0c8b-4eec-8ed6-d3dcd607e3bc',
   personPreferredLanguage: '5a2f6c86-06b3-45eb-a061-dc4d1b6f5db7',
   opportunitySourceEnquiryKey: 'a10e1a6b-1123-4416-88fa-d7cd69a35e71',
+  companyAiSummary: '0e4a36cb-5e8f-46c0-9f19-4b837cea8177',
+  companyAiSummaryAt: '2e424f14-21d5-4abc-a31e-ce75cc5e64ae',
+  companyAiSummarySource: '90a8da28-9398-4d5a-ba76-f285276006f9',
   opportunityStageVersion: '6d4bc08a-44eb-40ba-a9fe-c763c1fea64e',
 } as const;
 
@@ -71,4 +74,7 @@ export const LOGIC_FUNCTION_IDS = {
   transitionEnquiry: '7eef85dd-7eff-4127-990d-35bc5b0ba041',
   mergeCompanies: '8a4ea5a8-830d-446d-a9c6-767e51f1e991',
   ingestEmailEnquiry: 'f6ca4858-b120-4370-8e50-3fd282b9a736',
+  rankFollowUps: '30eae7c7-ed7d-4ce1-b89b-ebe1be0f8fe4',
+  draftQuotation: 'a9e2c737-cfce-4b68-bcdc-ed457242e667',
+  dailyDigest: '02e521e0-0687-4823-b65f-28b5cad04593',
 } as const;

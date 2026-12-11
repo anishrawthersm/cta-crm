@@ -1,5 +1,6 @@
 import { fail, type CommandResult } from './command-result';
 import { DuplicateRecordError, type CrmGateway } from './crm-gateway.type';
+import { applyAiParse } from './apply-ai-parse';
 import { classifyEnquiryEmail, type CatalogueProduct, type EnquiryClassification } from './enquiry-classifier';
 import { ESCALATION_CONTACT } from './excluded-parties';
 
@@ -11,6 +12,8 @@ export type IngestEmailInput = {
   subject: string;
   text: string;
   sentAt: string;
+  // data.aiParse from the CTA worker's AI gateway, when present.
+  aiParse?: unknown;
 };
 
 export type IngestEmailData = {
@@ -47,9 +50,9 @@ export const ingestEmailEnquiry = async (
 
   const catalogue = (await gateway.listRecords('product', 500)) as unknown as CatalogueProduct[];
   const sender = input.fromAddress?.toLowerCase() ?? null;
-  const result = classifyEnquiryEmail(
-    { fromAddress: sender, fromName: input.fromName, subject: input.subject, text: input.text },
-    catalogue,
+  const result = applyAiParse(
+    classifyEnquiryEmail({ fromAddress: sender, fromName: input.fromName, subject: input.subject, text: input.text }, catalogue),
+    input.aiParse,
   );
 
   if (result.classification === 'NOISE') {

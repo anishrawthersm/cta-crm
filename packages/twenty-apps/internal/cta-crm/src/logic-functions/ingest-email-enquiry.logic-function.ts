@@ -18,6 +18,7 @@ type EmailEventEnvelope = {
     subject?: string;
     text?: string;
     sentAt?: string;
+    aiParse?: unknown;
   };
 };
 
@@ -38,6 +39,7 @@ const handler = (payload: unknown) => {
     subject: data.subject ?? '',
     text: data.text ?? '',
     sentAt: data.sentAt ?? envelope.time ?? new Date().toISOString(),
+    aiParse: data.aiParse,
   });
 };
 
