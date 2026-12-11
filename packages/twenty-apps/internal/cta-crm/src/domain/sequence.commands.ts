@@ -86,8 +86,10 @@ const hasOpenQuotation = async (gateway: CrmGateway, personId: string) => {
   return false;
 };
 
+// A contact without a company has an empty companyId on a live Twenty server, which is not a valid UUID to filter on.
 const isConverted = async (gateway: CrmGateway, enrollment: CrmRecord) =>
   typeof enrollment.companyId === 'string' &&
+  enrollment.companyId !== '' &&
   (await gateway.listRecordsWhere('opportunity', { companyId: { eq: enrollment.companyId } }, 200)).some((opportunity) => opportunity.stage === 'CUSTOMER');
 
 export type AdvanceResult = { advanced: number; stopped: number; completed: number; tasksCreated: number; emailsQueued: number };

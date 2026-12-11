@@ -65,7 +65,7 @@ export const CASE_CATEGORIES = [
   ['QUOTE_REQUEST', 'Quote request', 'blue'],
   ['ORDER_ISSUE', 'Order or shipment issue', 'orange'],
   ['QUALITY_COMPLAINT', 'Quality complaint', 'red'],
-  ['DOCUMENTATION', 'Documents (COA, MSDS, invoice)', 'purple'],
+  ['DOCUMENTATION', 'Documents (COA / MSDS / invoice)', 'purple'],
   ['PAYMENT', 'Payment', 'green'],
   ['OTHER', 'Other', 'gray'],
 ] as const satisfies readonly SelectOptionSpec[];
@@ -127,10 +127,12 @@ export const COMMAND_STATUSES = [
   ['UNDONE', 'Undone', 'gray'],
 ] as const satisfies readonly SelectOptionSpec[];
 
+// Twenty stores select values in UPPER_SNAKE_CASE; the command layer keeps lower-case risks
+// and the log writer maps them (see toStoredRisk in run-command.ts).
 export const COMMAND_RISKS = [
-  ['read', 'Read', 'sky'],
-  ['write', 'Change', 'orange'],
-  ['external', 'Leaves the office', 'red'],
+  ['READ', 'Read', 'sky'],
+  ['WRITE', 'Change', 'orange'],
+  ['EXTERNAL', 'Leaves the office', 'red'],
 ] as const satisfies readonly SelectOptionSpec[];
 
 export const ENQUIRY_STATUSES = [
