@@ -19,6 +19,8 @@ import { processPayloadCipher } from '../platform/crypto/payload-cipher.js';
 import { createMessagingProviderForConnection } from '../outbound/messaging/messaging-provider-factory.js';
 import { runEmailDispatchCycle } from './run-email-dispatch-cycle.js';
 import { runMessageDispatchCycle } from './run-message-dispatch-cycle.js';
+import { runWebhookDeliveryCycle } from './run-webhook-delivery-cycle.js';
+import { createWebhookFanOutPublisher } from '../outbound/webhooks/webhook.service.js';
 import { runMailSyncCycle } from './run-mail-sync-cycle.js';
 import { runWorkerCycle } from './run-worker-cycle.js';
 
@@ -42,7 +44,8 @@ const aiGateway: AiGateway | undefined = aiConfig.enabled
   : undefined;
 
 const buildPublisher = (): EventPublisher => {
-  const publishers: EventPublisher[] = [createLogEventPublisher(logger)];
+  // Webhook fan-out first: it only writes rows (idempotent), so an app-route retry repeats nothing.
+  const publishers: EventPublisher[] = [createLogEventPublisher(logger), createWebhookFanOutPublisher(pool)];
 
   if (apiUrl && apiKey) {
     const appRoute = createTwentyAppRoutePublisher({
@@ -95,6 +98,7 @@ while (running) {
     });
 
     await runMessageDispatchCycle({ pool, logger, providerFor: (connection) => createMessagingProviderForConnection(connection) });
+    await runWebhookDeliveryCycle({ pool, logger });
 
     const result = await runWorkerCycle({ pool, adapterRegistry, publisher, logger });
 

@@ -19,6 +19,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B8 | Command layer for owners | `cta/b8-command-layer` (on `cta/b7-production`, with `cta/b6-workflows-erp` merged in) | PR pending (draft) | review, design (ADR 0009, owner guide), command registry with 23 commands, AI and rule planners, preview / confirm / undo, command log, photo/PDF/CSV input, chat panel, agent and MCP tool done; live AI and the panel in a running Twenty need Docker and a key | laptop run |
 | B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
+| C7 | Signed webhooks | `cta/b16-signed-webhooks` (stacked on C6) | draft PR | done: per-subscription fan-out, Standard Webhooks signatures, rotation, retries, content and excluded-party filtering | Duet session |
 | C6 | WhatsApp and SMS send | `cta/b15-messaging-send` (stacked on C5) | draft PR | done against fakes: WhatsApp Cloud, Twilio and Exotel senders behind the same gates as email, off by default | Duet session |
 | C5 | Weekly manager report | `cta/b14-manager-reports` (stacked on C4) | draft PR | done: funnel, conversion, win/loss with reasons, open pipeline in INR at dated rates, load per owner; emailed to digest recipients | Duet session |
 | C4 | Enquiry routing | `cta/b13-lead-routing` (stacked on C3) | draft PR | done: rules + least-loaded fallback, reason on every enquiry, manual owner kept, escalations to Anish | Duet session |
@@ -330,6 +331,18 @@ Branch `cta/b15-messaging-send`.
 | Check | Result |
 |---|---|
 | twenty-cta lint, typecheck; `yarn test` (Postgres 16 + GreenMail) | clean; 42 files, 172 pass, 1 skipped (new: sender mapping, dispatcher gates, internal routes) |
+
+### C7 Signed outbound webhooks (spec R-5.3-2)
+Branch `cta/b16-signed-webhooks`. Guide: `docs/cta/guides/webhooks.md`.
+- Migration 0007: `cta.webhook_subscription` and `cta.webhook_delivery` (forced RLS; one delivery per subscription and event, so a failing receiver never holds up another or the app route).
+- The outbox relay fans each event out to active subscriptions whose types match (exact, `prefix.*` or `*`); idempotent on the event ID. Message text, subjects and addresses are stripped unless the subscription includes content; events mentioning the excluded party are recorded as skipped and never sent.
+- Delivery: Standard Webhooks headers (`webhook-id`, `webhook-timestamp`, `webhook-signature` with HMAC-SHA256), both signatures during a secret rotation, HTTPS only (optional host allowlist `CTA_WEBHOOK_ALLOWED_HOSTS`), no redirects, 10 s timeout, retries on 408/429/5xx up to 8 attempts, immediate stop on other 4xx. Secrets are `env:` references only.
+- `yarn webhooks add|list|rotate|finish-rotation|disable|enable`.
+- Record-level events (quotation won, company changed) use Twenty's built-in webhooks.
+
+| Check | Result |
+|---|---|
+| twenty-cta lint, typecheck; `yarn test` | clean; 44 files, 181 pass, 1 skipped (new: signatures, rotation, filtering, retries, isolation against a local receiver) |
 
 ## Blockers
 
