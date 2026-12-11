@@ -1,0 +1,143 @@
+# CTA CRM production stack for one VM in an Indian region (docs/cta/deploy/DEPLOYMENT_PLAN.md).
+# Run from this directory: docker compose --env-file /etc/cta-crm/prod.env -f docker-compose.prod.yml up -d
+name: cta-crm
+
+x-twenty-env: &twenty-env
+  PG_DATABASE_URL: postgres://${PG_DATABASE_USER}:${PG_DATABASE_PASSWORD}@db:5432/${PG_DATABASE_NAME}
+  SERVER_URL: https://${CRM_DOMAIN}
+  REDIS_URL: redis://redis:6379
+  STORAGE_TYPE: local
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+  FALLBACK_ENCRYPTION_KEY: ${FALLBACK_ENCRYPTION_KEY:-}
+  # Set true in prod.env once Anish has created the workspace and invited the team.
+  IS_SIGN_UP_DISABLED: ${IS_SIGN_UP_DISABLED:-false}
+
+x-cta-env: &cta-env
+  NODE_ENV: production
+  CTA_DATABASE_URL: postgres://${PG_DATABASE_USER}:${PG_DATABASE_PASSWORD}@db:5432/${PG_DATABASE_NAME}
+  CTA_PAYLOAD_ENCRYPTION_KEYS: ${CTA_PAYLOAD_ENCRYPTION_KEYS}
+  CTA_PUBLIC_BASE_URL: https://${CRM_DOMAIN}
+  CTA_INTERNAL_API_TOKEN: ${CTA_INTERNAL_API_TOKEN}
+  CTA_TWENTY_API_URL: http://server:3000
+  CTA_TWENTY_API_KEY: ${CTA_TWENTY_API_KEY:-}
+  CTA_TWENTY_WORKSPACE_ID: ${CTA_TWENTY_WORKSPACE_ID:-}
+  # Every live action starts off; Anish turns each on deliberately.
+  CTA_OUTBOUND_EMAIL_ENABLED: ${CTA_OUTBOUND_EMAIL_ENABLED:-false}
+  CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS: ${CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS:-centraltradeagency.co.in,centraltradeagency.com}
+  CTA_AI_ENABLED: ${CTA_AI_ENABLED:-false}
+  CTA_AI_MODEL_PRICES: ${CTA_AI_MODEL_PRICES:-}
+  CTA_AI_DEFAULT_MONTHLY_BUDGET_USD: ${CTA_AI_DEFAULT_MONTHLY_BUDGET_USD:-}
+  CTA_ANTHROPIC_API_KEY: ${CTA_ANTHROPIC_API_KEY:-}
+  CTA_ZOHO_MAIL_COM_MAIN: ${CTA_ZOHO_MAIL_COM_MAIN:-}
+
+services:
+  caddy:
+    image: caddy:2.10
+    restart: always
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      CRM_DOMAIN: ${CRM_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [server, cta-ingress]
+
+  server:
+    image: ${TWENTY_IMAGE:-twentycrm/twenty:latest}
+    restart: always
+    stop_grace_period: 120s
+    environment:
+      <<: *twenty-env
+      NODE_PORT: 3000
+    volumes:
+      - server-local-data:/app/packages/twenty-server/.local-storage
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: curl --fail http://localhost:3000/healthz
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  worker:
+    image: ${TWENTY_IMAGE:-twentycrm/twenty:latest}
+    restart: always
+    command: ["yarn", "worker:prod"]
+    environment:
+      <<: *twenty-env
+      DISABLE_DB_MIGRATIONS: "true"
+      DISABLE_CRON_JOBS_REGISTRATION: "true"
+    volumes:
+      - server-local-data:/app/packages/twenty-server/.local-storage
+    depends_on:
+      server: { condition: service_healthy }
+
+  cta-migrate:
+    image: ${CTA_IMAGE:-cta-crm-cta:latest}
+    build: { context: .., dockerfile: Dockerfile }
+    command: ["yarn", "db:migrate"]
+    environment: *cta-env
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  cta-ingress:
+    image: ${CTA_IMAGE:-cta-crm-cta:latest}
+    restart: always
+    command: ["yarn", "ingress:start"]
+    environment:
+      <<: *cta-env
+      CTA_INGRESS_PORT: "3010"
+    depends_on:
+      cta-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3010/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  cta-worker:
+    image: ${CTA_IMAGE:-cta-crm-cta:latest}
+    restart: always
+    command: ["yarn", "worker:start"]
+    environment: *cta-env
+    depends_on:
+      cta-migrate: { condition: service_completed_successfully }
+
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: ${PG_DATABASE_NAME}
+      POSTGRES_USER: ${PG_DATABASE_USER}
+      POSTGRES_PASSWORD: ${PG_DATABASE_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # Never published: only containers on this network reach Postgres.
+    healthcheck:
+      test: pg_isready -U ${PG_DATABASE_USER} -d ${PG_DATABASE_NAME}
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7
+    restart: always
+    command: ["--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
+  redis-data:
+  server-local-data:
+  caddy-data:
+  caddy-config:

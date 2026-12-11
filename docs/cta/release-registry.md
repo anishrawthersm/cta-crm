@@ -2,7 +2,7 @@
 
 Spec §12.1. One row per vendor, account, market and capability. Status is one of `planned`, `local_verified`, `sandbox_verified`, `pilot_verified`, `production_verified`, `blocked`. Credentials appear only as references (`env:NAME`), never values. Account owner for every external provider is Anish (the agent creates no accounts).
 
-Last revised: 7 December 2026 (B5).
+Last revised: 7 December 2026 (B7).
 
 | Vendor / adapter | Capability | Market | Account / test identity | Credential reference | Status | Owner | Reason / next evidence |
 |---|---|---|---|---|---|---|---|
@@ -23,3 +23,12 @@ Last revised: 7 December 2026 (B5).
 | WeChat Official Account (`wechat-official-account`) | receive in safe mode (challenge, msg_signature, AES, account binding), subscribe/unsubscribe consent, 48 h service window marker | CN | none | callback token via `webhook_secret_ref` and `settings.verifyTokenRef`; EncodingAESKey via `settings.encodingAesKeyRef`; `settings.appId` | local_verified (fixtures and ingress test) | Anish (verified Service Account; PIPL review) | Sandbox: Tencent test account callback; service replies need access token and current quota check |
 | WeCom Customer Service (`wecom-customer-service`) | callback verification and decrypt → sync request; kf/sync_msg page client | CN | none | callback token via `webhook_secret_ref`; EncodingAESKey via `settings.encodingAesKeyRef`; `settings.corpId` | local_verified (fixtures) | Anish (WeCom enterprise, Customer Service app; PIPL review) | Worker sync with persisted cursor and access-token cache; send_msg |
 | WeCom Customer Contact | external contacts, callbacks, employee confirmation tasks | CN | none | — | planned | Anish | After Customer Service is verified in a real enterprise |
+
+## Deployments
+
+One row per environment and release (spec §12.1 deployment status). Evidence links point to the smoke check output and the latest restore drill file.
+
+| Environment | Host | Release (tag / commit) | Date | CTA migrations | Smoke check | Restore drill | Status | Owner |
+|---|---|---|---|---|---|---|---|---|
+| production | Lightsail ap-south-1 (proposed) | — | — | 0001–0005 | — | — | planned (waits on Anish: account, DNS, approval of `docs/cta/deploy/DEPLOYMENT_PLAN.md`) | Anish |
+| local | developer laptop / CI | branch heads | 7 Dec 2026 | 0001–0005 | `ci-cta.yaml` deploy-config job (image build, compose and Caddyfile validation) | SQL checks verified on a local Postgres 16; full drill needs Docker | local_verified | agent |

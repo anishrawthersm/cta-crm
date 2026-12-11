@@ -1,0 +1,25 @@
+# HTTPS with automatic Let's Encrypt certificates. DNS for {$CRM_DOMAIN} must point at this host first.
+{
+	email {$ACME_EMAIL}
+}
+
+{$CRM_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# The internal send API is for containers on the private network only.
+	@internal path /internal/*
+	respond @internal 404
+
+	# Provider webhooks, unsubscribe and preference pages go to the CTA ingress.
+	@cta path /ingress/* /u/*
+	reverse_proxy @cta cta-ingress:3010
+
+	reverse_proxy server:3000
+}

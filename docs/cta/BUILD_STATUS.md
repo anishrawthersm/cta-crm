@@ -14,8 +14,8 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; company summaries, daily digest and evaluation suite done; approvals deferred until AI proposes external actions; live AI waits on blocker 6 | Console $31.86 at start of large run 2 |
 | B4 | Messaging and calls | `cta/b4-messaging` (stacked on `cta/b3-ai-gateway`) | [#8](https://github.com/anishrawthersm/cta-crm/pull/8) (draft) | WhatsApp, Twilio and Exotel inbound, consent ledger and eligibility done against fixtures; sending and voice wait on a sandbox account (blocker 7) | Console $46.40 at start of large run 4 |
 | B5 | Telegram and WeChat | `cta/b5-telegram-wechat` (stacked on `cta/b2-email-send`) | PR pending (draft) | Telegram, WeChat Official Account and WeCom Customer Service adapters done against fixtures; live use waits on bots/accounts and a PIPL review | laptop run |
-| B6 | Sales and service depth | `cta/b6-sales-depth` (stacked on `cta/b3-ai-enquiry-parse`) | [#9](https://github.com/anishrawthersm/cta-crm/pull/9) (draft) | supplier-quote writes, quotation approval with frozen terms, approval threshold (default 0), read-only MCP agent access and ERP order handoff done; ERP adapter, workflows and sequences remain | Console $62.01 at start of large run 6 |
-| B7 | Production rollout | — | — | not started | — |
+| B6 | Sales and service depth | `cta/b6-sales-depth` (stacked on `cta/b3-ai-enquiry-parse`); `cta/b6-workflows-erp` (stacked on `cta/b2-cases-sla`) | [#9](https://github.com/anishrawthersm/cta-crm/pull/9), part 2 PR pending (drafts) | supplier-quote writes, approval with frozen terms, threshold, read-only MCP access, order handoff; part 2: versioned sequences with stop rules, ERP CSV export and decisions, renewals; real ERP adapter waits on Anish's choice | Console $62.01 at start of large run 6 |
+| B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
 Earlier per-milestone spend figures were agent estimates (too high); Anish reported the Console meter at $18.06 after B2.
 
@@ -214,6 +214,21 @@ Branch `cta/b5-telegram-wechat`, stacked on `cta/b2-email-send`. Design: ADR 000
 | `yarn lint`, `yarn typecheck` | clean |
 | `yarn test` (local Postgres 16) | 148 pass, 6 skipped; only the GreenMail IMAP file fails locally (no Docker or Java), it runs in CI |
 
+### B6 part 2: sequences, renewals, ERP handoff (app)
+Branch `cta/b6-workflows-erp`, stacked on `cta/b2-cases-sla`. Design: ADR 0008 and `docs/cta/status/b6-workflows-erp.md` on that branch.
+- Visual versioned workflows come from Twenty's native engine; CTA adds deterministic sequences (versioned, hash-frozen, forward-only branches, stop on reply / conversion / changed definition / manual), email steps queued through the twenty-cta gate (or manual tasks when not configured).
+- `ErpAdapter` port with a CSV reference adapter (batched, formula-safe, re-downloadable), ERP decisions recorded once, renewal opportunities before the reorder cycle ends.
+- Tests: app lint and typecheck clean, 97 unit tests pass; live-server tests written for Twenty's app CI.
+
+### B7 Production rollout (plan and scripts)
+Branch `cta/b7-production`, stacked on `cta/b5-telegram-wechat`.
+- `docs/cta/deploy/DEPLOYMENT_PLAN.md`: Lightsail Mumbai recommendation, INR estimate (about ₹4,200–4,600 a month for the platform, prices to be verified), Anish's steps, install and update, security, monitoring, open decisions.
+- `packages/twenty-cta/Dockerfile`, `deploy/docker-compose.prod.yml` (Caddy, Twenty server and worker, Postgres 16, Redis, CTA migrator, ingress and worker; only 80/443 published), `deploy/Caddyfile` (HTTPS, HSTS, `/internal/*` refused), `deploy/prod.env.example` (every live switch off).
+- `deploy/scripts/backup.sh` (pg_dump → age → bucket, 30-day retention), `restore-drill.sh` (throwaway Postgres, checks, evidence file), `smoke-check.sh`.
+- CI job `deploy-config`: builds the CTA image, validates the compose file and Caddyfile, checks the scripts.
+- Release registry: deployment rows added.
+- Not run on a host: no Docker on the laptop and no server yet. The restore-drill SQL checks were run against a local Postgres 16.
+
 ## Blockers
 
 | # | Blocker | Needs | Impact |
@@ -226,4 +241,5 @@ Branch `cta/b5-telegram-wechat`, stacked on `cta/b2-email-send`. Design: ADR 000
 | 6 | AI is off until configured. | Anish: on the worker host set `CTA_ANTHROPIC_API_KEY`, `CTA_AI_MODEL_PRICES` (from Anthropic's pricing page), `CTA_AI_DEFAULT_MONTHLY_BUDGET_USD`, then `CTA_AI_ENABLED=true`. | Enquiry parsing runs rule-based only. |
 | 7 | No messaging sandboxes exist (Meta WhatsApp, Twilio, Exotel). | Anish: decide which channel matters first and create its sandbox or test account (Meta test number, Twilio trial, or Exotel trial). Credentials go on the server as `env:` references, never in chat. | B4 adapters are verified only against fixtures; sends stay unbuilt. |
 | 8 | ERP target unknown. | Anish: which system should receive order requests (Tally, Zoho Books, another ERP, or a manual export)? | Order requests stay PENDING; no adapter built. |
+| 9 | Deployment needs a host. | Anish: approve `docs/cta/deploy/DEPLOYMENT_PLAN.md`, create the Lightsail (or chosen) account and instance, DNS A record for crm.centraltradeagency.co.in, backup bucket and age key pair. | Nothing is deployed; scripts are validated in CI only. |
 | 4 | The CTA sheets (Extract Price database v2, Raw Botanicals Price Database, Purchase Price Database, supplier contacts file) are not in the repo or session uploads. | Anish: export each sheet as CSV (with SA Rawther rows removed or left for the importer to skip) and upload them to a session, or say where the supplier contacts file lives on GitHub. | Import presets use common header spellings and synthetic fixtures; the first real run needs a look at the mapping report. |
