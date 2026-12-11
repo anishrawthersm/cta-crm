@@ -72,6 +72,14 @@ export default defineApplication({
       type: FieldType.TEXT,
       value: '',
     },
+    CTA_ROUTING_RULES: {
+      universalIdentifier: APPLICATION_VARIABLE_IDS.routingRules,
+      label: 'Enquiry routing rules',
+      description: 'JSON: sales owners and the rules that assign new enquiries to them. Empty leaves enquiries unassigned. See docs/cta/guides/enquiry-routing.md.',
+      isSecret: false,
+      type: FieldType.TEXT,
+      value: '',
+    },
     CTA_DIGEST_SENDER_CONNECTION_ID: {
       universalIdentifier: APPLICATION_VARIABLE_IDS.digestSenderConnectionId,
       label: 'Digest sender connection',

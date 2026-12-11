@@ -8,7 +8,7 @@ import {
   selectField,
   textField,
 } from 'src/constants/field-builders';
-import { LABEL_FIELD_IDS, OBJECT_IDS } from 'src/constants/universal-identifiers';
+import { ENQUIRY_FIELD_IDS, LABEL_FIELD_IDS, OBJECT_IDS } from 'src/constants/universal-identifiers';
 import {
   ENQUIRY_CLASSIFICATIONS,
   ENQUIRY_SOURCES,
@@ -45,5 +45,8 @@ export default defineObject({
     textField({ universalIdentifier: 'a3c598d4-78a9-447b-96f9-cf43a8f9ee04', name: 'bodyExcerpt', label: 'Email excerpt', icon: 'IconAlignLeft' }),
     textField({ universalIdentifier: '9517fa22-0223-4f54-bdfc-62a926dd4778', name: 'classificationReason', label: 'Why classified', icon: 'IconBulb' }),
     numberField({ universalIdentifier: '6e9d3956-8931-433a-b372-a482101ec264', name: 'stageVersion', label: 'Stage version', icon: 'IconVersions', defaultValue: 1, description: 'Incremented by every guarded status change' }),
+    textField({ universalIdentifier: ENQUIRY_FIELD_IDS.assignedTo, name: 'assignedTo', label: 'Assigned to', icon: 'IconUsers', description: 'Sales owner; routing never changes a name set by hand' }),
+    textField({ universalIdentifier: ENQUIRY_FIELD_IDS.assignmentReason, name: 'assignmentReason', label: 'Why assigned', icon: 'IconBulb' }),
+    dateTimeField({ universalIdentifier: ENQUIRY_FIELD_IDS.assignedAt, name: 'assignedAt', label: 'Assigned at', icon: 'IconCalendarEvent' }),
   ],
 });
