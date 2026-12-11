@@ -16,7 +16,9 @@ import { composePublishers, createTwentyAppRoutePublisher } from '../platform/ou
 import { createDeliveryFeedbackPublisher } from '../outbound/email/delivery-feedback.publisher.js';
 import { createEmailProviderForConnection } from '../outbound/email/email-provider-factory.js';
 import { processPayloadCipher } from '../platform/crypto/payload-cipher.js';
+import { createMessagingProviderForConnection } from '../outbound/messaging/messaging-provider-factory.js';
 import { runEmailDispatchCycle } from './run-email-dispatch-cycle.js';
+import { runMessageDispatchCycle } from './run-message-dispatch-cycle.js';
 import { runMailSyncCycle } from './run-mail-sync-cycle.js';
 import { runWorkerCycle } from './run-worker-cycle.js';
 
@@ -91,6 +93,8 @@ while (running) {
       cipher: processPayloadCipher(),
       publicBaseUrl: process.env.CTA_PUBLIC_BASE_URL,
     });
+
+    await runMessageDispatchCycle({ pool, logger, providerFor: (connection) => createMessagingProviderForConnection(connection) });
 
     const result = await runWorkerCycle({ pool, adapterRegistry, publisher, logger });
 

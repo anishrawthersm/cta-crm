@@ -19,6 +19,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B8 | Command layer for owners | `cta/b8-command-layer` (on `cta/b7-production`, with `cta/b6-workflows-erp` merged in) | PR pending (draft) | review, design (ADR 0009, owner guide), command registry with 23 commands, AI and rule planners, preview / confirm / undo, command log, photo/PDF/CSV input, chat panel, agent and MCP tool done; live AI and the panel in a running Twenty need Docker and a key | laptop run |
 | B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
+| C6 | WhatsApp and SMS send | `cta/b15-messaging-send` (stacked on C5) | draft PR | done against fakes: WhatsApp Cloud, Twilio and Exotel senders behind the same gates as email, off by default | Duet session |
 | C5 | Weekly manager report | `cta/b14-manager-reports` (stacked on C4) | draft PR | done: funnel, conversion, win/loss with reasons, open pipeline in INR at dated rates, load per owner; emailed to digest recipients | Duet session |
 | C4 | Enquiry routing | `cta/b13-lead-routing` (stacked on C3) | draft PR | done: rules + least-loaded fallback, reason on every enquiry, manual owner kept, escalations to Anish | Duet session |
 | C3 | Daily digest by email | `cta/b12-digest-email` (stacked on C2) | draft PR | done: digest emailed to CTA recipients through the send gate, off until configured | Duet session |
@@ -317,6 +318,18 @@ Branch `cta/b14-manager-reports`.
 | Check | Result |
 |---|---|
 | app lint, typecheck, `yarn test:unit` | clean; 29 files, 136 pass |
+
+### C6 WhatsApp and SMS send (spec §6.4, §6.5; AC-08, AC-09 send side)
+Branch `cta/b15-messaging-send`.
+- Migration 0006: `cta.message_attempt` (forced RLS, E.164 recipient check, text or template required, idempotent per logical send) and a routing function for due messages.
+- Senders: Meta WhatsApp Cloud API (template with body parameters, or text), Twilio Messages (form post, idempotency key, status callback), Exotel SMS (DLT entity and template IDs). Secrets only from the connection's credential reference.
+- Dispatcher gates, in order: global switch `CTA_OUTBOUND_MESSAGING_ENABLED` (off), sender adapter must match the channel, per-sender `live_send_enabled` (off), connection state, test-number fence `CTA_OUTBOUND_TEST_RECIPIENT_PHONES`, WhatsApp free text only inside the 24 h service window and never for marketing, SMS to +91 needs a DLT template ID, consent ledger per channel (an SMS STOP does not silence WhatsApp and the reverse), promotional messages to +91 only 10:00–21:00 IST (deferred otherwise), 20/day cap per sender. Unknown outcomes go to reconciliation, never retried.
+- Internal API `POST /internal/v1/channel-messages` and `GET /internal/v1/message-attempts/<id>`; health shows message states and the messaging switch. The worker runs the message dispatch cycle after email.
+- Not built: media messages, voice. Live use needs Anish's accounts and approved templates (blocker 7).
+
+| Check | Result |
+|---|---|
+| twenty-cta lint, typecheck; `yarn test` (Postgres 16 + GreenMail) | clean; 42 files, 172 pass, 1 skipped (new: sender mapping, dispatcher gates, internal routes) |
 
 ## Blockers
 
