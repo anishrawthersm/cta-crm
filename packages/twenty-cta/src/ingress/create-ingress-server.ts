@@ -17,6 +17,7 @@ import {
 import { persistInboundReceipt } from '../platform/inbound/receipt-store.js';
 import { processPayloadCipher, type PayloadCipher } from '../platform/crypto/payload-cipher.js';
 import type { Logger } from '../platform/logging/logger.js';
+import type { AiGateway } from '../ai/ai-gateway.js';
 import { handleInternalApiRoute } from './internal-api-routes.js';
 import { handlePreferenceRoute } from './preference-routes.js';
 
@@ -31,6 +32,7 @@ export type IngressServerOptions = {
   maxWebhookBytes?: number;
   environment?: Record<string, string | undefined>;
   payloadCipher?: PayloadCipher | undefined;
+  aiGateway?: AiGateway | undefined;
 };
 
 class PayloadTooLargeError extends Error {}
@@ -109,6 +111,7 @@ export const createIngressServer = ({
   maxWebhookBytes = DEFAULT_MAX_WEBHOOK_BYTES,
   environment = process.env,
   payloadCipher = processPayloadCipher(),
+  aiGateway,
 }: IngressServerOptions): Server => {
   const handleWebhook = async (
     request: IncomingMessage,
@@ -291,7 +294,7 @@ export const createIngressServer = ({
       if (await handlePreferenceRoute(request, response, path, { pool, cipher: payloadCipher, logger })) {
         return;
       }
-      if (await handleInternalApiRoute(request, response, path, { pool, logger, token: environment.CTA_INTERNAL_API_TOKEN })) {
+      if (await handleInternalApiRoute(request, response, path, { pool, logger, token: environment.CTA_INTERNAL_API_TOKEN, aiGateway })) {
         return;
       }
 

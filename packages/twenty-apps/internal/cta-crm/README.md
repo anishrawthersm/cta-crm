@@ -38,6 +38,16 @@ Standard objects get: Company party type, tier, source, GSTIN; Person ListClean 
 
 Every command takes `expectedVersion` and refuses with `VERSION_CONFLICT` if the record changed. Anything naming the excluded party returns `ESCALATION_REQUIRED` and changes nothing.
 
+## Talk to the CRM (command layer)
+
+Design: `docs/cta/adr/0009-command-layer.md`; owner guide: `docs/cta/guides/talk-to-your-crm.md`.
+
+- **One entry point:** `crm-command` (`POST /s/command`, body `{ text, attachments?, confirm?, cancel? }`). It is also declared as a tool, so Twenty's AI agent ("CTA Assistant") and MCP clients can use it, and the "Talk to CRM" command-menu item opens a chat panel.
+- **Registry** (`src/command/registry/`): 23 commands, each with argument spec, risk (`read` / `write` / `external`), preview and executor that call the existing domain commands. Reads answer at once; writes become a proposal (`Command` record) that runs only after "yes"; external actions say so explicitly.
+- **Planning:** the twenty-cta AI gateway task `command-plan-v1` when the app variables `CTA_INTERNAL_API_URL`, `CTA_INTERNAL_API_TOKEN` and `CTA_INTERNAL_WORKSPACE_ID` are set and `CTA_COMMAND_AI_ENABLED` is not `false`; otherwise the deterministic rules in `src/command/rule-planner.ts`, then a menu.
+- **Input:** text, pasted email or WhatsApp text, photos and PDFs (read by `document-extract-v1`), CSV sheets (matched to the import presets, one confirmation). Voice returns "not set up" until a transcriber is chosen.
+- **Evaluation:** `src/command/evals/owner-commands.v1.json` (61 owner commands, including refusals); the rules planner must pick the right command for ≥ 95% and fill the fields for ≥ 95%.
+
 ## Develop and test
 
 Requires Node 26 and the Twenty CLI (`npm install -g twenty@2.68.0`).

@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 
 import type { Pool } from 'pg';
 
+import type { AiGateway } from '../ai/ai-gateway.js';
 import type { PayloadCipher } from '../platform/crypto/payload-cipher.js';
 
 import { createDefaultAdapterRegistry } from '../connectors/default-adapter-registry.js';
@@ -15,6 +16,7 @@ export const startTestIngress = async (
   environment: Record<string, string | undefined>,
   maxWebhookBytes?: number,
   payloadCipher?: PayloadCipher,
+  aiGateway?: AiGateway,
 ): Promise<TestIngress> => {
   const server = createIngressServer({
     pool,
@@ -23,6 +25,7 @@ export const startTestIngress = async (
     environment,
     ...(maxWebhookBytes === undefined ? {} : { maxWebhookBytes }),
     payloadCipher,
+    aiGateway,
   });
 
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

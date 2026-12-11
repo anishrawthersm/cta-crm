@@ -116,6 +116,23 @@ export const ENROLLMENT_STATUSES = [
   ['STOPPED', 'Stopped', 'gray'],
 ] as const satisfies readonly SelectOptionSpec[];
 
+export const COMMAND_STATUSES = [
+  ['ANSWERED', 'Answered', 'sky'],
+  ['NEEDS_INFO', 'Waiting for an answer', 'yellow'],
+  ['PROPOSED', 'Waiting for yes', 'orange'],
+  ['DONE', 'Done', 'green'],
+  ['REFUSED', 'Refused', 'red'],
+  ['CANCELLED', 'Cancelled', 'gray'],
+  ['FAILED', 'Failed', 'red'],
+  ['UNDONE', 'Undone', 'gray'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const COMMAND_RISKS = [
+  ['read', 'Read', 'sky'],
+  ['write', 'Change', 'orange'],
+  ['external', 'Leaves the office', 'red'],
+] as const satisfies readonly SelectOptionSpec[];
+
 export const ENQUIRY_STATUSES = [
   ['NEW', 'New', 'sky'],
   ['QUALIFIED', 'Qualified', 'blue'],

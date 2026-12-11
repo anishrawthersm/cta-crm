@@ -15,6 +15,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B4 | Messaging and calls | `cta/b4-messaging` (stacked on `cta/b3-ai-gateway`) | [#8](https://github.com/anishrawthersm/cta-crm/pull/8) (draft) | WhatsApp, Twilio and Exotel inbound, consent ledger and eligibility done against fixtures; sending and voice wait on a sandbox account (blocker 7) | Console $46.40 at start of large run 4 |
 | B5 | Telegram and WeChat | `cta/b5-telegram-wechat` (stacked on `cta/b2-email-send`) | PR pending (draft) | Telegram, WeChat Official Account and WeCom Customer Service adapters done against fixtures; live use waits on bots/accounts and a PIPL review | laptop run |
 | B6 | Sales and service depth | `cta/b6-sales-depth` (stacked on `cta/b3-ai-enquiry-parse`); `cta/b6-workflows-erp` (stacked on `cta/b2-cases-sla`) | [#9](https://github.com/anishrawthersm/cta-crm/pull/9), part 2 PR pending (drafts) | supplier-quote writes, approval with frozen terms, threshold, read-only MCP access, order handoff; part 2: versioned sequences with stop rules, ERP CSV export and decisions, renewals; real ERP adapter waits on Anish's choice | Console $62.01 at start of large run 6 |
+| B8 | Command layer for owners | `cta/b8-command-layer` (on `cta/b7-production`, with `cta/b6-workflows-erp` merged in) | PR pending (draft) | review, design (ADR 0009, owner guide), command registry with 23 commands, AI and rule planners, preview / confirm / undo, command log, photo/PDF/CSV input, chat panel, agent and MCP tool done; live AI and the panel in a running Twenty need Docker and a key | laptop run |
 | B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
 Earlier per-milestone spend figures were agent estimates (too high); Anish reported the Console meter at $18.06 after B2.
@@ -228,6 +229,20 @@ Branch `cta/b7-production`, stacked on `cta/b5-telegram-wechat`.
 - CI job `deploy-config`: builds the CTA image, validates the compose file and Caddyfile, checks the scripts.
 - Release registry: deployment rows added.
 - Not run on a host: no Docker on the laptop and no server yet. The restore-drill SQL checks were run against a local Postgres 16.
+
+### B8 Command layer for non-technical owners
+Branch `cta/b8-command-layer`: `cta/b7-production` with `cta/b6-workflows-erp` merged in, so engine and app sit together. Asked for by Anish on 7 December 2026 ("make all the CRM functions easy to use on command").
+- Review of every B0–B7 function from the owner's point of view: `docs/cta/b8-command-review.md`. Design: ADR 0009. Owner guide: `docs/cta/guides/talk-to-your-crm.md`.
+- twenty-cta: AI tasks `command-plan-v1` (routine model) and `document-extract-v1` (drafting model, images and PDFs), attachment support in the Anthropic adapter, internal routes for command planning, document reading, AI spend and manual suppression; the ingress builds the gateway when AI is on.
+- CTA app: `src/command/` (23-command registry over the existing domain commands, name resolution that offers choices instead of guessing, argument re-validation including "2.5 lakh", AI planner with a deterministic rule planner and menu fallback, preview / yes / no / 30-minute expiry, one question at a time, undo for things just added, excluded-party refusal before any AI call), the `Command` log object, `crm-command` logic function (HTTP route and AI tool), "CTA Assistant" agent, "Talk to CRM" command-menu item and side-panel chat component, CSV import and photo/PDF reading through the same flow.
+- Evaluation: 61 synthetic owner commands (CTA herbal-extract examples, two excluded-party refusals, three unsupported requests). The rules planner scores 100% safe refusals and at least 95% correct command and fields. I wrote both the rules and the set, so this is a regression gate; the same set should be run against the AI planner once a key exists.
+
+| Check | Result |
+|---|---|
+| app `yarn lint`, `yarn typecheck` | clean |
+| app `yarn test:unit` | 24 files, 114 pass |
+| twenty-cta `yarn test` (local Postgres 16) | 151 pass, 6 skipped; GreenMail file runs in CI |
+| Panel in a running Twenty, live AI planning | not run: needs Docker (B9) and an Anthropic key |
 
 ## Blockers
 

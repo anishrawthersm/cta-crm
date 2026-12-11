@@ -26,7 +26,7 @@ export const createAnthropicMessagesProvider = ({
   timeoutMs = 60_000,
 }: AnthropicProviderOptions): TextModelProvider => ({
   providerKey: 'anthropic',
-  generate: async ({ model, system, userContent, maxOutputTokens }) => {
+  generate: async ({ model, system, userContent, maxOutputTokens, attachments = [] }) => {
     let response: Response;
 
     try {
@@ -37,7 +37,23 @@ export const createAnthropicMessagesProvider = ({
           'x-api-key': apiKey,
           'anthropic-version': ANTHROPIC_API_VERSION,
         },
-        body: JSON.stringify({ model, max_tokens: maxOutputTokens, system, messages: [{ role: 'user', content: userContent }] }),
+        body: JSON.stringify({
+          model,
+          max_tokens: maxOutputTokens,
+          system,
+          messages: [{
+            role: 'user',
+            content: attachments.length === 0
+              ? userContent
+              : [
+                  ...attachments.map((attachment) => ({
+                    type: attachment.mediaType === 'application/pdf' ? 'document' : 'image',
+                    source: { type: 'base64', media_type: attachment.mediaType, data: attachment.dataBase64 },
+                  })),
+                  { type: 'text', text: userContent },
+                ],
+          }],
+        }),
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {

@@ -9,6 +9,7 @@ export const APPLICATION_VARIABLE_IDS = {
   internalWorkspaceId: 'c1bac560-b255-4c3d-af45-cb47616867ca',
   sequenceSenderConnectionId: '02d58f9e-ef2f-4dc1-8d78-5b85bd759cf3',
   reorderCycleDays: '46787e4c-e508-4b75-8109-02ed92e2a1a1',
+  commandAiEnabled: '3809c6fa-bb23-41b7-a82d-b2b03ad288cb',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 
@@ -25,6 +26,7 @@ export const OBJECT_IDS = {
   serviceCase: '2fca2920-0082-4ed8-b120-7b7e80ec4ba6',
   sequence: '1720cb01-0375-4f24-affd-f9f1c0bcf4de',
   sequenceEnrollment: '13806443-c641-4813-b785-20eacc345ee2',
+  commandLog: '159c1d1d-c1e0-46ea-81f0-1743d07582ae',
 } as const;
 
 export const LABEL_FIELD_IDS = {
@@ -40,6 +42,7 @@ export const LABEL_FIELD_IDS = {
   serviceCase: '8b192678-e91c-4f80-a669-b93e14f7cb85',
   sequence: '551ae53e-d59d-4525-b0f6-5a12f7946281',
   sequenceEnrollment: 'db77cd92-dcfc-46d9-8a20-f24c9c97014e',
+  commandLog: '9a9ad547-907a-48ca-b4db-98666a897386',
 } as const;
 
 // Each relation is a pair: the MANY_TO_ONE side and its ONE_TO_MANY inverse.
@@ -111,6 +114,13 @@ export const LOGIC_FUNCTION_IDS = {
   exportOrderRequests: '415177eb-85be-426a-9e61-44dff36826d1',
   recordErpDecision: '8b8eec7a-d329-462f-b5f2-ea27d53b933e',
   createRenewals: 'db22c8ac-4831-4deb-bd60-7a88f5c9ac17',
+  crmCommand: '6155e12c-2ac1-402e-8271-fb99e47d0368',
+} as const;
+
+export const COMMAND_UI_IDS = {
+  talkToCrmFrontComponent: 'bdab8531-0c24-4311-beb1-df3a5a681113',
+  talkToCrmCommandMenuItem: '2b8f0c6e-6a4d-4d2f-9d7a-0f3c1e5b7a21',
+  ctaAssistantAgent: '3c9a1d7f-7b5e-4e3a-8e8b-1a4d2f6c8b32',
 } as const;
 
 export const SERVICE_CASE_FIELD_IDS = {

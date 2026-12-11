@@ -13,7 +13,8 @@ export type CrmObjectName =
   | 'serviceCase'
   | 'sequence'
   | 'sequenceEnrollment'
-  | 'task';
+  | 'task'
+  | 'commandLog';
 
 export type CrmRecord = { id: string } & Record<string, unknown>;
 
@@ -48,6 +49,10 @@ export type CrmGateway = {
     expectedVersion: number,
     patch: Record<string, unknown>,
   ): Promise<boolean>;
+  // Case-insensitive "contains" search on one text field (e.g. name), newest first.
+  searchRecords(objectName: CrmObjectName, field: string, text: string, limit: number): Promise<CrmRecord[]>;
+  // Soft delete; used only to undo a record the command layer just created.
+  deleteRecord(objectName: CrmObjectName, id: string): Promise<void>;
   mergeRecords(
     objectName: 'company' | 'person',
     ids: string[],
