@@ -83,6 +83,20 @@ describe('sequence lifecycle', () => {
     expect((enrollment().history as { event: string; passed?: boolean }[]).find((entry) => entry.event === 'branch')).toMatchObject({ passed: false });
   });
 
+  it('advances a contact who has no company without looking up opportunities', async () => {
+    await enrollInSequence(gateway, { versionKey: 'price-list@1', personId: 'p-1', actor: 'anish' }, ist('2026-12-07T10:00:00'));
+    await gateway.updateRecord('sequenceEnrollment', String(enrollment().id), { companyId: '' });
+    const lookups: unknown[] = [];
+    const listRecordsWhere = gateway.listRecordsWhere.bind(gateway);
+    gateway.listRecordsWhere = async (table, where, limit) => {
+      if (table === 'opportunity') lookups.push(where);
+      return listRecordsWhere(table, where, limit);
+    };
+    await advance(ist('2026-12-07T13:00:00'));
+    expect(lookups).toEqual([]);
+    expect(enrollment().status).not.toBe('STOPPED');
+  });
+
   it('stops on reply, on conversion, on a changed definition and on a manual stop', async () => {
     await enrollInSequence(gateway, { versionKey: 'price-list@1', personId: 'p-1', actor: 'anish' }, ist('2026-12-07T10:00:00'));
     gateway.seed('enquiry', { id: 'e-1', contactId: 'p-1', createdAt: ist('2026-12-07T12:00:00').toISOString() });

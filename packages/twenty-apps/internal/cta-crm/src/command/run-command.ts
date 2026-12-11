@@ -48,8 +48,11 @@ const latestPending = async (context: CommandContext, status: 'PROPOSED' | 'NEED
   return { record, command: String(record.command), args: (record.commandArguments as Record<string, unknown>) ?? {}, conversation: conversation.turns ?? [], ...(conversation.argument ? { argument: conversation.argument } : {}) };
 };
 
+// The Risk field stores Twenty's UPPER_SNAKE_CASE select values.
+const toStoredRisk = (risk: unknown) => (typeof risk === 'string' ? risk.toUpperCase() : risk);
+
 const log = (context: CommandContext, data: Record<string, unknown>) =>
-  context.gateway.createRecord('commandLog', { actor: context.actor, ...data });
+  context.gateway.createRecord('commandLog', { actor: context.actor, ...data, ...('risk' in data ? { risk: toStoredRisk(data.risk) } : {}) });
 
 const expiresAt = (context: CommandContext) => new Date(context.now.getTime() + PROPOSAL_TTL_MS).toISOString();
 
