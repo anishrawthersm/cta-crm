@@ -43,6 +43,12 @@ describe('classifyEnquiryEmail', () => {
     });
   });
 
+  it('matches a product by its trade name as well as its botanical', () => {
+    const result = classifyEnquiryEmail(email({ text: 'Need 2 MT curcumin 95% CIF Rotterdam.' }), [{ id: 'curcumin-95', name: 'Curcumin 95%', botanical: 'Curcuma longa' }]);
+
+    expect(result).toMatchObject({ classification: 'ENQUIRY', productId: 'curcumin-95', productKeyword: 'curcumin' });
+  });
+
   it('does not guess when several catalogue products share a keyword', () => {
     const result = classifyEnquiryEmail(email({ text: 'Require 1 MT Ashwagandha' }), CATALOGUE);
 

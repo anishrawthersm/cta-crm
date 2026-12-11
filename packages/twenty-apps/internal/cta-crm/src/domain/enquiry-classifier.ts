@@ -57,19 +57,23 @@ const detectSource = (email: ClassifierEmail): EnquirySource => {
   return 'EMAIL';
 };
 
-const productKeyword = (product: CatalogueProduct): string | undefined => {
-  const keyword = (product.botanical ?? product.name).trim().split(/\s+/)[0]?.toLowerCase();
+const firstWord = (value: string | null | undefined) => {
+  const word = value?.trim().split(/\s+/)[0]?.toLowerCase();
 
-  return keyword !== undefined && keyword.length >= 4 ? keyword : undefined;
+  return word !== undefined && word.length >= 4 ? word : undefined;
 };
+
+// Buyers write either the trade name ("curcumin") or the botanical ("curcuma longa"), so both count.
+const productKeywords = (product: CatalogueProduct): string[] =>
+  [...new Set([firstWord(product.botanical), firstWord(product.name)].filter((word): word is string => word !== undefined))];
 
 const matchProducts = (text: string, catalogue: readonly CatalogueProduct[]) => {
   const lower = text.toLowerCase();
   const keywords = new Map<string, CatalogueProduct[]>();
 
   for (const product of catalogue) {
-    const keyword = productKeyword(product);
-    if (keyword !== undefined && new RegExp(`\\b${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower)) {
+    const keyword = productKeywords(product).find((candidate) => new RegExp(`\\b${candidate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower));
+    if (keyword !== undefined) {
       keywords.set(keyword, [...(keywords.get(keyword) ?? []), product]);
     }
   }
