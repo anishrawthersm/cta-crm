@@ -6,7 +6,8 @@ export default defineField({
   universalIdentifier: STANDARD_OBJECT_FIELD_IDS.personWhatsapp,
   objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.person.universalIdentifier,
   type: FieldType.PHONES,
-  name: 'whatsapp',
+  // Not 'whatsapp': Twenty's dev seed (and some workspaces) already add a custom field by that name.
+  name: 'whatsappNumber',
   label: 'WhatsApp',
   icon: 'IconBrandWhatsapp',
   isNullable: true,
