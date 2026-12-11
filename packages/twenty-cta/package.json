@@ -21,7 +21,8 @@
     "ingress:start": "tsx src/ingress/main.ts",
     "worker:start": "tsx src/worker/main.ts",
     "ai:budget": "tsx src/ai/ai-budget.cli.ts",
-    "ai:eval": "tsx src/ai/evals/run-enquiry-parse-eval.cli.ts"
+    "ai:eval": "tsx src/ai/evals/run-enquiry-parse-eval.cli.ts",
+    "review:collect": "tsx src/review/collect-review-sample.cli.ts"
   },
   "dependencies": {
     "imapflow": "^2.12.2",

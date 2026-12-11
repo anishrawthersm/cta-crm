@@ -19,6 +19,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B8 | Command layer for owners | `cta/b8-command-layer` (on `cta/b7-production`, with `cta/b6-workflows-erp` merged in) | PR pending (draft) | review, design (ADR 0009, owner guide), command registry with 23 commands, AI and rule planners, preview / confirm / undo, command log, photo/PDF/CSV input, chat panel, agent and MCP tool done; live AI and the panel in a running Twenty need Docker and a key | laptop run |
 | B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
+| C2 | Enquiry review kit | `cta/b11-enquiry-review-kit` (stacked on C1) | draft PR | done: collect (eml folder or read-only IMAP), review sheet, scorer, labelled set; product match by trade name | Duet session |
 | C1 | Completion plan and baseline | `cta/b10-completion-plan` (stacked on B9) | draft PR | done: plan in `docs/cta/COMPLETION_PLAN.md`, expired test clock fixed, requirements map refreshed | Duet session |
 
 Earlier per-milestone spend figures were agent estimates (too high); Anish reported the Console meter at $18.06 after B2.
@@ -270,6 +271,19 @@ Branch `cta/b10-completion-plan`, stacked on `cta/b9-local-dashboard`.
 | twenty-cta `yarn lint`, `yarn typecheck` | clean |
 | twenty-cta `yarn test` (Postgres 16 + GreenMail 2.1.3 in Docker) | 38 files, 157 pass, 1 skipped (opt-in live Twenty check). GreenMail ran locally for the first time |
 | app `yarn lint`, `yarn typecheck`, `yarn test:unit` | clean; 25 files, 117 pass |
+
+### C2 Enquiry review kit (M2 exit gate)
+Branch `cta/b11-enquiry-review-kit`. Guide: `docs/cta/guides/review-real-enquiries.md`.
+- twenty-cta `yarn review:collect`: about N most recent emails from a folder of Zoho `.eml` exports or from the mailbox through the read-only IMAP session (EXAMINE, BODY.PEEK). Excluded-party mail becomes a withheld marker with no sender, subject or text.
+- App `yarn review:sheet`: runs the rule classifier (optionally with a product catalogue CSV) and writes a formula-safe review CSV with blank `correct_*` columns.
+- App `yarn review:score`: blank means agree; scores classification, product and kg accuracy, missed and false escalations, a confusion table and PASS / NOT YET against ≥ 90 % and zero missed escalations; writes a labelled set for `yarn ai:eval` (withheld cases left out so they never reach a model).
+- Fix found while building it: the classifier matched a product only by the first word of its botanical name, so "curcumin" never matched a product with botanical "Curcuma longa". It now matches the trade name or the botanical.
+
+| Check | Result |
+|---|---|
+| twenty-cta lint, typecheck; `yarn test` (Postgres 16 + GreenMail) | clean; new file proves the collector leaves every `\Seen` flag unset and withholds excluded-party mail |
+| app lint, typecheck, `yarn test:unit` | clean; 26 files, 123 pass |
+| Round trip `.eml` → sample → sheet → score → labelled set | run by hand on synthetic mail: PASS report and labelled set as expected |
 
 ## Blockers
 

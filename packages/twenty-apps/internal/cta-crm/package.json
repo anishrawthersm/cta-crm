@@ -23,7 +23,9 @@
     "test:unit": "vitest run --project unit",
     "import:csv": "tsx scripts/import-csv.ts",
     "setup:read-only-agent": "tsx scripts/setup-read-only-agent.ts",
-    "seed:demo": "tsx scripts/seed-demo.ts"
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "review:sheet": "tsx scripts/review-enquiries.ts sheet",
+    "review:score": "tsx scripts/review-enquiries.ts score"
   },
   "devDependencies": {
     "@types/node": "^24.7.2",
