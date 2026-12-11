@@ -11,6 +11,7 @@ export const APPLICATION_VARIABLE_IDS = {
   reorderCycleDays: '46787e4c-e508-4b75-8109-02ed92e2a1a1',
   commandAiEnabled: '3809c6fa-bb23-41b7-a82d-b2b03ad288cb',
   digestRecipients: 'a5c51a3b-88fe-4d60-a692-a7e7f0e5add4',
+  routingRules: 'cb892a53-4bef-45ef-82c9-ce8078bd7db5',
   digestSenderConnectionId: 'fe73660b-1894-48b2-baa5-b78ff56524b5',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
@@ -118,6 +119,7 @@ export const LOGIC_FUNCTION_IDS = {
   createRenewals: 'db22c8ac-4831-4deb-bd60-7a88f5c9ac17',
   crmCommand: '6155e12c-2ac1-402e-8271-fb99e47d0368',
   crmHealth: '5e2a7c41-8d3f-4b9e-a1c6-2f7d9e0b4a53',
+  routeEnquiries: 'd5e93273-37c1-4dd7-b494-2368a4c76c4e',
 } as const;
 
 export const COMMAND_UI_IDS = {
@@ -144,4 +146,14 @@ export const VIEW_IDS = {
   openCases: 'ab9f6265-2747-44e1-a1e8-0124ed296a61',
   intakeQueue: '3993fabe-ce26-4e85-a44a-ca63b9dbff29',
   slaBreached: 'be7240c4-3b77-4a9d-97db-896f12022b03',
+  unassignedEnquiries: '8dd6f3eb-3454-48ab-80a3-2a755e592ac0',
+} as const;
+
+export const ENQUIRY_FIELD_IDS = {
+  status: '4818012a-7d24-4e85-a96a-265ae98a1bd2',
+  classification: '820e0217-6e0d-48e1-af77-6ac7ad16bc11',
+  receivedAt: 'a58d30fa-8c9b-46d8-a3a0-53c25f6c9537',
+  assignedTo: '186c0552-1eba-4bc6-9b0e-b48e40d776ba',
+  assignmentReason: '66033684-267d-49f1-a250-c9724ea0bcf0',
+  assignedAt: '3fdcc374-fc23-4825-8b5e-d489ac04d536',
 } as const;

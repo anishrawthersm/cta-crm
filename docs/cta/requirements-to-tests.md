@@ -53,7 +53,7 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 | ID | Requirement | Build | Test | Status |
 |---|---|---|---|---|
 | R-2.2-1 | Lead capture from forms, imports, connectors, API, inbox; source, attribution, consent, owner, status, qualification | B1, B2 | planned: `src/domain/sales/__tests__/lead-capture.integration-test.ts` | planned |
-| R-2.2-2 | Explainable routing (territory, language, skills, hours, workload, round robin) with overrides | B6 | planned: `src/domain/routing/__tests__/assignment.spec.ts` | planned |
+| R-2.2-2 | Explainable routing (territory, language, skills, hours, workload, round robin) with overrides | B6 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/lead-routing.spec.ts` (ordered rules with reasons, capacity, inactive owners, least-loaded fallback, manual override kept); language, skills and working-hours routing planned | partial (C4) |
 | R-2.2-3 | Lead conversion creates/links contact, account, optional opportunity in one transaction, once; preserves origin and identifiers | B1 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/convert-enquiry.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/__tests__/crm-commands.integration-test.ts` | tested (B1) |
 | R-2.2-4 | Account hierarchy, relationship maps, buying roles, team ownership, tags, segments, health, history | B1, B6 | planned | planned |
 | R-2.2-5 | Contact merge with field selection, audit, preserved external IDs; steward queue for ambiguous matches with verifier and evidence | B1 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/merge-records.spec.ts`, `packages/twenty-apps/internal/cta-crm/src/__tests__/crm-commands.integration-test.ts`; steward queue planned | partial (B1) |

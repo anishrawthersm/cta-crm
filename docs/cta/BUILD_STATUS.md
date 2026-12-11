@@ -19,6 +19,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B8 | Command layer for owners | `cta/b8-command-layer` (on `cta/b7-production`, with `cta/b6-workflows-erp` merged in) | PR pending (draft) | review, design (ADR 0009, owner guide), command registry with 23 commands, AI and rule planners, preview / confirm / undo, command log, photo/PDF/CSV input, chat panel, agent and MCP tool done; live AI and the panel in a running Twenty need Docker and a key | laptop run |
 | B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
+| C4 | Enquiry routing | `cta/b13-lead-routing` (stacked on C3) | draft PR | done: rules + least-loaded fallback, reason on every enquiry, manual owner kept, escalations to Anish | Duet session |
 | C3 | Daily digest by email | `cta/b12-digest-email` (stacked on C2) | draft PR | done: digest emailed to CTA recipients through the send gate, off until configured | Duet session |
 | C2 | Enquiry review kit | `cta/b11-enquiry-review-kit` (stacked on C1) | draft PR | done: collect (eml folder or read-only IMAP), review sheet, scorer, labelled set; product match by trade name | Duet session |
 | C1 | Completion plan and baseline | `cta/b10-completion-plan` (stacked on B9) | draft PR | done: plan in `docs/cta/COMPLETION_PLAN.md`, expired test clock fixed, requirements map refreshed | Duet session |
@@ -295,6 +296,16 @@ Branch `cta/b12-digest-email`.
 | Check | Result |
 |---|---|
 | app lint, typecheck, `yarn test:unit` | clean; 27 files, 127 pass (new: recipient fence, one send per day, plain text, sender connection) |
+
+### C4 Enquiry routing (spec R-2.2-2)
+Branch `cta/b13-lead-routing`. Guide: `docs/cta/guides/enquiry-routing.md`.
+- Enquiry fields "Assigned to", "Why assigned", "Assigned at"; view "Unassigned enquiries".
+- `route-enquiries` (every 10 minutes and `POST /s/enquiries/route`): ordered rules on classification, source, buyer tier, product keywords and destination; owner active and below `maxOpen`; otherwise the least-loaded active owner; otherwise left unassigned with the reason. Escalations always go to Anish. A hand-set owner is never overwritten; duplicates are not routed.
+- Rules come from the `CTA_ROUTING_RULES` application variable (JSON); empty means nothing is assigned, and an invalid value is reported with every mistake listed.
+
+| Check | Result |
+|---|---|
+| app lint, typecheck, `yarn test:unit` | clean; 28 files, 132 pass |
 
 ## Blockers
 
