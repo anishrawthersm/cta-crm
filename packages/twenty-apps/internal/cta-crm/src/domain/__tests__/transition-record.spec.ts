@@ -7,6 +7,8 @@ import { InMemoryCrmGateway } from '../testing/in-memory-crm-gateway';
 import { transitionRecord } from '../transition-record.command';
 
 const NOW = new Date('2026-12-06T10:00:00.000Z');
+// Threshold high enough that these tests exercise direct send.
+const DIRECT_SEND = { approvalThresholdInr: 1e12, fxRatesToInr: { INR: 1, USD: 84 } };
 const READY_TO_SEND = {
   status: 'DRAFT',
   stageVersion: 1,
@@ -31,7 +33,7 @@ describe('guarded transitions', () => {
     const result = await transitionRecord(
       gateway,
       QUOTATION_TRANSITION_POLICY,
-      { recordId: quotation.id, toStage: 'SENT', expectedVersion: 1, actor: 'workspaceMember:anish' },
+      { recordId: quotation.id, toStage: 'SENT', expectedVersion: 1, actor: 'workspaceMember:anish', settings: DIRECT_SEND },
       NOW,
     );
 
@@ -67,6 +69,7 @@ describe('guarded transitions', () => {
       toStage: 'SENT',
       expectedVersion: 1,
       actor: 'a',
+      settings: DIRECT_SEND,
     });
 
     expect(result).toMatchObject({
@@ -85,6 +88,7 @@ describe('guarded transitions', () => {
       toStage: 'SENT',
       expectedVersion: 1,
       actor: 'a',
+      settings: DIRECT_SEND,
       fields: { paymentTerms: '100% advance' },
     });
 

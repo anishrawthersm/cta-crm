@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { graphql, runDeployedFunction, uniqueSuffix } from './twenty-test-client';
+import { graphql, runDeployedFunction, setApplicationVariable, uniqueSuffix } from './twenty-test-client';
 
 type CommandResult = { ok: boolean; code?: string } & Record<string, unknown>;
 
@@ -32,6 +32,24 @@ const opportunitiesForEnquiry = async (enquiryId: string) => {
 };
 
 describe('CTA CRM commands on a live Twenty instance', () => {
+  // Runs first: later tests send quotations directly, which needs a raised threshold.
+  it('blocks a direct send at the default approval threshold and allows it once the threshold is raised', async () => {
+    const { createQuotation } = await graphql<{ createQuotation: { id: string } }>(
+      `mutation ($data: QuotationCreateInput!) { createQuotation(data: $data) { id } }`,
+      { data: { name: `Q-TH-${uniqueSuffix()}`, quantityKg: 500, incoterm: 'CIF', validUntil: '2027-03-31', paymentTerms: 'LC at sight', pricePerKg: { amountMicros: 40_000_000, currencyCode: 'USD' } } },
+    );
+
+    expect(await runDeployedFunction('transition-quotation', { recordId: createQuotation.id, toStage: 'SENT', expectedVersion: 1 })).toMatchObject({
+      ok: false,
+      details: { missingFields: ['approval (every quote needs approval until a threshold is set)'] },
+    });
+
+    await setApplicationVariable('CTA_QUOTE_APPROVAL_THRESHOLD_INR', '100000000');
+    await setApplicationVariable('CTA_FX_RATES_TO_INR', '{"USD": 84}');
+
+    expect(await runDeployedFunction('transition-quotation', { recordId: createQuotation.id, toStage: 'SENT', expectedVersion: 1 })).toMatchObject({ ok: true });
+  });
+
   it('converts an enquiry exactly once, even when repeated and raced', async () => {
     const suffix = uniqueSuffix();
     const enquiry = await createEnquiry(`Ashwagandha 5% ${suffix}`);
@@ -201,5 +219,72 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(note.title).toMatch(/^CTA daily digest \d{4}-\d{2}-\d{2}$/);
     expect(note.bodyV2.markdown).toContain('## Escalations for Anish');
     expect(note.bodyV2.markdown).toContain('## Follow up today');
+  });
+
+  it('lets a purchase agent record a supplier quote once over HTTP', async () => {
+    const suffix = uniqueSuffix();
+    const body = {
+      sourceReference: `extract-purchase-agent:it:${suffix}`,
+      supplierName: `Integration Supplier ${suffix}`,
+      productName: `Bacopa extract 20% ${suffix}`,
+      price: 2100,
+      currency: 'INR',
+      quantity: 500,
+      quantityUnit: 'kg',
+      quotedOn: '2026-12-05',
+      agent: 'extract-purchase-agent',
+    };
+    const post = async () => {
+      const response = await fetch(`${process.env.TWENTY_API_URL}/s/supplier-quotes`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.TWENTY_API_KEY}` },
+        body: JSON.stringify(body),
+      });
+      return (await response.json()) as CommandResult & { supplierQuoteId: string };
+    };
+
+    const first = await post();
+    const retry = await post();
+    const { supplierQuotes } = await graphql<{ supplierQuotes: { edges: { node: { pricePerKg: { amountMicros: number }; quantityKg: number } }[] } }>(
+      `query ($ref: String!) { supplierQuotes(filter: { sourceReference: { eq: $ref } }) { edges { node { pricePerKg { amountMicros } quantityKg } } } }`,
+      { ref: body.sourceReference },
+    );
+
+    expect(first).toMatchObject({ ok: true, outcome: 'created' });
+    expect(retry).toMatchObject({ ok: true, outcome: 'already_recorded', supplierQuoteId: first.supplierQuoteId });
+    expect(supplierQuotes.edges).toHaveLength(1);
+    expect(Number(supplierQuotes.edges[0]?.node.pricePerKg.amountMicros)).toBe(2_100_000_000);
+  });
+
+  it('submits a quotation for approval, refuses self-approval and freezes terms on win', async () => {
+    const { createQuotation } = await graphql<{ createQuotation: { id: string } }>(
+      `mutation ($data: QuotationCreateInput!) { createQuotation(data: $data) { id } }`,
+      { data: { name: `Q-AP-${uniqueSuffix()}`, quantityKg: 500, incoterm: 'CIF', incotermPlace: 'Hamburg', validUntil: '2027-03-31', paymentTerms: 'LC at sight', pricePerKg: { amountMicros: 42_500_000, currencyCode: 'USD' } } },
+    );
+    const id = createQuotation.id;
+
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'PENDING_APPROVAL', expectedVersion: 1 })).toMatchObject({ ok: true });
+    // The test token is one user, so approving their own submission must be refused.
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'APPROVED', expectedVersion: 2 })).toMatchObject({ ok: false, code: 'MISSING_REQUIRED_FIELDS' });
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'DRAFT', expectedVersion: 2, reason: 'send directly' })).toMatchObject({ ok: true });
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'SENT', expectedVersion: 3 })).toMatchObject({ ok: true });
+    expect(await runDeployedFunction('transition-quotation', { recordId: id, toStage: 'WON', expectedVersion: 4 })).toMatchObject({
+      ok: true,
+      orderRequest: { ok: true, outcome: 'created', requestKey: `quotation:${id}:rev:1` },
+    });
+    expect(await runDeployedFunction('request-order', { quotationId: id })).toMatchObject({ ok: true, outcome: 'already_requested' });
+    const { orderRequests } = await graphql<{ orderRequests: { edges: { node: { status: string; payload: { lines: { quantityKg: number }[] } } }[] } }>(
+      `query ($key: String!) { orderRequests(filter: { requestKey: { eq: $key } }) { edges { node { status payload } } } }`,
+      { key: `quotation:${id}:rev:1` },
+    );
+    expect(orderRequests.edges).toHaveLength(1);
+    expect(orderRequests.edges[0]?.node).toMatchObject({ status: 'PENDING', payload: { lines: [{ quantityKg: 500 }] } });
+
+    const { quotation } = await graphql<{ quotation: { acceptedTerms: { incotermPlace: string }; acceptedTermsHash: string } }>(
+      `query ($id: UUID!) { quotation(filter: { id: { eq: $id } }) { acceptedTerms acceptedTermsHash } }`,
+      { id },
+    );
+    expect(quotation.acceptedTerms.incotermPlace).toBe('Hamburg');
+    expect(quotation.acceptedTermsHash).toMatch(/^[0-9a-f]{64}$/);
   });
 });

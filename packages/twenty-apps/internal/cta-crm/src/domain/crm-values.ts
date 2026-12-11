@@ -75,6 +75,8 @@ export const QUANTITY_UNITS = [
 
 export const QUOTATION_STATUSES = [
   ['DRAFT', 'Draft', 'gray'],
+  ['PENDING_APPROVAL', 'Awaiting approval', 'yellow'],
+  ['APPROVED', 'Approved', 'turquoise'],
   ['SENT', 'Sent', 'blue'],
   ['WON', 'Won', 'green'],
   ['LOST', 'Lost', 'red'],
@@ -91,6 +93,13 @@ export const INCOTERMS = [
   ['CIP', 'CIP', 'turquoise'],
   ['DAP', 'DAP', 'purple'],
   ['DDP', 'DDP', 'purple'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const ORDER_REQUEST_STATUSES = [
+  ['PENDING', 'Pending', 'yellow'],
+  ['ACCEPTED', 'Accepted by ERP', 'green'],
+  ['REJECTED', 'Rejected by ERP', 'red'],
+  ['NEEDS_RECONCILIATION', 'Needs reconciliation', 'orange'],
 ] as const satisfies readonly SelectOptionSpec[];
 
 export const MANUFACTURING_JOB_STATUSES = [

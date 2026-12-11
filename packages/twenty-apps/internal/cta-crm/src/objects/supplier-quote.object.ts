@@ -24,6 +24,6 @@ export default defineObject({
     numericField({ universalIdentifier: '71ae3737-1b68-41f1-ac4a-9b55c5dcc3ba', name: 'quantityKg', label: 'Quantity (kg)', icon: 'IconScale' }),
     textField({ universalIdentifier: '5c23e32b-6392-4a57-8379-c30fa4b525be', name: 'location', label: 'Location', icon: 'IconMapPin' }),
     dateField({ universalIdentifier: '74147832-de1e-45e0-9868-84e45ee09c42', name: 'quotedOn', label: 'Quoted on', icon: 'IconCalendar' }),
-    textField({ universalIdentifier: '44396c33-2a47-4336-95f4-8df457aa7ca0', name: 'sourceReference', label: 'Source reference', icon: 'IconFileSpreadsheet', description: 'Original sheet and row, kept for audit' }),
+    textField({ universalIdentifier: '44396c33-2a47-4336-95f4-8df457aa7ca0', name: 'sourceReference', label: 'Source reference', icon: 'IconFileSpreadsheet', description: 'Original sheet row or agent reference; unique so a quote is recorded once', isUnique: true }),
   ],
 });

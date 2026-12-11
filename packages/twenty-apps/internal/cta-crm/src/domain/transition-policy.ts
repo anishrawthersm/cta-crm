@@ -1,4 +1,9 @@
+import type { QuotePolicySettings } from './quote-approval-threshold';
+
 export type TransitionInput = {
+  actor?: string;
+  // Workspace settings some rules depend on; rules fall back to their safe defaults when absent.
+  settings?: QuotePolicySettings;
   reason?: string;
   fields?: Record<string, unknown>;
 };

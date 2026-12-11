@@ -74,4 +74,17 @@ export const runDeployedFunction = async <TResult = Record<string, unknown>>(
   return executeOneLogicFunction.data;
 };
 
+export const setApplicationVariable = async (key: string, value: string) => {
+  const { findOneApplication } = await metadata<{ findOneApplication: { id: string } }>(
+    'query ($id: UUID!) { findOneApplication(universalIdentifier: $id) { id } }',
+    { id: APPLICATION_UNIVERSAL_IDENTIFIER },
+  );
+
+  await metadata('mutation ($key: String!, $value: String!, $applicationId: UUID) { updateOneApplicationVariable(key: $key, value: $value, applicationId: $applicationId) }', {
+    key,
+    value,
+    applicationId: findOneApplication.id,
+  });
+};
+
 export const uniqueSuffix = () => Math.random().toString(36).slice(2, 8);

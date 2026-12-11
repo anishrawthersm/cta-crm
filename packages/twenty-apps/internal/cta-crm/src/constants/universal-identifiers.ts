@@ -1,5 +1,9 @@
 // Stable universal identifiers. Never change a value once released: Twenty keys metadata on them.
 export const APPLICATION_UNIVERSAL_IDENTIFIER = 'bf29f335-4ed9-4235-9196-e6cb885c9dac';
+export const APPLICATION_VARIABLE_IDS = {
+  quoteApprovalThresholdInr: 'cd3e48f3-68ec-4d8c-aa2e-482a0ff08b9b',
+  fxRatesToInr: '80c6783c-dbdb-4a8e-9efc-cddc20dc206e',
+} as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 
 export const OBJECT_IDS = {
@@ -10,6 +14,7 @@ export const OBJECT_IDS = {
   manufacturingJob: '7aca3ae2-096f-44c7-9084-6d0d74792f1a',
   interaction: '9d69804e-a098-46b8-9250-bfbf6d360d5a',
   stageTransition: 'd2852050-0b96-48e2-be07-0ebc9975e0da',
+  orderRequest: 'cb4810df-9d45-4808-8af5-1b067a163386',
   mergeAudit: '0b3838bd-869a-4bcb-b4a2-1d160d9c7212',
 } as const;
 
@@ -21,6 +26,7 @@ export const LABEL_FIELD_IDS = {
   manufacturingJob: 'c7cb1ad8-4cd8-4edb-971e-d52aabae4c99',
   interaction: '446c3a43-6ba8-4906-81d1-259ad5c1966c',
   stageTransition: '4b846ea4-095b-4859-9397-3ec1c3af7bab',
+  orderRequest: '633b5dc5-8ded-43ec-ab8e-80788057ecc0',
   mergeAudit: '4a35ee41-f48a-4935-8244-4a0d1b1c59c8',
 } as const;
 
@@ -48,6 +54,8 @@ export const RELATION_IDS = {
   productManufacturingJobs: 'f06b6e4a-33bb-4e67-a28d-4cf3700e8a90',
   interactionCompany: 'e1113898-f068-4475-b5e3-9ba1e16ae308',
   companyInteractions: 'b536193c-d755-4cfd-9a12-f1a23863ee28',
+  orderRequestQuotation: '0ecc63fb-1ea0-4bbe-b0b4-1864ca9b7c46',
+  quotationOrderRequests: 'bbaab447-ebbc-4534-8e72-8bbd8012b6f6',
   interactionPerson: 'e829d8c6-986a-4cd0-8ed9-26f67162ba0e',
   personInteractions: '26dfbc27-96e8-4929-b3f7-8bf69219c8ef',
 } as const;
@@ -77,4 +85,6 @@ export const LOGIC_FUNCTION_IDS = {
   rankFollowUps: '30eae7c7-ed7d-4ce1-b89b-ebe1be0f8fe4',
   draftQuotation: 'a9e2c737-cfce-4b68-bcdc-ed457242e667',
   dailyDigest: '02e521e0-0687-4823-b65f-28b5cad04593',
+  recordSupplierQuote: '99410805-a993-4093-8a6e-508b2a890047',
+  requestOrder: 'ddaf7cbb-4959-40b1-9d5d-72f70411314b',
 } as const;
