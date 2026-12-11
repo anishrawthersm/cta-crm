@@ -1,0 +1,148 @@
+import type { QuantityUnit } from './crm-values';
+import { findExcludedPartyMatch } from './excluded-parties';
+import { extractQuantityFromText } from './quantity';
+
+export type EnquiryClassification = 'ENQUIRY' | 'CM_ENQUIRY' | 'QTY_UNSTATED' | 'PORTAL_BROADCAST' | 'NOISE' | 'ESCALATE';
+export type EnquirySource = 'INDIAMART' | 'EXPORTERSINDIA' | 'WEBSITE' | 'EMAIL';
+
+export type ClassifierEmail = { fromAddress: string | null; fromName: string | null; subject: string; text: string };
+export type CatalogueProduct = { id: string; name: string; botanical?: string | null };
+
+export type EnquiryClassificationResult = {
+  classification: EnquiryClassification;
+  source: EnquirySource;
+  excludedParty: boolean;
+  quantity?: number;
+  quantityUnit?: Exclude<QuantityUnit, 'UNSTATED'>;
+  quantityKg?: number;
+  productId?: string;
+  productKeyword?: string;
+  productSpec?: string;
+  destination?: string;
+  // Human-readable reasons, stored on the enquiry so every decision is explainable.
+  reasons: string[];
+};
+
+export const CTA_INTERNAL_DOMAINS = ['centraltradeagency.com', 'centraltradeagency.co.in'];
+
+const LEGAL_PATTERN =
+  /\b(legal notice|lawsuit|court|advocate|attorney|arbitration|cease and desist|show cause notice|police complaint|summons|FSSAI notice|customs seizure|GST notice|tax notice|regulatory action|recall notice)\b/i;
+const AUTOMATED_PATTERN =
+  /\b(out of office|auto(matic)?[- ]reply|delivery status notification|undeliverable|mail delivery (failed|subsystem)|unsubscribe from this list|newsletter|webinar invitation)\b/i;
+const AUTOMATED_SENDER = /^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|notifications?)@/i;
+const PORTAL_BROADCAST_PATTERN = /\b(buy ?-?leads?|bulk requirement alert|new requirement posted|requirement alert|trade alert)\b/i;
+const CONTRACT_MANUFACTURING_PATTERN =
+  /\b(contract manufactur\w*|third[- ]party manufactur\w*|private label\w*|white label\w*|job[- ]work|toll manufactur\w*|OEM)\b/i;
+const ENQUIRY_INTENT_PATTERN =
+  /\b(quote|quotation|price|pricing|rate|requirement|require|need|looking for|enquiry|inquiry|interested in|MOQ|CIF|FOB|sample|offer|supply)\b/i;
+const SPEC_PATTERN = /\b(\d+(?:\.\d+)?\s?%\s?[a-z][a-z-]+|\d+\s?:\s?1)\b/i;
+const INCOTERM_PLACE_PATTERN = /\b(?:CIF|CFR|CNF|FOB|DAP|DDP|CIP|CPT|FCA)\s+([A-Z][A-Za-z]+(?:\s[A-Z][A-Za-z]+)?)/;
+const DESTINATION_PATTERN = /\bdestination\s*[:-]\s*([A-Z][A-Za-z]+(?:\s[A-Z][A-Za-z]+)?)/i;
+
+const domainOf = (address: string | null) => address?.split('@')[1]?.toLowerCase() ?? '';
+
+const detectSource = (email: ClassifierEmail): EnquirySource => {
+  const domain = domainOf(email.fromAddress);
+
+  if (domain.endsWith('indiamart.com')) {
+    return 'INDIAMART';
+  }
+  if (domain.endsWith('exportersindia.com')) {
+    return 'EXPORTERSINDIA';
+  }
+  if (/\b(website enquiry|website inquiry|contact form|form submission|new submission)\b/i.test(email.subject)) {
+    return 'WEBSITE';
+  }
+
+  return 'EMAIL';
+};
+
+const productKeyword = (product: CatalogueProduct): string | undefined => {
+  const keyword = (product.botanical ?? product.name).trim().split(/\s+/)[0]?.toLowerCase();
+
+  return keyword !== undefined && keyword.length >= 4 ? keyword : undefined;
+};
+
+const matchProducts = (text: string, catalogue: readonly CatalogueProduct[]) => {
+  const lower = text.toLowerCase();
+  const keywords = new Map<string, CatalogueProduct[]>();
+
+  for (const product of catalogue) {
+    const keyword = productKeyword(product);
+    if (keyword !== undefined && new RegExp(`\\b${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower)) {
+      keywords.set(keyword, [...(keywords.get(keyword) ?? []), product]);
+    }
+  }
+
+  return keywords;
+};
+
+// Deterministic baseline classifier (INSTRUCTIONS.md §6). The LLM parser in B3 is measured
+// against it and falls back to it when the AI gateway is off.
+export const classifyEnquiryEmail = (
+  email: ClassifierEmail,
+  catalogue: readonly CatalogueProduct[] = [],
+): EnquiryClassificationResult => {
+  const combined = `${email.subject}\n${email.text}`;
+  const source = detectSource(email);
+  const reasons: string[] = [];
+
+  if (findExcludedPartyMatch([email.subject, email.text, email.fromName, email.fromAddress]) !== undefined) {
+    return { classification: 'ESCALATE', source, excludedParty: true, reasons: ['Mentions an excluded party'] };
+  }
+
+  const legal = LEGAL_PATTERN.exec(combined);
+  if (legal !== null) {
+    return { classification: 'ESCALATE', source, excludedParty: false, reasons: [`Legal or regulatory wording: "${legal[0]}"`] };
+  }
+
+  if (CTA_INTERNAL_DOMAINS.includes(domainOf(email.fromAddress))) {
+    return { classification: 'NOISE', source, excludedParty: false, reasons: ['Sent from a CTA mailbox'] };
+  }
+  if (AUTOMATED_SENDER.test(email.fromAddress ?? '') || AUTOMATED_PATTERN.test(combined)) {
+    return { classification: 'NOISE', source, excludedParty: false, reasons: ['Automated or bulk mail'] };
+  }
+
+  const quantity = extractQuantityFromText(combined);
+  const products = matchProducts(combined, catalogue);
+  const [onlyKeyword, onlyMatches] = products.size === 1 ? [...products.entries()][0] ?? [] : [];
+  const spec = SPEC_PATTERN.exec(combined)?.[1];
+  const destination = INCOTERM_PLACE_PATTERN.exec(combined)?.[1] ?? DESTINATION_PATTERN.exec(combined)?.[1];
+  const details = {
+    ...(quantity === undefined ? {} : { quantity: quantity.quantity, quantityUnit: quantity.unit, quantityKg: quantity.quantityKg }),
+    ...(onlyMatches?.length === 1 ? { productId: onlyMatches[0]?.id } : {}),
+    ...(onlyKeyword === undefined ? {} : { productKeyword: onlyKeyword }),
+    ...(spec === undefined ? {} : { productSpec: spec }),
+    ...(destination === undefined ? {} : { destination }),
+  };
+
+  if (products.size > 1) {
+    reasons.push(`Several catalogue products mentioned (${[...products.keys()].join(', ')}); none linked`);
+  }
+  if (quantity !== undefined) {
+    reasons.push(`Quantity ${quantity.quantity} ${quantity.unit} = ${quantity.quantityKg} kg`);
+  }
+
+  if (PORTAL_BROADCAST_PATTERN.test(email.subject)) {
+    return { classification: 'PORTAL_BROADCAST', source, excludedParty: false, ...details, reasons: ['Portal broadcast lead', ...reasons] };
+  }
+
+  const contractManufacturing = CONTRACT_MANUFACTURING_PATTERN.exec(combined);
+  if (contractManufacturing !== null) {
+    return {
+      classification: 'CM_ENQUIRY',
+      source,
+      excludedParty: false,
+      ...details,
+      reasons: [`Contract manufacturing wording: "${contractManufacturing[0]}"`, ...reasons],
+    };
+  }
+
+  if (ENQUIRY_INTENT_PATTERN.test(combined) || products.size > 0) {
+    return quantity === undefined
+      ? { classification: 'QTY_UNSTATED', source, excludedParty: false, ...details, reasons: ['Enquiry without a quantity', ...reasons] }
+      : { classification: 'ENQUIRY', source, excludedParty: false, ...details, reasons: ['Enquiry with a quantity', ...reasons] };
+  }
+
+  return { classification: 'NOISE', source, excludedParty: false, reasons: ['No enquiry intent found'] };
+};

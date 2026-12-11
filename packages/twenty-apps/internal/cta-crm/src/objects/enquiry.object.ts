@@ -40,6 +40,10 @@ export default defineObject({
     linksField({ universalIdentifier: '1e665b48-45cc-41e8-9a9e-0a0f2e71fa1d', name: 'rawEmailLink', label: 'Original email', icon: 'IconMail' }),
     textField({ universalIdentifier: 'ff604d39-cc8c-435a-a557-c7a78c8a5954', name: 'dedupeKey', label: 'Dedupe key', icon: 'IconFingerprint', description: 'Buyer + product + quantity key used to spot resends' }),
     dateTimeField({ universalIdentifier: '3fb28855-b931-4265-afba-16b8b0a9536d', name: 'convertedAt', label: 'Converted at', icon: 'IconCircleCheck' }),
+    textField({ universalIdentifier: '94d1bc03-7045-4ee3-a7aa-f4da3b544333', name: 'sourceMessageId', label: 'Source message ID', icon: 'IconMail', description: 'Message-ID of the email this enquiry came from; unique so an email is recorded once', isUnique: true }),
+    textField({ universalIdentifier: '2fcf9de6-4c8e-4228-8b36-eb7dc58bb7b8', name: 'senderEmail', label: 'Sender email', icon: 'IconAt' }),
+    textField({ universalIdentifier: 'a3c598d4-78a9-447b-96f9-cf43a8f9ee04', name: 'bodyExcerpt', label: 'Email excerpt', icon: 'IconAlignLeft' }),
+    textField({ universalIdentifier: '9517fa22-0223-4f54-bdfc-62a926dd4778', name: 'classificationReason', label: 'Why classified', icon: 'IconBulb' }),
     numberField({ universalIdentifier: '6e9d3956-8931-433a-b372-a482101ec264', name: 'stageVersion', label: 'Stage version', icon: 'IconVersions', defaultValue: 1, description: 'Incremented by every guarded status change' }),
   ],
 });
