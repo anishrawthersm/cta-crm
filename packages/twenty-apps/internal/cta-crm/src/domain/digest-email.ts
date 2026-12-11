@@ -1,4 +1,3 @@
-import type { DailyDigest } from './daily-digest';
 import { CTA_INTERNAL_DOMAINS } from './enquiry-classifier';
 
 export type DigestEmail = { logicalSendId: string; to: string; subject: string; text: string; purpose: 'transactional' };
@@ -33,13 +32,18 @@ export const digestAsPlainText = (markdown: string) =>
     .trim();
 
 // One logical send per recipient per day, so a re-run refreshes nothing and sends nothing twice.
-export const planDigestEmails = (digest: DailyDigest, recipients: string | undefined, now: Date): DigestEmailPlan => {
+export const planDigestEmails = (
+  digest: { title: string; markdown: string },
+  recipients: string | undefined,
+  now: Date,
+  kind: 'digest' | 'weekly-report' = 'digest',
+): DigestEmailPlan => {
   const { accepted, refused } = parseDigestRecipients(recipients);
   const date = now.toISOString().slice(0, 10);
   const text = digestAsPlainText(digest.markdown);
 
   return {
-    emails: accepted.map((to) => ({ logicalSendId: `digest:${date}:${to}`, to, subject: digest.title, text, purpose: 'transactional' })),
+    emails: accepted.map((to) => ({ logicalSendId: `${kind}:${date}:${to}`, to, subject: digest.title, text, purpose: 'transactional' })),
     refused,
   };
 };

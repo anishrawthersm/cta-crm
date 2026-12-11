@@ -32,7 +32,7 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 
 | ID | Requirement | Build | Test | Status |
 |---|---|---|---|---|
-| R-1-1 | Three daily surfaces: seller work queue + pipeline, agent shared inbox + ticket queue, manager drillable reports | B1, B2, B6 | planned: `packages/twenty-e2e-testing` CTA specs | planned |
+| R-1-1 | Three daily surfaces: seller work queue + pipeline, agent shared inbox + ticket queue, manager drillable reports | B1, B2, B6 | `packages/twenty-apps/internal/cta-crm/src/domain/__tests__/weekly-report.spec.ts` (manager report: funnel, conversion, win/loss, pipeline, load per owner); seller queue and agent inbox are the existing views; e2e screens planned | partial (C5) |
 | R-1-2 | Shallow navigation, record side panel, link to full record keeping filters | B1 | upstream (Twenty record side panel) | upstream |
 | R-1-3 | Document the reason for each imported product pattern | B0 | doc: `docs/cta/adr/` (no test) | planned |
 

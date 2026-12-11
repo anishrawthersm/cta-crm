@@ -119,6 +119,7 @@ export const LOGIC_FUNCTION_IDS = {
   createRenewals: 'db22c8ac-4831-4deb-bd60-7a88f5c9ac17',
   crmCommand: '6155e12c-2ac1-402e-8271-fb99e47d0368',
   crmHealth: '5e2a7c41-8d3f-4b9e-a1c6-2f7d9e0b4a53',
+  weeklyReport: '9a947b68-1540-4d9f-8639-71efc1a4eaa9',
   routeEnquiries: 'd5e93273-37c1-4dd7-b494-2368a4c76c4e',
 } as const;
 
