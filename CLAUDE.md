@@ -1,6 +1,6 @@
 # CTA CRM — read this first
 
-This repository is **CTA CRM**, Central Trade Agency P Ltd's fork of Twenty. Before any work, read `docs/cta/INSTRUCTIONS.md` (mission, data model, email integration, milestones M0–M6, standing rules). Hard rules: feature branch per milestone (`cta/m<n>-<slug>`), PRs to `main` but never merge; no secrets in git; no external email from builds or tests; no cloud resources or paid accounts created by an agent; keep CTA code in `packages/twenty-cta/` or Twenty apps and log any core edit in `docs/cta/core-changes.md`; respect the AGPL / commercial-file boundary; escalate anything touching legal matters or SA Rawther Spices P Ltd to anish@centraltradeagency.co.in.
+This repository is **CTA CRM**, Central Trade Agency P Ltd's fork of Twenty. Before any work, read `docs/cta/INSTRUCTIONS.md` (mission, data model, email integration, milestones M0–M6, standing rules), then `docs/cta/BUILD_PLAN.md` (build order) and the product spec `docs/cta/spec/CRM_AI_Build_Specification.md`. Hard rules: feature branch per milestone (`cta/m<n>-<slug>`), PRs to `main` but never merge; no secrets in git; no external email from builds or tests; no cloud resources or paid accounts created by an agent; keep CTA code in `packages/twenty-cta/` or Twenty apps and log any core edit in `docs/cta/core-changes.md`; respect the AGPL / commercial-file boundary; escalate anything touching legal matters or SA Rawther Spices P Ltd to anish@centraltradeagency.co.in.
 
 ---
 
