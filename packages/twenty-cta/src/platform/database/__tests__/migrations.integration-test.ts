@@ -19,9 +19,9 @@ describe('CTA migrations', () => {
   afterAll(() => pool.end());
 
   it('applies every migration on a fresh database and is a no-op on rerun', async () => {
-    expect(await getPendingMigrations(pool)).toEqual(['0001_foundation']);
+    expect(await getPendingMigrations(pool)).toEqual(['0001_foundation', '0002_mail_sync']);
 
-    expect(await runMigrations(pool)).toEqual({ applied: ['0001_foundation'] });
+    expect(await runMigrations(pool)).toEqual({ applied: ['0001_foundation', '0002_mail_sync'] });
     expect(await runMigrations(pool)).toEqual({ applied: [] });
     expect(await getPendingMigrations(pool)).toEqual([]);
   });
@@ -45,6 +45,7 @@ describe('CTA migrations', () => {
       'idempotency_record',
       'inbound_receipt',
       'outbox_event',
+      'sync_cursor',
     ]);
     expect(rows.every((row) => row.relrowsecurity && row.relforcerowsecurity)).toBe(true);
   });

@@ -42,6 +42,8 @@ export type CreateChannelConnectionInput = {
   displayName: string;
   state: ConnectionState;
   webhookSecretRef?: string;
+  credentialRef?: string;
+  settings?: Record<string, unknown>;
   id?: string;
 };
 
@@ -53,8 +55,8 @@ export const createChannelConnection = (
   withTenantTransaction(pool, input.workspaceId, async (client) => {
     const { rows } = await client.query<ChannelConnectionRow>(
       `INSERT INTO cta.channel_connection
-         (id, workspace_id, adapter_key, display_name, state, webhook_secret_ref)
-       VALUES (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6)
+         (id, workspace_id, adapter_key, display_name, state, webhook_secret_ref, credential_ref, settings)
+       VALUES (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
       [
         input.id ?? null,
@@ -63,6 +65,8 @@ export const createChannelConnection = (
         input.displayName,
         input.state,
         input.webhookSecretRef ?? null,
+        input.credentialRef ?? null,
+        input.settings ?? {},
       ],
     );
 
@@ -110,3 +114,41 @@ export const listWorkspacesWithPendingWork = (pool: Pool): Promise<string[]> =>
 
     return rows.map((row) => row.workspace_id);
   });
+
+export type SyncConnection = {
+  workspaceId: string;
+  connectionId: string;
+  credentialRef: string | null;
+  settings: Record<string, unknown>;
+};
+
+export const listConnectionsToSync = (pool: Pool, adapterKey: string): Promise<{ workspaceId: string; connectionId: string }[]> =>
+  withRoutingTransaction(pool, async (client) => {
+    const { rows } = await client.query<{ workspace_id: string; connection_id: string }>(
+      'SELECT workspace_id, connection_id FROM cta.list_connections_to_sync($1)',
+      [adapterKey],
+    );
+
+    return rows.map((row) => ({ workspaceId: row.workspace_id, connectionId: row.connection_id }));
+  });
+
+export const loadSyncConnection = (pool: Pool, workspaceId: string, connectionId: string): Promise<SyncConnection | undefined> =>
+  withTenantTransaction(pool, workspaceId, async (client) => {
+    const { rows } = await client.query<{ credential_ref: string | null; settings: Record<string, unknown> }>(
+      'SELECT credential_ref, settings FROM cta.channel_connection WHERE id = $1 AND deleted_at IS NULL',
+      [connectionId],
+    );
+    const row = rows[0];
+
+    return row === undefined ? undefined : { workspaceId, connectionId, credentialRef: row.credential_ref, settings: row.settings };
+  });
+
+export const recordSyncError = (pool: Pool, workspaceId: string, connectionId: string, message: string) =>
+  withTenantTransaction(pool, workspaceId, (client) =>
+    client.query(
+      "UPDATE cta.channel_connection SET state = 'degraded', updated_at = now() WHERE id = $1 AND state = 'connected'",
+      [connectionId],
+    ).then(() =>
+      client.query('UPDATE cta.sync_cursor SET last_error = $2 WHERE connection_id = $1', [connectionId, message.slice(0, 2000)]),
+    ),
+  );

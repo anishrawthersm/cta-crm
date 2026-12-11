@@ -10,14 +10,14 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 |---|---|---|---|---|---|
 | B0 | Foundation | `cta/b0-foundation` | not opened: GitHub write access missing (see blocker 1) | done locally, push blocked on Anish | ~$6 |
 | B1 | Core CRM | `cta/b1-core-crm` (from `claude/project-thread-4mwbe2`) | not opened: blocker 1 | done locally; real-sheet import waits on blocker 4 | ~$19 |
-| B2 | Email and service | `cta/b2-email-service` | — | next | — |
-| B3 | Managed AI (CTA scope) | — | — | not started | — |
+| B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1) | not opened: blocker 1 | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
+| B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` | — | next | — |
 | B4 | Messaging and calls | — | — | not started | — |
 | B5 | Telegram and WeChat | — | — | not started | — |
 | B6 | Sales and service depth | — | — | not started | — |
 | B7 | Production rollout | — | — | not started | — |
 
-Spend figures are estimates from token usage; the agent cannot read the billing meter.
+Earlier per-milestone spend figures were agent estimates (too high); Anish reported the Console meter at $18.06 after B2.
 
 ## B0 Foundation
 
@@ -82,6 +82,36 @@ Lead conversion, merge, guarded deal transition: shown on a live server. Task: T
 ### Deviation recorded
 Twenty's API has no multi-record transaction, so "convert in one transaction" is met by a unique key plus compare-and-set, converging on one opportunity under retries and races (ADR 0003).
 
+## B2 Email and service (part 1: read-only Zoho Mail connector)
+
+Branch `cta/b2-zoho-imap`, stacked on B0 because it extends `packages/twenty-cta`. Design: ADR 0004.
+
+### What landed
+- Migration 0002: `channel_connection.settings` and `credential_ref`, `cta.sync_cursor` with forced RLS, `cta.list_connections_to_sync` routing function.
+- `imap-mail` connector: read-only IMAP session (EXAMINE, BODY.PEEK, refuses non-read-only folders, no mutating methods), per-folder UIDVALIDITY/UID cursor, Message-ID dedupe, TLS required outside local tests, Zoho .com/.in hosts.
+- Normalization to `comm.message.received`: parsed headers, text (HTML converted, tracker URLs dropped), attachment metadata only, opaque thread subject.
+- Worker: periodic mail sync per connection with failure isolation (a failing mailbox is marked degraded), and a publisher that delivers email events to the CTA app route `/s/enquiries/ingest`.
+- CI: GreenMail service for the IMAP tests.
+
+### Tests run
+| Check | Result |
+|---|---|
+| `yarn lint`, `yarn typecheck` | clean |
+| `yarn test` (Postgres 16 + GreenMail 2.1.3) | 17 files, 73 tests pass, including: 3 seeded messages stored once with no `\Seen` flag set on the server, incremental sync, UIDVALIDITY rebuild without duplicates, worker cycle with credential reference and failure isolation, app-route publisher retry |
+
+## B2 Email and service (part 2: email enquiry ingest)
+
+Branch `cta/b2-enquiry-ingest`, stacked on B1 (extends the CTA app). Detail: `docs/cta/status/b2-enquiry-ingest.md` on that branch.
+
+- Rule-based, explainable classifier (ENQUIRY / CM_ENQUIRY / QTY_UNSTATED / PORTAL_BROADCAST / NOISE / ESCALATE) with source, product, spec, kg and destination extraction. This is the baseline the B3 LLM parser must beat.
+- `ingest-email-enquiry` route: one enquiry per email, 7-day duplicate window, contact linking, noise dropped, excluded-party mail stored as an escalation marker only, never a reply.
+- Fix carried on B1: commands accept HTTP route payloads.
+- Tests: app 46 unit + 7 live-server integration tests pass.
+- **End-to-end demo** (GreenMail → CTA worker → app route → Enquiry): enquiry created as ENQUIRY, 2000 kg, Rotterdam, sender linked; mail server flags unchanged. Script: session output `b2-email/e2e-demo-mail-to-enquiry.ts`.
+
+### Not done in B2 (moved to a later slice)
+Shared inbox and cases with SLA (Twenty now ships inbox thread objects and a messaging-provider app API, which is the likely route), outbound send through Zoho SMTP, the `EmailProvider` interface with ZeptoMail/SES adapters, suppression and preference centre, and receipt payload encryption. All are needed before any live send; sends remain impossible today because no send path exists.
+
 ## Blockers
 
 | # | Blocker | Needs | Impact |
@@ -89,4 +119,5 @@ Twenty's API has no multi-record transaction, so "convert in one transaction" is
 | 1 | The GitHub integration used by the agent gets `403 Resource not accessible by integration` when creating a branch in `anishrawthersm/cta-crm`, and the sandbox has no git credentials. Branches cannot be pushed and PRs cannot be opened. | Anish: give the agent's GitHub app `Contents: write` and `Pull requests: write` on the repo, or provide an authorization token for this repository in the session. | Work is committed locally on `cta/b0-foundation`. A git bundle and patch series are attached to the session outputs so nothing is lost. |
 | 2 | Building the fork's Docker image needs `dl-cdn.alpinelinux.org`, which the sandbox network blocks. | Nothing from Anish for now: the CI job `local-stack` builds it on GitHub runners once a PR exists. | Local fresh-install check used the published `twentycrm/twenty:latest` image. |
 | 3 | Node 26 (repo `.nvmrc`) is not installed in the sandbox; tests ran on Node 22, and the Twenty CLI ran in a `node:26` container. | Nothing: CI uses `.nvmrc`. | None expected. |
+| 5 | Zoho Mail live access for mail@centraltradeagency.com is not configured. | Anish: enable IMAP for mail@ in Zoho, create an app-specific password and store it as `CTA_ZOHO_MAIL_COM_MAIN` on the host (never in chat or git). | The connector is verified only against GreenMail. |
 | 4 | The CTA sheets (Extract Price database v2, Raw Botanicals Price Database, Purchase Price Database, supplier contacts file) are not in the repo or session uploads. | Anish: export each sheet as CSV (with SA Rawther rows removed or left for the importer to skip) and upload them to a session, or say where the supplier contacts file lives on GitHub. | Import presets use common header spellings and synthetic fixtures; the first real run needs a look at the mapping report. |

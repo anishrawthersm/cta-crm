@@ -2,12 +2,12 @@
 
 Spec §12.1. One row per vendor, account, market and capability. Status is one of `planned`, `local_verified`, `sandbox_verified`, `pilot_verified`, `production_verified`, `blocked`. Credentials appear only as references (`env:NAME`), never values. Account owner for every external provider is Anish (the agent creates no accounts).
 
-Last revised: 6 December 2026 (B0).
+Last revised: 6 December 2026 (B2).
 
 | Vendor / adapter | Capability | Market | Account / test identity | Credential reference | Status | Owner | Reason / next evidence |
 |---|---|---|---|---|---|---|---|
 | CTA synthetic `test-channel` | receive (webhook, signature, dedupe) | local | synthetic workspaces in tests | `env:CTA_TEST_WEBHOOK_SECRET` | local_verified | agent | `src/ingress/__tests__/duplicate-webhook.integration-test.ts` |
-| Zoho Mail (IMAP, imap.zoho.com) for mail@centraltradeagency.com | receive, read-only (never mark read, move, label or delete) | IN / .com DC | mail@centraltradeagency.com | planned: `env:CTA_ZOHO_MAIL_COM_MAIN` | planned | Anish (app password or OAuth client) | B2: adapter against fake IMAP server, then a read-only live probe with Anish's credential |
+| Zoho Mail (IMAP, imap.zoho.com) for mail@centraltradeagency.com | receive, read-only (EXAMINE; never mark read, move, label or delete) | IN / .com DC | mail@centraltradeagency.com | `env:CTA_ZOHO_MAIL_COM_MAIN` | local_verified (GreenMail 2.1.3: stored once, no `\Seen` set, incremental, cursor reset) | Anish (enable IMAP, create app-specific password) | Live read-only probe against mail@ once the password is in the worker environment; envelope encryption of receipts first |
 | Zoho Mail (IMAP, imap.zoho.in) for .co.in mailboxes | receive | IN / .in DC | info@, sales@centraltradeagency.co.in | planned | planned | Anish | B2 |
 | Zoho Mail SMTP / API send | send from info@ and sales@ (disabled by default, per-mailbox switch) | IN | internal CTA recipients only | planned | planned | Anish | B2: fake SMTP tests; live check to internal addresses only after Anish turns the switch on |
 | Zoho ZeptoMail | ESP send, bounce/complaint webhook, unsubscribe | IN | none yet | planned | planned | Anish (account, domain verification) | B2: adapter against local fake; sandbox needs account |
