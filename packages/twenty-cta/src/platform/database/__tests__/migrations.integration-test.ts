@@ -19,9 +19,9 @@ describe('CTA migrations', () => {
   afterAll(() => pool.end());
 
   it('applies every migration on a fresh database and is a no-op on rerun', async () => {
-    expect(await getPendingMigrations(pool)).toEqual(['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent', '0005_outbound_email', '0006_outbound_messaging', '0007_webhooks']);
+    expect(await getPendingMigrations(pool)).toEqual(['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent', '0005_outbound_email', '0006_outbound_messaging', '0007_webhooks', '0008_erasure']);
 
-    expect(await runMigrations(pool)).toEqual({ applied: ['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent', '0005_outbound_email', '0006_outbound_messaging', '0007_webhooks'] });
+    expect(await runMigrations(pool)).toEqual({ applied: ['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent', '0005_outbound_email', '0006_outbound_messaging', '0007_webhooks', '0008_erasure'] });
     expect(await runMigrations(pool)).toEqual({ applied: [] });
     expect(await getPendingMigrations(pool)).toEqual([]);
   });

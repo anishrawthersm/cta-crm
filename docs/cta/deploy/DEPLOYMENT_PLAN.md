@@ -56,6 +56,7 @@ Updates: `git pull` on the release tag, take a backup (`scripts/backup.sh`), `bu
 - `deploy/scripts/backup.sh` runs every 4 hours from a systemd timer (or cron). It streams `pg_dump --format=custom` of the whole database (Twenty workspaces and the `cta` schema) through `age` to `/var/backups/cta-crm`, writes a checksum, copies both to the bucket, and keeps 30 days.
 - Lightsail daily snapshots cover the disk itself, including Twenty's local file storage.
 - **Restore drill** every month and before every major upgrade: `deploy/scripts/restore-drill.sh <backup> <age-identity>` on Anish's laptop. It restores into a throwaway Postgres 16 container, checks migrations, forced RLS on every CTA table, CTA row counts and Twenty workspaces, and writes an evidence file with the restore time.
+- **After a real restore** (not the drill): run `yarn data:replay-erasures --log <erasure log>` in the CTA container before the worker starts, so anyone erased after the backup was taken is erased again. The erasure log is kept outside the database and outside the backup bucket (guide: `docs/cta/guides/erasure-and-keys.md`).
 - **Deviation from spec §11:** RPO is up to 4 hours (dump interval), not 15 minutes. Getting to 15 minutes needs continuous WAL archiving (e.g. WAL-G to the same bucket). That is a small add-on once Anish accepts the extra storage cost. The RTO target of 4 hours is met by the restore drill (minutes for CTA's data size) plus provisioning a new instance from a snapshot.
 
 ## 6. Security

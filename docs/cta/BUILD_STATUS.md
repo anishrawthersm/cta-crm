@@ -19,6 +19,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B8 | Command layer for owners | `cta/b8-command-layer` (on `cta/b7-production`, with `cta/b6-workflows-erp` merged in) | PR pending (draft) | review, design (ADR 0009, owner guide), command registry with 23 commands, AI and rule planners, preview / confirm / undo, command log, photo/PDF/CSV input, chat panel, agent and MCP tool done; live AI and the panel in a running Twenty need Docker and a key | laptop run |
 | B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
+| C8 | Erasure and key rotation | `cta/b17-erasure-key-rotation` (stacked on C7) | draft PR | done: erase by email/phone across engine tables, cancel waiting sends, keep opt-outs, encrypted erasure log with replay after restore, receipt re-encryption | Duet session |
 | C7 | Signed webhooks | `cta/b16-signed-webhooks` (stacked on C6) | draft PR | done: per-subscription fan-out, Standard Webhooks signatures, rotation, retries, content and excluded-party filtering | Duet session |
 | C6 | WhatsApp and SMS send | `cta/b15-messaging-send` (stacked on C5) | draft PR | done against fakes: WhatsApp Cloud, Twilio and Exotel senders behind the same gates as email, off by default | Duet session |
 | C5 | Weekly manager report | `cta/b14-manager-reports` (stacked on C4) | draft PR | done: funnel, conversion, win/loss with reasons, open pipeline in INR at dated rates, load per owner; emailed to digest recipients | Duet session |
@@ -343,6 +344,18 @@ Branch `cta/b16-signed-webhooks`. Guide: `docs/cta/guides/webhooks.md`.
 | Check | Result |
 |---|---|
 | twenty-cta lint, typecheck; `yarn test` | clean; 44 files, 181 pass, 1 skipped (new: signatures, rotation, filtering, retries, isolation against a local receiver) |
+
+### C8 Erasure and key rotation (spec R-3-9, AC-17)
+Branch `cta/b17-erasure-key-rotation`. Guide: `docs/cta/guides/erasure-and-keys.md`.
+- Migration 0008: `inbound_receipt.erased_at`; message recipients may become `erased:<hash>`; `cta_app` may clear consent and suppression evidence (column grant only).
+- `yarn data:erase`: one transaction per workspace erases an email address and phone number (every stored spelling) from receipts (decrypting to search), outbox events, webhook deliveries, email and message attempts; waiting sends to or about the person are cancelled. Consent and suppression rows keep their key so opt-outs still hold. Running it twice changes nothing.
+- Erasure log: each request is appended to a JSONL file outside the database, identifiers encrypted with the payload key; `yarn data:replay-erasures` re-applies it after a restore. The deployment plan now says so.
+- Key rotation: `yarn keys:reencrypt` moves receipts (and any plaintext ones) to the active key in batches; `yarn keys:report` shows rows per key.
+- Not covered here: Twenty's own records (Person, Enquiry), which use Twenty's delete.
+
+| Check | Result |
+|---|---|
+| twenty-cta lint, typecheck; `yarn test` | clean; 45 files, 185 pass, 1 skipped (new: erasure across tables and workspaces, opt-out kept, log replay, re-encryption then reading with only the new key) |
 
 ## Blockers
 
