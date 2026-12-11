@@ -10,7 +10,10 @@ export type CrmObjectName =
   | 'mergeAudit'
   | 'note'
   | 'orderRequest'
-  | 'serviceCase';
+  | 'serviceCase'
+  | 'sequence'
+  | 'sequenceEnrollment'
+  | 'task';
 
 export type CrmRecord = { id: string } & Record<string, unknown>;
 

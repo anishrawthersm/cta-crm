@@ -14,6 +14,7 @@ Central Trade Agency's data model and commands for the Twenty fork. Design: `doc
 | Activity (`interaction`) | Logged email, call, WhatsApp or meeting |
 | Stage transition | Append-only history of guarded status changes, with actor and rules version |
 | Merge audit | Who merged which records, with the merged-away identifiers |
+| Sequence / Sequence enrollment | Versioned outreach steps (email, task, wait, forward-only branch) and contacts moving through a pinned version |
 | Case (`serviceCase`) | Service case in a shared queue with business-hours SLA due dates, pause, breach and escalation |
 
 Standard objects get: Company party type, tier, source, GSTIN; Person ListClean status, verified-at, WhatsApp, preferred language; Opportunity `sourceEnquiryKey` (unique) and `stageVersion`.
@@ -29,6 +30,11 @@ Standard objects get: Company party type, tier, source, GSTIN; Person ListClean 
 | `open-case` | `POST /s/cases/open` | Opens one case per source message; unknown senders go to the INTAKE queue |
 | `transition-case` | `POST /s/cases/transition` | Assign, wait on customer (pauses SLA), resolve (needs resolution code), close, reopen (needs reason) |
 | `check-case-slas` | every 15 min, `POST /s/cases/check-slas` | Marks SLA breaches once and stamps escalation |
+| `manage-sequence` | `POST /s/sequences/manage` | `publish`, `revise`, `enroll` or `stop` |
+| `advance-sequences` | hourly, `POST /s/sequences/advance` | Runs due steps after the stop rules (reply, conversion, changed definition) |
+| `export-order-requests` | `POST /s/orders/export` | CSV batch of pending order requests (pass `batchId` to download a batch again) |
+| `record-erp-decision` | `POST /s/orders/decision` | Records ACCEPTED or REJECTED from the ERP once |
+| `create-renewals` | daily, `POST /s/orders/renewals` | One renewal opportunity per accepted order before the reorder cycle ends |
 
 Every command takes `expectedVersion` and refuses with `VERSION_CONFLICT` if the record changed. Anything naming the excluded party returns `ESCALATION_REQUIRED` and changes nothing.
 

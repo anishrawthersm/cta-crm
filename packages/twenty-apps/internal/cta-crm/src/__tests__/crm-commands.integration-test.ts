@@ -307,4 +307,24 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(serviceCase).toMatchObject({ status: 'CLOSED', slaPausedAt: null });
     expect(serviceCase.firstRespondedAt).not.toBeNull();
   });
+  it('publishes a sequence, enrolls a contact once and exports pending orders as CSV', async () => {
+    const key = `seq-${uniqueSuffix()}`;
+    const { createSequence } = await graphql<{ createSequence: { id: string } }>(
+      `mutation ($data: SequenceCreateInput!) { createSequence(data: $data) { id } }`,
+      { data: { name: 'Integration outreach', sequenceKey: key, version: 1, versionKey: `${key}@1`, status: 'DRAFT', steps: [{ id: 'call', type: 'task', title: 'Call the buyer' }] } },
+    );
+    const { createPerson } = await graphql<{ createPerson: { id: string } }>(
+      `mutation ($data: PersonCreateInput!) { createPerson(data: $data) { id } }`,
+      { data: { name: { firstName: 'Seq', lastName: key }, emails: { primaryEmail: `${key}@example.com` } } },
+    );
+
+    expect(await runDeployedFunction('manage-sequence', { action: 'publish', sequenceId: createSequence.id })).toMatchObject({ ok: true, versionKey: `${key}@1` });
+    expect(await runDeployedFunction('manage-sequence', { action: 'enroll', versionKey: `${key}@1`, personId: createPerson.id })).toMatchObject({ ok: true, outcome: 'enrolled' });
+    expect(await runDeployedFunction('manage-sequence', { action: 'enroll', versionKey: `${key}@1`, personId: createPerson.id })).toMatchObject({ ok: true, outcome: 'already_enrolled' });
+    expect(await runDeployedFunction('advance-sequences', {})).toMatchObject({ ok: true });
+
+    const exported = (await runDeployedFunction('export-order-requests', {})) as { ok: boolean; body: string };
+    expect(exported.ok).toBe(true);
+    expect(exported.body).toContain('request_key,quotation_id');
+  });
 });

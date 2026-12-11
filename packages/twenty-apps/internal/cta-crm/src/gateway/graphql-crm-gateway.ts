@@ -22,7 +22,10 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   stageTransition: { singular: 'stageTransition', plural: 'stageTransitions', selection: 'id' },
   mergeAudit: { singular: 'mergeAudit', plural: 'mergeAudits', selection: 'id' },
   note: { singular: 'note', plural: 'notes', selection: 'id title' },
-  orderRequest: { singular: 'orderRequest', plural: 'orderRequests', selection: 'id requestKey status' },
+  orderRequest: { singular: 'orderRequest', plural: 'orderRequests', selection: 'id requestKey status payload erpReference requestedAt decidedAt' },
+  sequence: { singular: 'sequence', plural: 'sequences', selection: 'id name sequenceKey version versionKey status steps specHash publishedAt' },
+  sequenceEnrollment: { singular: 'sequenceEnrollment', plural: 'sequenceEnrollments', selection: 'id name enrollmentKey sequenceVersionKey specHash personId companyId status currentStepId nextStepAt enrolledAt stopReason history' },
+  task: { singular: 'task', plural: 'tasks', selection: 'id title status dueAt' },
   serviceCase: {
     singular: 'serviceCase',
     plural: 'serviceCases',
