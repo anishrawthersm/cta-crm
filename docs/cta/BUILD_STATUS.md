@@ -19,6 +19,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B8 | Command layer for owners | `cta/b8-command-layer` (on `cta/b7-production`, with `cta/b6-workflows-erp` merged in) | PR pending (draft) | review, design (ADR 0009, owner guide), command registry with 23 commands, AI and rule planners, preview / confirm / undo, command log, photo/PDF/CSV input, chat panel, agent and MCP tool done; live AI and the panel in a running Twenty need Docker and a key | laptop run |
 | B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
+| C5 | Weekly manager report | `cta/b14-manager-reports` (stacked on C4) | draft PR | done: funnel, conversion, win/loss with reasons, open pipeline in INR at dated rates, load per owner; emailed to digest recipients | Duet session |
 | C4 | Enquiry routing | `cta/b13-lead-routing` (stacked on C3) | draft PR | done: rules + least-loaded fallback, reason on every enquiry, manual owner kept, escalations to Anish | Duet session |
 | C3 | Daily digest by email | `cta/b12-digest-email` (stacked on C2) | draft PR | done: digest emailed to CTA recipients through the send gate, off until configured | Duet session |
 | C2 | Enquiry review kit | `cta/b11-enquiry-review-kit` (stacked on C1) | draft PR | done: collect (eml folder or read-only IMAP), review sheet, scorer, labelled set; product match by trade name | Duet session |
@@ -306,6 +307,16 @@ Branch `cta/b13-lead-routing`. Guide: `docs/cta/guides/enquiry-routing.md`.
 | Check | Result |
 |---|---|
 | app lint, typecheck, `yarn test:unit` | clean; 28 files, 132 pass |
+
+### C5 Weekly manager report (spec R-1-1, AC-16)
+Branch `cta/b14-manager-reports`.
+- `weekly-report` (Monday 08:30 IST and `POST /s/reports/weekly`) writes the note "CTA weekly report to <date>": enquiries received in the last 7 days by source and classification with escalations and duplicates; conversion of enquiries received 8–37 days ago (disqualified, duplicate and escalated left out); quotations sent, won, lost and expired this week with INR values and lost reasons; open pipeline (awaiting approval, approved, sent) by status in INR; open enquiries per owner.
+- Non-INR quotes are valued at `CTA_FX_RATES_TO_INR` and the note states the rates and the date; quotes with no price, quantity or rate are counted and named as not valued, never guessed.
+- The same report is emailed to `CTA_DIGEST_RECIPIENTS` (CTA addresses only) with send key `weekly-report:<date>:<address>`.
+
+| Check | Result |
+|---|---|
+| app lint, typecheck, `yarn test:unit` | clean; 29 files, 136 pass |
 
 ## Blockers
 
