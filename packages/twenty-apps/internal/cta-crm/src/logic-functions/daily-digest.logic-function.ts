@@ -2,13 +2,27 @@ import { defineLogicFunction } from 'twenty-sdk/define';
 
 import { LOGIC_FUNCTION_IDS } from 'src/constants/universal-identifiers';
 import { buildDailyDigest } from 'src/domain/daily-digest';
+import { planDigestEmails } from 'src/domain/digest-email';
 import { GraphqlCrmGateway } from 'src/gateway/graphql-crm-gateway';
+import { createCtaEmailQueue } from 'src/logic-functions/queue-email-via-cta';
 
-// One note per day, refreshed on re-run. Emailing it to Anish waits for the outbound send path.
+// One note per day, refreshed on re-run, and one email per CTA recipient per day through the
+// twenty-cta send gate (which still applies its switches, cap and suppression at dispatch).
+const emailDigest = async (digest: ReturnType<typeof buildDailyDigest>, now: Date) => {
+  const plan = planDigestEmails(digest, process.env.CTA_DIGEST_RECIPIENTS, now);
+  const queueEmail = createCtaEmailQueue(process.env, fetch, 'CTA_DIGEST_SENDER_CONNECTION_ID');
+  const results = [];
+
+  for (const email of plan.emails) results.push({ to: email.to, ...(await queueEmail(email)) });
+
+  return { emails: results, refusedRecipients: plan.refused };
+};
+
 const handler = async () => {
   const gateway = new GraphqlCrmGateway();
+  const now = new Date();
   const digest = buildDailyDigest({
-    now: new Date(),
+    now,
     newEnquiries: await gateway.listRecordsWhere('enquiry', { status: { eq: 'NEW' } }, 500),
     sentQuotations: await gateway.listRecordsWhere('quotation', { status: { eq: 'SENT' } }, 500),
     draftQuotations: await gateway.listRecordsWhere('quotation', { status: { eq: 'DRAFT' } }, 500),
@@ -18,17 +32,17 @@ const handler = async () => {
 
   if (existing === undefined) {
     const note = await gateway.createRecord('note', data);
-    return { ok: true, noteId: note.id, counts: digest.counts };
+    return { ok: true, noteId: note.id, counts: digest.counts, ...(await emailDigest(digest, now)) };
   }
 
   await gateway.updateRecord('note', existing.id, data);
-  return { ok: true, noteId: existing.id, counts: digest.counts };
+  return { ok: true, noteId: existing.id, counts: digest.counts, ...(await emailDigest(digest, now)) };
 };
 
 export default defineLogicFunction({
   universalIdentifier: LOGIC_FUNCTION_IDS.dailyDigest,
   name: 'daily-digest',
-  description: 'Writes the daily digest note: escalations, new enquiries, follow-ups and drafts',
+  description: 'Writes the daily digest note (escalations, new enquiries, follow-ups, drafts) and emails it to CTA recipients',
   timeoutSeconds: 60,
   handler,
   // 08:15 IST, after the follow-up ranking.

@@ -10,6 +10,8 @@ export const APPLICATION_VARIABLE_IDS = {
   sequenceSenderConnectionId: '02d58f9e-ef2f-4dc1-8d78-5b85bd759cf3',
   reorderCycleDays: '46787e4c-e508-4b75-8109-02ed92e2a1a1',
   commandAiEnabled: '3809c6fa-bb23-41b7-a82d-b2b03ad288cb',
+  digestRecipients: 'a5c51a3b-88fe-4d60-a692-a7e7f0e5add4',
+  digestSenderConnectionId: 'fe73660b-1894-48b2-baa5-b78ff56524b5',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 

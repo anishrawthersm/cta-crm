@@ -19,6 +19,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B8 | Command layer for owners | `cta/b8-command-layer` (on `cta/b7-production`, with `cta/b6-workflows-erp` merged in) | PR pending (draft) | review, design (ADR 0009, owner guide), command registry with 23 commands, AI and rule planners, preview / confirm / undo, command log, photo/PDF/CSV input, chat panel, agent and MCP tool done; live AI and the panel in a running Twenty need Docker and a key | laptop run |
 | B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
+| C3 | Daily digest by email | `cta/b12-digest-email` (stacked on C2) | draft PR | done: digest emailed to CTA recipients through the send gate, off until configured | Duet session |
 | C2 | Enquiry review kit | `cta/b11-enquiry-review-kit` (stacked on C1) | draft PR | done: collect (eml folder or read-only IMAP), review sheet, scorer, labelled set; product match by trade name | Duet session |
 | C1 | Completion plan and baseline | `cta/b10-completion-plan` (stacked on B9) | draft PR | done: plan in `docs/cta/COMPLETION_PLAN.md`, expired test clock fixed, requirements map refreshed | Duet session |
 
@@ -284,6 +285,16 @@ Branch `cta/b11-enquiry-review-kit`. Guide: `docs/cta/guides/review-real-enquiri
 | twenty-cta lint, typecheck; `yarn test` (Postgres 16 + GreenMail) | clean; new file proves the collector leaves every `\Seen` flag unset and withholds excluded-party mail |
 | app lint, typecheck, `yarn test:unit` | clean; 26 files, 123 pass |
 | Round trip `.eml` → sample → sheet → score → labelled set | run by hand on synthetic mail: PASS report and labelled set as expected |
+
+### C3 Daily digest by email (M5)
+Branch `cta/b12-digest-email`.
+- The 08:15 IST digest still writes its note, and now also queues one plain-text email per recipient per day (`digest:<date>:<address>`, so re-runs never send twice) through the twenty-cta internal API. Every dispatch gate still applies there: global and per-sender switches (off by default), suppression, consent and the 20/day cap.
+- New application variables: `CTA_DIGEST_RECIPIENTS` (comma-separated; only `centraltradeagency.com` / `.co.in` addresses are accepted, anything else is refused and reported) and `CTA_DIGEST_SENDER_CONNECTION_ID` (for example the info@ sender). Both empty by default, so nothing is queued.
+- To turn it on, Anish sets the two variables, creates the sender connection in twenty-cta, and switches that sender's live send on (with `CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS=centraltradeagency.co.in` for the first week if he wants a fence).
+
+| Check | Result |
+|---|---|
+| app lint, typecheck, `yarn test:unit` | clean; 27 files, 127 pass (new: recipient fence, one send per day, plain text, sender connection) |
 
 ## Blockers
 
