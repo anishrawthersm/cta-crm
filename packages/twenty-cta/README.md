@@ -80,7 +80,12 @@ scripts/check-local-stack.sh --build    # build the fork image first
 | `CTA_TEST_TWENTY_API_URL`, `CTA_TEST_TWENTY_API_KEY` | tests | Opt-in live check of the summary job against a Twenty server with the CTA app |
 | `CTA_TEST_DATABASE_URL` | tests | Throwaway test database |
 | `CTA_TEST_IMAP_HOST`, `CTA_TEST_IMAP_PORT` | tests | GreenMail test server (default 127.0.0.1:3143) |
-| any `env:NAME` reference | ingress | Webhook secrets named by `cta.channel_connection.webhook_secret_ref` |
+| any `env:NAME` reference | ingress, worker | Webhook secrets (`webhook_secret_ref`) and sender credentials (`credential_ref`) |
+| `CTA_PAYLOAD_ENCRYPTION_KEYS` | ingress, worker | `keyId:base64-32-bytes[,olderId:key]`; first key encrypts receipts and unsubscribe tokens, older keys still decrypt. Required when `NODE_ENV=production` or `CTA_REQUIRE_PAYLOAD_ENCRYPTION=true` |
+| `CTA_OUTBOUND_EMAIL_ENABLED` | worker | `true` allows email dispatch at all (default off: every queued send is cancelled with `outbound_disabled`) |
+| `CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS` | worker | Comma-separated domains; when set, only these recipients can be sent to |
+| `CTA_PUBLIC_BASE_URL` | worker | Public HTTPS origin of the ingress, used in List-Unsubscribe links; marketing mail is refused without it |
+| `CTA_INTERNAL_API_TOKEN` | ingress | Bearer token (32+ chars) for `POST /internal/v1/messages` and `GET /internal/v1/delivery-attempts/{id}` |
 
 Set or check a workspace's monthly AI budget: `yarn ai:budget set --workspace <id> --period 2026-12 --limit 20`, then `yarn ai:budget report --workspace <id>`.
 
@@ -101,6 +106,17 @@ VALUES ('<twenty workspace id>', 'imap-mail', 'mail@centraltradeagency.com (read
 ```
 
 Use `imap.zoho.in` for .co.in mailboxes. GreenMail for local tests: `docker run -d -p 3143:3143 -e GREENMAIL_OPTS='-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled' greenmail/standalone:2.1.3`.
+
+## Outbound email
+
+Design: `docs/cta/adr/0006-outbound-email-and-suppression.md`. Nothing is sent unless `CTA_OUTBOUND_EMAIL_ENABLED=true` **and** the sender connection has `live_send_enabled = true` and state `connected`.
+
+1. A sender is a `cta.channel_connection` with adapter key `email-smtp` (Zoho mailbox), `email-zeptomail` or `email-ses` (ESPs). Non-secret settings: `fromAddress`, `fromName`, `replyTo`, `dailyCap` (default 20) and the provider's host/region fields; the secret is the `credential_ref`.
+2. Queue with `POST /internal/v1/messages` (`logicalSendId`, `connectionId`, `purpose`, optional `listId`, `to`, `subject`, `text`). The same `logicalSendId` never sends twice.
+3. The worker checks, right before sending: switches, sender health, test-recipient allowlist, marketing only through an ESP with unsubscribe configured, suppression list, consent ledger, daily cap (IST day). The decision and policy version are stored on the attempt.
+4. Outcomes: `provider_accepted`, `definitively_rejected`, `queued` again for a refusal before acceptance (backoff with jitter, honours Retry-After, 5 attempts), `needs_reconciliation` when the provider may have sent it. Nothing is retried automatically after an unknown outcome.
+5. Marketing mail carries `List-Unsubscribe` and `List-Unsubscribe-Post` (RFC 8058) with an encrypted token. `POST /u/v1/unsubscribe` suppresses at once; `/u/v1/preferences` shows the state and offers list or all-marketing opt-out. GET never changes anything.
+6. SES feedback: point the configuration set's SNS topic at `/ingress/v1/connections/{ses-events connection id}/webhook` with `settings.topicArn` set. Permanent bounces and complaints suppress the address for every purpose.
 
 ## Webhook flow
 

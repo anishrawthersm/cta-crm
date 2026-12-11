@@ -465,6 +465,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/nodemailer@npm:*, @types/nodemailer@npm:^8.0.2":
+  version: 8.0.2
+  resolution: "@types/nodemailer@npm:8.0.2"
+  dependencies:
+    "@types/node": "npm:*"
+  checksum: 10c0/1ad3f83ac130cf9af65ce9eb7985b08b27b4723316c2be621522effc31c63d7d2d76880815490499fbe8b1aff3da889d24b54b3db892526d1166b12702404ff0
+  languageName: node
+  linkType: hard
+
 "@types/pg@npm:^8.15.6":
   version: 8.23.1
   resolution: "@types/pg@npm:8.23.1"
@@ -473,6 +482,16 @@ __metadata:
     pg-protocol: "npm:*"
     pg-types: "npm:^2.2.0"
   checksum: 10c0/0e39ff7dbe233e1e50b172d87fe84cca086a52e255adb104ef1d60619cded356c4414427ffbea58e70a5a985c3036603c8e544ca2937fc1cf4050185109973be
+  languageName: node
+  linkType: hard
+
+"@types/smtp-server@npm:^3.5.13":
+  version: 3.5.13
+  resolution: "@types/smtp-server@npm:3.5.13"
+  dependencies:
+    "@types/node": "npm:*"
+    "@types/nodemailer": "npm:*"
+  checksum: 10c0/9fb74a327cf49e40cc4b939334e29bcb5a3d2ccebad2ea7fd730316691c0114dde1166eb208277a73b80a0aad2b19f295f4ba480a929332687c7c046c7ab4a8f
   languageName: node
   linkType: hard
 
@@ -1170,7 +1189,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nodemailer@npm:10.6.3":
+"nodemailer@npm:10.6.3, nodemailer@npm:^10.6.3":
   version: 10.6.3
   resolution: "nodemailer@npm:10.6.3"
   checksum: 10c0/d9b27e6dadeeaed8418851316be8d7ff59826712c2399cb07ceb89fc70e216d0db7dd801e1ec14ac31f03a1b3beed3d3e9d0489e3283bdc066fd1e6c8fcd95e7
@@ -1582,6 +1601,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"smtp-server@npm:^3.21.9":
+  version: 3.21.9
+  resolution: "smtp-server@npm:3.21.9"
+  dependencies:
+    nodemailer: "npm:10.6.3"
+    punycode.js: "npm:2.3.1"
+  checksum: 10c0/8b65858aa338faee38422bcdc1d008006942f2c363a7dbd87a637bb898d0647dcf9c1b8bb3f835037f929d51a92b31e4c37da6c4ce2ca7a9b1ef8f717fc40111
+  languageName: node
+  linkType: hard
+
 "socks@npm:2.8.11":
   version: 2.8.11
   resolution: "socks@npm:2.8.11"
@@ -1712,11 +1741,15 @@ __metadata:
   dependencies:
     "@types/mailparser": "npm:^3.9.0"
     "@types/node": "npm:^24.7.2"
+    "@types/nodemailer": "npm:^8.0.2"
     "@types/pg": "npm:^8.15.6"
+    "@types/smtp-server": "npm:^3.5.13"
     imapflow: "npm:^2.12.2"
     mailparser: "npm:^3.15.2"
+    nodemailer: "npm:^10.6.3"
     oxlint: "npm:^0.16.0"
     pg: "npm:8.12.0"
+    smtp-server: "npm:^3.21.9"
     tsx: "npm:^4.17.0"
     typescript: "npm:^5.9.3"
     uuid: "npm:^13.0.2"

@@ -13,6 +13,10 @@ import { createLogger } from '../platform/logging/logger.js';
 import { createLogEventPublisher, type EventPublisher } from '../platform/outbox/outbox-relay.js';
 import { createTwentyGraphqlClient } from '../platform/twenty/twenty-graphql.client.js';
 import { composePublishers, createTwentyAppRoutePublisher } from '../platform/outbox/twenty-app-route.publisher.js';
+import { createDeliveryFeedbackPublisher } from '../outbound/email/delivery-feedback.publisher.js';
+import { createEmailProviderForConnection } from '../outbound/email/email-provider-factory.js';
+import { processPayloadCipher } from '../platform/crypto/payload-cipher.js';
+import { runEmailDispatchCycle } from './run-email-dispatch-cycle.js';
 import { runMailSyncCycle } from './run-mail-sync-cycle.js';
 import { runWorkerCycle } from './run-worker-cycle.js';
 
@@ -48,7 +52,7 @@ const buildPublisher = (): EventPublisher => {
     publishers.push(aiGateway === undefined ? appRoute : createAiEnrichingPublisher(appRoute, aiGateway, logger));
   }
 
-  return createConsentRecordingPublisher(composePublishers(publishers), pool, logger);
+  return createDeliveryFeedbackPublisher(createConsentRecordingPublisher(composePublishers(publishers), pool, logger), pool, logger);
 };
 
 const publisher = buildPublisher();
@@ -79,6 +83,14 @@ while (running) {
       lastSummaryAt = Date.now();
       await summarizeCompanies({ twenty, gateway: aiGateway, workspaceId: summaryWorkspaceId, since: new Date(Date.now() - summaryIntervalMs), logger });
     }
+
+    await runEmailDispatchCycle({
+      pool,
+      logger,
+      providerFor: (connection) => createEmailProviderForConnection(connection),
+      cipher: processPayloadCipher(),
+      publicBaseUrl: process.env.CTA_PUBLIC_BASE_URL,
+    });
 
     const result = await runWorkerCycle({ pool, adapterRegistry, publisher, logger });
 

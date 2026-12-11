@@ -4,9 +4,11 @@ import { v5 as uuidV5 } from 'uuid';
 import type { CanonicalEvent, ConnectionRef } from '../../contracts/channel-adapter.type.js';
 import { createEventEnvelope, type EventEnvelope } from '../../contracts/event-envelope.js';
 import type { AdapterRegistry } from '../../connectors/adapter-registry.js';
+import { processPayloadCipher, type PayloadCipher } from '../crypto/payload-cipher.js';
 import { withTenantTransaction } from '../database/tenant-transaction.js';
 import type { Logger } from '../logging/logger.js';
 import { insertOutboxEvents } from '../outbox/outbox-store.js';
+import { receiptAssociatedData } from './receipt-store.js';
 
 // Namespace for deterministic event IDs: re-normalizing a receipt yields the same IDs.
 const RECEIPT_EVENT_NAMESPACE = '0d6f1f8e-4c39-4f0a-9a52-1f3c2b7d9e10';
@@ -18,6 +20,8 @@ type PendingReceiptRow = {
   connection_id: string;
   adapter_key: string;
   payload: Buffer;
+  payload_key_id: string | null;
+  dedupe_key: string;
   received_at: Date;
   provider_time: Date | null;
   attempts: number;
@@ -30,6 +34,7 @@ export type ProcessReceiptsOptions = {
   logger: Logger;
   batchSize?: number;
   maxAttempts?: number;
+  cipher?: PayloadCipher | undefined;
 };
 
 export type ProcessReceiptsResult = {
@@ -64,11 +69,23 @@ const toEnvelope = (
     data: event.data,
   });
 
+const openPayload = (receipt: PendingReceiptRow, workspaceId: string, cipher: PayloadCipher | undefined): Buffer => {
+  if (receipt.payload_key_id === null) {
+    return receipt.payload;
+  }
+  if (cipher === undefined) {
+    throw new Error('Receipt is encrypted but no payload key is configured');
+  }
+
+  return cipher.decrypt(receipt.payload, receipt.payload_key_id, receiptAssociatedData(workspaceId, receipt.connection_id, receipt.dedupe_key));
+};
+
 const normalizeReceipt = async (
   client: PoolClient,
   receipt: PendingReceiptRow,
   workspaceId: string,
   adapterRegistry: AdapterRegistry,
+  cipher: PayloadCipher | undefined,
 ): Promise<number> => {
   const adapter = adapterRegistry.get(receipt.adapter_key);
   const connection: ConnectionRef = {
@@ -82,7 +99,7 @@ const normalizeReceipt = async (
   for await (const event of adapter.normalize({
     receiptId: receipt.id,
     connection,
-    rawBody: receipt.payload,
+    rawBody: openPayload(receipt, workspaceId, cipher),
     receivedAt: receipt.received_at,
     providerTime: receipt.provider_time ?? undefined,
   })) {
@@ -111,6 +128,7 @@ export const processPendingReceipts = ({
   logger,
   batchSize = 50,
   maxAttempts = DEFAULT_MAX_RECEIPT_ATTEMPTS,
+  cipher = processPayloadCipher(),
 }: ProcessReceiptsOptions): Promise<ProcessReceiptsResult> =>
   withTenantTransaction(pool, workspaceId, async (client) => {
     const result: ProcessReceiptsResult = {
@@ -120,7 +138,7 @@ export const processPendingReceipts = ({
       eventsWritten: 0,
     };
     const { rows } = await client.query<PendingReceiptRow>(
-      `SELECT r.id, r.connection_id, c.adapter_key, r.payload, r.received_at,
+      `SELECT r.id, r.connection_id, c.adapter_key, r.payload, r.payload_key_id, r.dedupe_key, r.received_at,
               r.provider_time, r.attempts
        FROM cta.inbound_receipt r
        JOIN cta.channel_connection c
@@ -140,6 +158,7 @@ export const processPendingReceipts = ({
           receipt,
           workspaceId,
           adapterRegistry,
+          cipher,
         );
         await client.query('RELEASE SAVEPOINT receipt');
         result.normalized += 1;

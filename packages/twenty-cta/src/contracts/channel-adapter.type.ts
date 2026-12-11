@@ -118,7 +118,9 @@ export type AuthorizedSendCommand = {
 export type ProviderSubmission =
   | { outcome: 'provider_accepted'; providerMessageId: string }
   | { outcome: 'definitively_rejected'; providerCode: string }
-  | { outcome: 'acceptance_unknown'; providerCode: string | undefined };
+  | { outcome: 'acceptance_unknown'; providerCode: string | undefined }
+  // The provider refused before accepting (rate limit, temporary unavailability), so a retry cannot duplicate.
+  | { outcome: 'retryable'; providerCode: string; retryAfterSeconds?: number };
 
 export type DeliveryAttemptRef = { attemptId: string; connection: ConnectionRef };
 export type ProviderResolution = {
