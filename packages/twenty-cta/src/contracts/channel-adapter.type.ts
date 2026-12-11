@@ -1,0 +1,134 @@
+import type { ConnectionState } from './connection-state.js';
+import type { EventType } from './event-types.js';
+
+export const CHANNEL_CAPABILITIES = [
+  'receive',
+  'send',
+  'reply',
+  'sync_history',
+  'import_contacts',
+  'send_templates',
+  'send_media',
+  'join_group_flows',
+  'show_receipts',
+  'initiate_call',
+  'record',
+  'transcribe',
+  'unsubscribe',
+] as const;
+
+export type ChannelCapability = (typeof CHANNEL_CAPABILITIES)[number];
+
+export type CapabilityDeclaration = {
+  capability: ChannelCapability;
+  supported: boolean;
+  regions: string[];
+  accountTypes: string[];
+  providerPermissions: string[];
+  scopes: string[];
+  entitlements: string[];
+  approvalRequired?: string;
+  setupGuidance?: string;
+};
+
+export type CapabilityManifest = {
+  adapterKey: string;
+  manifestVersion: string;
+  displayName: string;
+  documentationUrls: string[];
+  capabilities: CapabilityDeclaration[];
+};
+
+export type ConnectionRef = {
+  connectionId: string;
+  workspaceId: string;
+  adapterKey: string;
+};
+
+export type ConnectionProbe = {
+  state: ConnectionState;
+  checkedAt: string;
+  details: Record<string, string | number | boolean>;
+};
+
+export type RawWebhookRequest = {
+  connection: ConnectionRef;
+  // Resolved from the connection's credential reference by the ingress; never logged.
+  webhookSecret: string | undefined;
+  headers: Record<string, string | undefined>;
+  rawBody: Buffer;
+  receivedAt: Date;
+};
+
+export type WebhookRejectionReason =
+  | 'invalid_signature'
+  | 'stale_timestamp'
+  | 'malformed_payload'
+  | 'missing_credentials';
+
+export type WebhookAcceptance =
+  | {
+      outcome: 'accepted';
+      dedupeKey: string;
+      dedupeBasis: 'provider_event_id' | 'semantic';
+      providerEventType: string;
+      providerTime: Date | undefined;
+    }
+  | { outcome: 'rejected'; reason: WebhookRejectionReason };
+
+export type AuthorizedReceipt = {
+  receiptId: string;
+  connection: ConnectionRef;
+  rawBody: Buffer;
+  receivedAt: Date;
+  providerTime: Date | undefined;
+};
+
+export type CanonicalEvent = {
+  type: EventType;
+  occurredAt: Date;
+  providerTime: Date | undefined;
+  // Opaque: never an email address, phone number or messenger ID.
+  subject: string;
+  data: Record<string, unknown>;
+};
+
+export type SyncRequest = { connection: ConnectionRef; cursor: string | undefined };
+export type SyncPage = { nextCursor: string | undefined; receipts: Buffer[] };
+
+export type AuthorizedSendCommand = {
+  connection: ConnectionRef;
+  logicalSendId: string;
+  recipient: string;
+  body: string;
+};
+
+export type ProviderSubmission =
+  | { outcome: 'provider_accepted'; providerMessageId: string }
+  | { outcome: 'definitively_rejected'; providerCode: string }
+  | { outcome: 'acceptance_unknown'; providerCode: string | undefined };
+
+export type DeliveryAttemptRef = { attemptId: string; connection: ConnectionRef };
+export type ProviderResolution = {
+  status: 'provider_accepted' | 'definitively_rejected' | 'still_unknown';
+  providerMessageId: string | undefined;
+};
+
+export type SubscriptionRef = { subscriptionId: string; connection: ConnectionRef };
+export type SubscriptionRenewal = { expiresAt: string };
+export type DisconnectResult = { state: 'disconnected'; revokedAt: string };
+
+// Spec §5.1 ChannelAdapter, written as a type per repo conventions.
+export type ChannelAdapter = {
+  manifest: CapabilityManifest;
+  probe(connection: ConnectionRef): Promise<ConnectionProbe>;
+  acceptWebhook(request: RawWebhookRequest): Promise<WebhookAcceptance>;
+  normalize(receipt: AuthorizedReceipt): AsyncIterable<CanonicalEvent>;
+  sync?(input: SyncRequest): Promise<SyncPage>;
+  send?(input: AuthorizedSendCommand): Promise<ProviderSubmission>;
+  reconcile?(attempt: DeliveryAttemptRef): Promise<ProviderResolution>;
+  renew?(subscription: SubscriptionRef): Promise<SubscriptionRenewal>;
+  disconnect(connection: ConnectionRef): Promise<DisconnectResult>;
+};
+
+export type OptionalAdapterOperation = 'sync' | 'send' | 'reconcile' | 'renew';
