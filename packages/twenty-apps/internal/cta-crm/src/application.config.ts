@@ -64,6 +64,22 @@ export default defineApplication({
       type: FieldType.TEXT,
       value: '',
     },
+    CTA_DIGEST_RECIPIENTS: {
+      universalIdentifier: APPLICATION_VARIABLE_IDS.digestRecipients,
+      label: 'Daily digest recipients',
+      description: 'Comma-separated CTA addresses that get the daily digest by email. Empty sends nothing; non-CTA addresses are refused.',
+      isSecret: false,
+      type: FieldType.TEXT,
+      value: '',
+    },
+    CTA_DIGEST_SENDER_CONNECTION_ID: {
+      universalIdentifier: APPLICATION_VARIABLE_IDS.digestSenderConnectionId,
+      label: 'Digest sender connection',
+      description: 'twenty-cta sender connection for the digest (a CTA mailbox such as info@). Its live-send switch still decides.',
+      isSecret: false,
+      type: FieldType.TEXT,
+      value: '',
+    },
     CTA_COMMAND_AI_ENABLED: {
       universalIdentifier: APPLICATION_VARIABLE_IDS.commandAiEnabled,
       label: 'Use AI to understand commands',

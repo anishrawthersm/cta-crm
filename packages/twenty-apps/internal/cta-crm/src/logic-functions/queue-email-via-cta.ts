@@ -2,11 +2,15 @@ import type { EmailQueueResult, SequencePorts } from 'src/domain/sequence.comman
 
 // Queues through the twenty-cta internal API; every send gate (switches, consent, suppression,
 // daily cap) is applied there at dispatch, never here.
-export const createCtaEmailQueue = (environment: Record<string, string | undefined> = process.env, fetchImpl: typeof fetch = fetch): SequencePorts['queueEmail'] => {
+export const createCtaEmailQueue = (
+  environment: Record<string, string | undefined> = process.env,
+  fetchImpl: typeof fetch = fetch,
+  connectionVariable: 'CTA_SEQUENCE_SENDER_CONNECTION_ID' | 'CTA_DIGEST_SENDER_CONNECTION_ID' = 'CTA_SEQUENCE_SENDER_CONNECTION_ID',
+): SequencePorts['queueEmail'] => {
   const baseUrl = environment.CTA_INTERNAL_API_URL;
   const token = environment.CTA_INTERNAL_API_TOKEN;
   const workspaceId = environment.CTA_INTERNAL_WORKSPACE_ID;
-  const connectionId = environment.CTA_SEQUENCE_SENDER_CONNECTION_ID;
+  const connectionId = environment[connectionVariable];
 
   return async (message): Promise<EmailQueueResult> => {
     if (!baseUrl || !token || !workspaceId || !connectionId) return { status: 'unavailable', reason: 'send_gateway_not_configured' };

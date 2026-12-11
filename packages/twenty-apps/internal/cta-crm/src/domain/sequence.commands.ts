@@ -69,7 +69,7 @@ export const enrollInSequence = async (gateway: CrmGateway, input: { versionKey:
 
 export type EmailQueueResult = { status: 'queued'; operationId: string } | { status: 'unavailable'; reason: string };
 export type SequencePorts = {
-  queueEmail: (message: { logicalSendId: string; to: string; subject: string; text: string; purpose: 'marketing' | 'service' }) => Promise<EmailQueueResult>;
+  queueEmail: (message: { logicalSendId: string; to: string; subject: string; text: string; purpose: 'marketing' | 'service' | 'transactional' }) => Promise<EmailQueueResult>;
 };
 
 const personName = (person: CrmRecord) => String((person.name as { firstName?: string } | undefined)?.firstName ?? '');
