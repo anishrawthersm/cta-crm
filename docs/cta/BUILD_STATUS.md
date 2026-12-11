@@ -13,7 +13,7 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B2 | Email and service | `cta/b2-zoho-imap` (stacked on B0); `cta/b2-enquiry-ingest` (stacked on B1); `cta/b2-email-send` (stacked on B4) | [#4](https://github.com/anishrawthersm/cta-crm/pull/4), [#5](https://github.com/anishrawthersm/cta-crm/pull/5), send-path PR (drafts) | done locally (connector + ingest + end-to-end demo); live mailbox waits on blocker 5 | actual Console spend at end of B2: $18.06 |
 | B3 | Managed AI (CTA scope) | `cta/b3-ai-gateway` (stacked on `cta/b2-zoho-imap`); `cta/b3-ai-enquiry-parse` (stacked on `cta/b2-enquiry-ingest`) | [#6](https://github.com/anishrawthersm/cta-crm/pull/6), [#7](https://github.com/anishrawthersm/cta-crm/pull/7) (drafts) | gateway, ledger, budgets, budget admin, LLM enquiry parser, follow-up ranking and quote drafting done locally; company summaries, daily digest and evaluation suite done; approvals deferred until AI proposes external actions; live AI waits on blocker 6 | Console $31.86 at start of large run 2 |
 | B4 | Messaging and calls | `cta/b4-messaging` (stacked on `cta/b3-ai-gateway`) | [#8](https://github.com/anishrawthersm/cta-crm/pull/8) (draft) | WhatsApp, Twilio and Exotel inbound, consent ledger and eligibility done against fixtures; sending and voice wait on a sandbox account (blocker 7) | Console $46.40 at start of large run 4 |
-| B5 | Telegram and WeChat | — | — | not started | — |
+| B5 | Telegram and WeChat | `cta/b5-telegram-wechat` (stacked on `cta/b2-email-send`) | PR pending (draft) | Telegram, WeChat Official Account and WeCom Customer Service adapters done against fixtures; live use waits on bots/accounts and a PIPL review | laptop run |
 | B6 | Sales and service depth | `cta/b6-sales-depth` (stacked on `cta/b3-ai-enquiry-parse`) | [#9](https://github.com/anishrawthersm/cta-crm/pull/9) (draft) | supplier-quote writes, quotation approval with frozen terms, approval threshold (default 0), read-only MCP agent access and ERP order handoff done; ERP adapter, workflows and sequences remain | Console $62.01 at start of large run 6 |
 | B7 | Production rollout | — | — | not started | — |
 
@@ -194,6 +194,25 @@ Branch `cta/b2-email-send`, stacked on `cta/b4-messaging`. Design: ADR 0006.
 | `yarn lint`, `yarn typecheck` | clean |
 | `yarn test:unit` | 30 files pass (adds cipher, SigV4 test vector, SMTP against an in-process server, ZeptoMail/SES request mapping, SNS signature) |
 | `yarn test:integration` (local Postgres 16) | 70 pass, 6 skipped; the GreenMail IMAP file needs Docker or Java and runs in CI |
+
+### B2 part 4: shared inbox, cases and SLA (app)
+Branch `cta/b2-cases-sla`, stacked on `cta/b6-sales-depth`. Detail: `docs/cta/status/b2-cases-sla.md` on that branch.
+- Case object with queues (INTAKE for unknown senders, SALES, SERVICE, ACCOUNTS), priority, category, assignee and SLA fields; `open-case` (one case per source message), `transition-case` (assignee required, pause only while waiting on the customer, resolution code, reopen with reason) and `check-case-slas` (every 15 minutes, breaches marked once, escalation stamped).
+- Business-hours clock on IST, Monday–Saturday 09:30–18:30 (assumption), holidays from an application variable.
+- Views: Service inbox, Case intake, SLA breached.
+- Tests: app lint and typecheck clean, 87 unit tests pass; a live-server test (intake → closed) is written and runs in Twenty's app CI.
+
+### B5 Telegram and WeChat
+Branch `cta/b5-telegram-wechat`, stacked on `cta/b2-email-send`. Design: ADR 0007.
+- Telegram bot adapter (standard and business), Bot API send client, business reply-window check.
+- WeChat Official Account adapter (safe mode only, account binding, safe XML, consent on subscribe/unsubscribe, 48-hour window marker).
+- WeCom Customer Service callback adapter and `kf/sync_msg` page client.
+- Contract: provider acknowledgement body, settings passed to normalize and challenges, Telegram and WeChat contact points in the consent ledger.
+
+| Check | Result |
+|---|---|
+| `yarn lint`, `yarn typecheck` | clean |
+| `yarn test` (local Postgres 16) | 148 pass, 6 skipped; only the GreenMail IMAP file fails locally (no Docker or Java), it runs in CI |
 
 ## Blockers
 

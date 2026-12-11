@@ -205,6 +205,11 @@ export const createIngressServer = ({
       receiptId: receipt.receiptId,
       outcome: receipt.outcome,
     });
+    if (adapter.acknowledgement !== undefined) {
+      response.writeHead(200, { 'content-type': adapter.acknowledgement.contentType, 'x-correlation-id': correlationId });
+      response.end(adapter.acknowledgement.body);
+      return;
+    }
     sendJson(
       response,
       receipt.outcome === 'accepted' ? 202 : 200,
@@ -241,6 +246,7 @@ export const createIngressServer = ({
       connection: { connectionId, workspaceId: connection.workspaceId, adapterKey: connection.adapterKey },
       query: parseQuery(request.url),
       verifyToken,
+      settings,
     });
 
     logger.info('Subscription challenge answered', { correlationId, connectionId, status: result.status });

@@ -19,6 +19,7 @@ type PendingReceiptRow = {
   id: string;
   connection_id: string;
   adapter_key: string;
+  settings: Record<string, unknown>;
   payload: Buffer;
   payload_key_id: string | null;
   dedupe_key: string;
@@ -102,6 +103,7 @@ const normalizeReceipt = async (
     rawBody: openPayload(receipt, workspaceId, cipher),
     receivedAt: receipt.received_at,
     providerTime: receipt.provider_time ?? undefined,
+    settings: receipt.settings,
   })) {
     envelopes.push(toEnvelope(event, index, receipt, connection));
     index += 1;
@@ -138,7 +140,7 @@ export const processPendingReceipts = ({
       eventsWritten: 0,
     };
     const { rows } = await client.query<PendingReceiptRow>(
-      `SELECT r.id, r.connection_id, c.adapter_key, r.payload, r.payload_key_id, r.dedupe_key, r.received_at,
+      `SELECT r.id, r.connection_id, c.adapter_key, c.settings, r.payload, r.payload_key_id, r.dedupe_key, r.received_at,
               r.provider_time, r.attempts
        FROM cta.inbound_receipt r
        JOIN cta.channel_connection c

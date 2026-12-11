@@ -9,11 +9,13 @@ export const CONSENT_POLICY_VERSION = 'consent-2026-12-06';
 const PURPOSES = new Set(['all', 'marketing', 'transactional', 'service']);
 
 const contactPointFrom = (data: Record<string, unknown>): ContactPointInput | undefined => {
-  const point = data.contactPoint as { channel?: string; phone?: string | null; waId?: string | null; email?: string | null } | undefined;
+  const point = data.contactPoint as { channel?: string; phone?: string | null; waId?: string | null; email?: string | null; userId?: string | null; appId?: string | null; openId?: string | null } | undefined;
 
   if (point?.channel === 'sms' && typeof point.phone === 'string') return { channel: 'sms', phone: point.phone };
   if (point?.channel === 'whatsapp' && typeof point.waId === 'string') return { channel: 'whatsapp', waId: point.waId };
   if (point?.channel === 'email' && typeof point.email === 'string') return { channel: 'email', email: point.email };
+  if (point?.channel === 'telegram' && typeof point.userId === 'string') return { channel: 'telegram', userId: point.userId };
+  if (point?.channel === 'wechat' && typeof point.appId === 'string' && typeof point.openId === 'string') return { channel: 'wechat', appId: point.appId, openId: point.openId };
 
   return undefined;
 };

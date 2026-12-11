@@ -1,7 +1,10 @@
 export type ContactPointInput =
   | { channel: 'email'; email: string }
   | { channel: 'sms'; phone: string }
-  | { channel: 'whatsapp'; waId: string };
+  | { channel: 'whatsapp'; waId: string }
+  // Messenger IDs are provider-scoped: a Telegram user ID per bot platform, a WeChat OpenID per account.
+  | { channel: 'telegram'; userId: string }
+  | { channel: 'wechat'; appId: string; openId: string };
 
 // India is CTA's home market, so bare 10-digit numbers and 0-prefixed trunk numbers get +91.
 export const normalizePhoneE164 = (raw: string, defaultCountryCode = '91'): string | undefined => {
@@ -29,6 +32,12 @@ export const contactPointKey = (input: ContactPointInput): string | undefined =>
   if (input.channel === 'email') {
     const email = input.email.trim().toLowerCase();
     return email.includes('@') ? `email:${email}` : undefined;
+  }
+  if (input.channel === 'telegram') {
+    return /^\d{1,20}$/.test(input.userId) ? `telegram:${input.userId}` : undefined;
+  }
+  if (input.channel === 'wechat') {
+    return input.appId && input.openId ? `wechat:${input.appId}:${input.openId}` : undefined;
   }
 
   const phone = normalizePhoneE164(input.channel === 'sms' ? input.phone : `+${input.waId.replace(/^\+/, '')}`);
