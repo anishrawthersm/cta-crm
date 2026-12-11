@@ -10,10 +10,12 @@ import { COMMAND_PLAN_TASK } from '../ai/tasks/command-plan.task.js';
 import { DOCUMENT_EXTRACT_TASK } from '../ai/tasks/document-extract.task.js';
 import { addSuppression } from '../domain/suppression/suppression-store.js';
 import { enqueueEmail, getDeliveryAttempt } from '../outbound/email/email-dispatch.service.js';
+import { withTenantTransaction } from '../platform/database/tenant-transaction.js';
 import type { Logger } from '../platform/logging/logger.js';
 
 const MESSAGES_PATH = '/internal/v1/messages';
 const SUPPRESSIONS_PATH = '/internal/v1/suppressions';
+const HEALTH_PATH = '/internal/v1/health';
 const ATTEMPT_PATH = /^\/internal\/v1\/delivery-attempts\/([0-9a-f-]{36})$/;
 const MAX_BODY_BYTES = 256 * 1024;
 // Photos and PDFs for document reading travel base64-encoded.
@@ -54,14 +56,14 @@ const isAuthorized = (request: IncomingMessage, token: string | undefined) => {
   return expected.length >= 32 && provided.length === expected.length && timingSafeEqual(provided, expected);
 };
 
-export type InternalApiContext = { pool: Pool; logger: Logger; token: string | undefined; aiGateway?: AiGateway | undefined; now?: () => Date };
+export type InternalApiContext = { pool: Pool; logger: Logger; token: string | undefined; aiGateway?: AiGateway | undefined; now?: () => Date; environment?: Record<string, string | undefined>; adapterKeys?: string[] };
 
 // Spec §12.2 "POST /messages returns an operation ID and an inspectable status resource". Used by
 // the CTA app inside the same deployment; a queued send still passes every dispatch gate later.
-export const handleInternalApiRoute = async (request: IncomingMessage, response: ServerResponse, path: string, { pool, logger, token, aiGateway, now = () => new Date() }: InternalApiContext): Promise<boolean> => {
+export const handleInternalApiRoute = async (request: IncomingMessage, response: ServerResponse, path: string, { pool, logger, token, aiGateway, now = () => new Date(), environment = process.env, adapterKeys = [] }: InternalApiContext): Promise<boolean> => {
   const attemptMatch = ATTEMPT_PATH.exec(path);
 
-  if (path !== MESSAGES_PATH && attemptMatch === null && !path.startsWith('/internal/v1/ai/') && path !== SUPPRESSIONS_PATH) {
+  if (path !== MESSAGES_PATH && attemptMatch === null && !path.startsWith('/internal/v1/ai/') && path !== SUPPRESSIONS_PATH && path !== HEALTH_PATH) {
     return false;
   }
   if (!isAuthorized(request, token)) {
@@ -91,6 +93,28 @@ export const handleInternalApiRoute = async (request: IncomingMessage, response:
     return true;
   }
 
+  // Switch states and counts only, never payloads: feeds the CRM health dashboard.
+  if (path === HEALTH_PATH && request.method === 'GET') {
+    const counts = await withTenantTransaction(pool, workspace.data, async (client) => {
+      const connections = await client.query<{ adapter_key: string; state: string; n: string }>('SELECT adapter_key, state, count(*) AS n FROM cta.channel_connection WHERE deleted_at IS NULL GROUP BY 1, 2');
+      const deliveries = await client.query<{ state: string; n: string }>('SELECT state, count(*) AS n FROM cta.delivery_attempt GROUP BY 1');
+      const receipts = await client.query<{ processing_state: string; n: string }>('SELECT processing_state, count(*) AS n FROM cta.inbound_receipt GROUP BY 1');
+      return {
+        connections: connections.rows.map((row) => ({ adapterKey: row.adapter_key, state: row.state, count: Number(row.n) })),
+        deliveries: Object.fromEntries(deliveries.rows.map((row) => [row.state, Number(row.n)])),
+        receipts: Object.fromEntries(receipts.rows.map((row) => [row.processing_state, Number(row.n)])),
+      };
+    });
+    sendJson(response, 200, {
+      outboundEmailEnabled: environment.CTA_OUTBOUND_EMAIL_ENABLED === 'true',
+      testRecipientDomains: (environment.CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS ?? '').split(',').filter(Boolean),
+      aiEnabled: aiGateway !== undefined,
+      payloadEncryption: Boolean(environment.CTA_PAYLOAD_ENCRYPTION_KEYS),
+      adapters: adapterKeys,
+      ...counts,
+    });
+    return true;
+  }
   if (path === '/internal/v1/ai/spend' && request.method === 'GET') {
     sendJson(response, 200, await getAiSpendReport(pool, workspace.data, now().toISOString().slice(0, 7)));
     return true;

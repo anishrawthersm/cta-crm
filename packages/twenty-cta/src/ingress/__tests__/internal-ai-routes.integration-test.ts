@@ -59,6 +59,13 @@ describe('internal AI and suppression routes for the command layer', () => {
     expect(bad.status).toBe(400);
   });
 
+  it('reports switches, adapters and counts without any payloads', async () => {
+    const health = (await (await fetch(`${ingress.baseUrl}/internal/v1/health`, { headers: { authorization: `Bearer ${TOKEN}`, 'x-cta-workspace-id': WORKSPACE_A } })).json()) as Record<string, unknown>;
+
+    expect(health).toMatchObject({ outboundEmailEnabled: false, aiEnabled: true, connections: [], deliveries: {}, receipts: {} });
+    expect(health.adapters).toEqual(expect.arrayContaining(['imap-mail', 'meta-whatsapp', 'telegram-bot', 'wechat-official-account', 'ses-events']));
+  });
+
   it('adds a manual suppression and refuses requests without the token', async () => {
     expect(await (await post('/internal/v1/suppressions', { email: 'stop@example.com', actor: 'anish' })).json()).toEqual({ outcome: 'added' });
     expect(await listSuppressions(pool, WORKSPACE_A, 'stop@example.com')).toEqual([{ scope: 'global', reason: 'manual' }]);

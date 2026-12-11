@@ -214,7 +214,8 @@ export const dispatchDueEmails = async ({
         `SELECT d.id, d.logical_send_id, d.connection_id, d.purpose, d.list_id, d.recipient, d.subject, d.body_text, d.attempts,
                 c.adapter_key, c.state AS connection_state, c.live_send_enabled, c.credential_ref, c.settings
          FROM cta.delivery_attempt d JOIN cta.channel_connection c ON c.workspace_id = d.workspace_id AND c.id = d.connection_id
-         WHERE d.state IN ('scheduled', 'queued') AND d.next_attempt_at <= $1
+         -- greatest(): Postgres keeps microseconds, JS only milliseconds, so a row queued this instant still counts as due.
+         WHERE d.state IN ('scheduled', 'queued') AND d.next_attempt_at <= greatest($1::timestamptz, now())
          ORDER BY d.next_attempt_at LIMIT 1 FOR UPDATE OF d SKIP LOCKED`,
         [now()],
       );

@@ -48,6 +48,10 @@ Design: `docs/cta/adr/0009-command-layer.md`; owner guide: `docs/cta/guides/talk
 - **Input:** text, pasted email or WhatsApp text, photos and PDFs (read by `document-extract-v1`), CSV sheets (matched to the import presets, one confirmation). Voice returns "not set up" until a transcriber is chosen.
 - **Evaluation:** `src/command/evals/owner-commands.v1.json` (61 owner commands, including refusals); the rules planner must pick the right command for ≥ 95% and fill the fields for ≥ 95%.
 
+## CRM health and demo
+
+Ctrl+K → **CRM health and demo** runs read-only self-tests for every function (`crm-health`, `POST /s/health`) and offers a sample command per function. Local demo: `packages/twenty-cta/scripts/start-local.ps1` (guide: `docs/cta/guides/open-and-verify.md`); `yarn seed:demo` loads synthetic data into a localhost Twenty only.
+
 ## Develop and test
 
 Requires Node 26 and the Twenty CLI (`npm install -g twenty@2.68.0`).

@@ -24,6 +24,7 @@ const fakeEngine = (overrides: Partial<EngineClient> = {}): EngineClient & { que
     },
     suppress: async () => ({ ok: true }),
     aiSpend: async () => ({ ok: true, spentUsd: 1.25, limitUsd: 20 }),
+    health: async () => ({ ok: false, reason: 'engine_not_configured' }),
     ...overrides,
   };
 };

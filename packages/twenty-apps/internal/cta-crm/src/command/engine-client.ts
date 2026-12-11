@@ -17,6 +17,18 @@ export type EngineClient = {
   queueEmail(message: { logicalSendId: string; to: string; subject: string; text: string; purpose: 'service' | 'marketing' | 'transactional' }): Promise<EmailQueueResult>;
   suppress(email: string, actor: string, reason?: string): Promise<{ ok: boolean; reason?: string }>;
   aiSpend(): Promise<{ ok: true; spentUsd: number; limitUsd: number | null } | { ok: false; reason: string }>;
+  health(): Promise<{ ok: true; report: EngineHealth } | { ok: false; reason: string }>;
+};
+
+export type EngineHealth = {
+  outboundEmailEnabled: boolean;
+  testRecipientDomains: string[];
+  aiEnabled: boolean;
+  payloadEncryption: boolean;
+  adapters: string[];
+  connections: { adapterKey: string; state: string; count: number }[];
+  deliveries: Record<string, number>;
+  receipts: Record<string, number>;
 };
 
 export const createEngineClient = (environment: Record<string, string | undefined> = process.env, fetchImpl: typeof fetch = fetch): EngineClient => {
@@ -68,6 +80,15 @@ export const createEngineClient = (environment: Record<string, string | undefine
         return status < 300 ? { ok: true } : { ok: false, reason: `gateway_http_${status}` };
       } catch {
         return { ok: false, reason: 'gateway_unreachable' };
+      }
+    },
+    health: async () => {
+      if (!configured) return { ok: false, reason: 'engine_not_configured' };
+      try {
+        const { status, body } = await call('/internal/v1/health', { method: 'GET', timeoutMs: 8_000 });
+        return status < 300 ? { ok: true, report: body as unknown as EngineHealth } : { ok: false, reason: `engine_http_${status}` };
+      } catch {
+        return { ok: false, reason: 'engine_unreachable' };
       }
     },
     aiSpend: async () => {

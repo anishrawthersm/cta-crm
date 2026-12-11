@@ -294,7 +294,7 @@ export const createIngressServer = ({
       if (await handlePreferenceRoute(request, response, path, { pool, cipher: payloadCipher, logger })) {
         return;
       }
-      if (await handleInternalApiRoute(request, response, path, { pool, logger, token: environment.CTA_INTERNAL_API_TOKEN, aiGateway })) {
+      if (await handleInternalApiRoute(request, response, path, { pool, logger, token: environment.CTA_INTERNAL_API_TOKEN, aiGateway, environment, adapterKeys: adapterRegistry.list().map((adapter) => adapter.manifest.adapterKey) })) {
         return;
       }
 
