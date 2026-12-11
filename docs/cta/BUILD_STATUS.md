@@ -28,6 +28,8 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | C2 | Enquiry review kit | `cta/b11-enquiry-review-kit` (stacked on C1) | draft PR | done: collect (eml folder or read-only IMAP), review sheet, scorer, labelled set; product match by trade name | Duet session |
 | C1 | Completion plan and baseline | `cta/b10-completion-plan` (stacked on B9) | draft PR | done: plan in `docs/cta/COMPLETION_PLAN.md`, expired test clock fixed, requirements map refreshed | Duet session |
 
+Completion run on 11 December 2026: C1–C8 built in one continuous Duet session, PRs #17–#24; end state and what is left in `docs/cta/COMPLETION_PLAN.md`.
+
 Earlier per-milestone spend figures were agent estimates (too high); Anish reported the Console meter at $18.06 after B2.
 
 ## B0 Foundation

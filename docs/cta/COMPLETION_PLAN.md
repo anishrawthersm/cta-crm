@@ -42,3 +42,19 @@ After C8 the run refreshes `BUILD_STATUS.md`, the release registry and this file
 ## Rules for the run
 
 Same as `BUILD_PLAN.md`: no merging, no deploys, no accounts, no secrets in git, no external email or messages from builds or tests, no SA Rawther Spices P Ltd data, no commercial Twenty files, core edits logged in `core-changes.md`, live switches off by default, commit messages without AI attribution.
+
+## Where it stands at the end of the run (11 December 2026)
+
+All eight slices are built, each on its own draft PR stacked on the one before: C1 #17, C2 #18, C3 #19, C4 #20, C5 #21, C6 #22, C7 #23, C8 #24. `cta/b17-erasure-key-rotation` (#24) holds the whole CRM. Every code item that needs no outside account is done; what remains is Anish's.
+
+| CTA milestone | Code | What is left, and whose |
+|---|---|---|
+| M0 Foundation | done, CI green | — |
+| M1 Objects and import | done | Anish: CSV exports of the four price sheets for the first real import (blocker 4) |
+| M2 Mail connector and parser | done, plus the review kit (C2) | Anish: Zoho IMAP app password or a folder of `.eml` exports, then one review sitting for the 50-enquiry gate |
+| M3 Deployment | plan, Compose, HTTPS, backups, restore drill, erasure replay | Anish: approve the plan, create the host, DNS and backup bucket (blocker 9) |
+| M4 Outbound send | email (C2 of B2), WhatsApp and SMS (C6), all off by default | Anish: sender credentials, then one internal test send per channel |
+| M5 Drafting, ranking, digest | done, digest by email (C3), weekly report (C5) | Runs once deployed; set the digest recipients and sender |
+| M6 Agent access | read-only MCP, supplier-quote writes, signed webhooks (C7) | One purchase-agent write end to end on the deployed CRM |
+
+Decisions only Anish can make: whether to merge the stacked PRs into `main` (#1 to #24, in order), the host and region, the ERP that should receive orders (blocker 8), which messaging channel to open first (blocker 7), and the sales owners and rules for enquiry routing.
