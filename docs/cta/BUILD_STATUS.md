@@ -19,6 +19,8 @@ Continuous build approved by Anish on 6 December 2026, spend limit $50 (INSTRUCT
 | B8 | Command layer for owners | `cta/b8-command-layer` (on `cta/b7-production`, with `cta/b6-workflows-erp` merged in) | PR pending (draft) | review, design (ADR 0009, owner guide), command registry with 23 commands, AI and rule planners, preview / confirm / undo, command log, photo/PDF/CSV input, chat panel, agent and MCP tool done; live AI and the panel in a running Twenty need Docker and a key | laptop run |
 | B7 | Production rollout | `cta/b7-production` (stacked on `cta/b5-telegram-wechat`) | PR pending (draft) | deployment plan, production Compose, Caddy HTTPS, encrypted backups, restore drill, smoke check and CI config validation written; running them waits on Anish's host, DNS and approval | laptop run |
 
+| C1 | Completion plan and baseline | `cta/b10-completion-plan` (stacked on B9) | draft PR | done: plan in `docs/cta/COMPLETION_PLAN.md`, expired test clock fixed, requirements map refreshed | Duet session |
+
 Earlier per-milestone spend figures were agent estimates (too high); Anish reported the Console meter at $18.06 after B2.
 
 ## B0 Foundation
@@ -252,6 +254,22 @@ Branch `cta/b9-local-dashboard`, stacked on B8. Asked for by Anish on 7 December
 - App: "CRM health and demo" (Ctrl+K): one row per function (enquiry intake, conversion, quotes and approval, supplier quotes, email in/out, cases and SLA, messaging, sequences, ERP CSV, renewals, command panel, agents and MCP) with a status light, last check time, "Run check" (read-only self-test), "Try it" (sample command through the command panel) and "Open screen". `crm-health` logic function behind it.
 - Guide: `docs/cta/guides/open-and-verify.md` (screenshots after the first run).
 - Tests: health checks run against demo data and write nothing; engine health route test. The start script was run on this laptop and stops with the plain "Docker Desktop is not installed" message; the full run waits on Docker.
+
+## Completion run (11 December 2026)
+
+One continuous run in a Claude Duet cloud session, following `docs/cta/COMPLETION_PLAN.md` (slices C1–C8). Not on the Console meter.
+
+### C1 Completion plan and baseline
+Branch `cta/b10-completion-plan`, stacked on `cta/b9-local-dashboard`.
+- `docs/cta/COMPLETION_PLAN.md`: where the build stood, what "complete" means, slices C1–C8, out-of-scope list.
+- Fix: the dispatch test pinned its clock to 7 December 2026. The dispatcher's due check takes the later of the injected clock and the database clock, so once that date passed a retried send became due again and the test failed. The test clock now runs a minute ahead of real time; the IST-midnight check keeps its own fixed date. Production behaviour is unchanged.
+- `requirements-to-tests.md`: eight rows that still said `planned` now point at the tests B2–B6 added (sequences, SLA clock, sender profiles, renewals, contact points, CSV import).
+
+| Check | Result |
+|---|---|
+| twenty-cta `yarn lint`, `yarn typecheck` | clean |
+| twenty-cta `yarn test` (Postgres 16 + GreenMail 2.1.3 in Docker) | 38 files, 157 pass, 1 skipped (opt-in live Twenty check). GreenMail ran locally for the first time |
+| app `yarn lint`, `yarn typecheck`, `yarn test:unit` | clean; 25 files, 117 pass |
 
 ## Blockers
 

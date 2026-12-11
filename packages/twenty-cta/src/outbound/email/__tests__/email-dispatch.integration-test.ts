@@ -19,7 +19,8 @@ const pool = createTestPool();
 const logger = createSilentLogger();
 const cipher = createPayloadCipher(parseKeyring(`t1:${randomBytes(32).toString('base64')}`));
 const ENABLED = { CTA_OUTBOUND_EMAIL_ENABLED: 'true' };
-const NOW = new Date('2026-12-07T06:00:00Z');
+// Ahead of the database clock: due checks take the later of the two, so a past date makes retries due again.
+const NOW = new Date(Date.now() + 60_000);
 
 const fakeProvider = (kind: 'mailbox' | 'esp', outcomes: ProviderSubmission[] = []) => {
   const sent: OutboundEmail[] = [];
@@ -161,7 +162,7 @@ describe('outbound email dispatch', () => {
     expect(await stateOf(third.attemptId)).toBe('scheduled');
     const { rows } = await withTenantTransaction(pool, WORKSPACE_A, (client) => client.query('SELECT next_attempt_at FROM cta.delivery_attempt WHERE id = $1', [third.attemptId]));
     expect(rows[0].next_attempt_at.toISOString()).toBe(nextIstMidnight(NOW).toISOString());
-    expect(nextIstMidnight(NOW).toISOString()).toBe('2026-12-07T18:30:00.000Z');
+    expect(nextIstMidnight(new Date('2026-12-07T06:00:00Z')).toISOString()).toBe('2026-12-07T18:30:00.000Z');
   });
 
   it('retries a refusal before acceptance but never an unknown outcome', async () => {

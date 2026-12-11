@@ -1,0 +1,44 @@
+# CTA CRM: completion plan (continuous run from 11 December 2026)
+
+This plan picks up where the 6–7 December build stopped. It replaces scheduled runs with one long continuous run, done slice by slice in a single session. `BUILD_PLAN.md`, `INSTRUCTIONS.md` and the root `CLAUDE.md` still govern; where they differ on safety, money, email or legal matters, `INSTRUCTIONS.md` wins.
+
+## Where the build stood on 11 December 2026
+
+- Code lives on GitHub in `anishrawthersm/cta-crm` (fork of `twentyhq/twenty`). `main` holds only the CTA `CLAUDE.md` and `docs/cta/INSTRUCTIONS.md`.
+- B0–B9 are built on 15 stacked branches with 16 draft PRs (#1–#16), none merged. `cta/b9-local-dashboard` (PR #16) contains every earlier branch, so it is the whole CRM as built.
+- CTA CI (engine lint, typecheck, unit + integration on Postgres 16 and GreenMail, app lint/typecheck/unit, production config, secret scan) is green on #14–#16.
+- Baseline re-run on 11 December: app 117 unit tests pass; engine 157 pass and 1 skipped after one fix (a test clock pinned to 7 December had expired, see C1).
+- Waiting on Anish (unchanged since 7 December): Zoho IMAP app password for mail@ (blocker 5), Anthropic key and budget (6), messaging sandboxes (7), ERP target (8), host and DNS (9), Docker Desktop on the laptop (10), CSV exports of the CTA sheets (4).
+
+## What "complete" means
+
+The CRM is complete when every CTA milestone in `INSTRUCTIONS.md` §7 (M0–M6) is built and verified locally or in CI, the CTA-relevant parts of the spec that need no outside account are built, and every remaining item is either a step only Anish can take or recorded as out of scope with a reason. Exit gates that need real data or live accounts (50 real enquiries reviewed, a week of digests, a test send, the deployed host) stay with Anish, and this run builds the tooling that makes each of those a short job for him.
+
+## Slices, in order
+
+Each slice is one branch `cta/b<n>-<slug>` stacked on the one before, one draft PR, tests passing, and a line in `BUILD_STATUS.md`.
+
+| # | Branch | Slice | Why it matters to CTA | Done when |
+|---|---|---|---|---|
+| C1 | `cta/b10-completion-plan` | This plan; fix the expired test clock in the dispatch test; bring `requirements-to-tests.md` up to date with what B2–B9 actually built | The tracking files were last refreshed at B0 and now under-report the build | Engine and app suites green; map reflects the code |
+| C2 | `cta/b11-enquiry-review-kit` | Export parsed enquiries to a review CSV, read Anish's verdicts back, score accuracy and escalation misses | Turns the M2 exit gate (50 real enquiries, ≥ 90 %) into a one-sitting review | Round-trip tested on synthetic data |
+| C3 | `cta/b12-digest-email` | Email the daily digest to an internal CTA address through the engine's send gate (off by default, internal recipients only) | M5 asks for a daily digest to Anish; today it is only a note | Queued once per day, idempotent, refused for non-CTA recipients |
+| C4 | `cta/b13-lead-routing` | Explainable assignment of new enquiries to sales owners (rules by product, country, tier; round robin and workload; manual override kept) | Enquiries reach Gagana, Prithvin or Shaziya without hand sorting | Every assignment stores its reason |
+| C5 | `cta/b14-manager-reports` | Weekly manager report: enquiry funnel by source, quotations won/lost with reasons, open pipeline by stage at dated FX | Spec R-1-1 manager view and AC-16 snapshots | Report note built from records, figures tested |
+| C6 | `cta/b15-messaging-send` | WhatsApp template and SMS (Twilio, Exotel with India DLT template IDs) send adapters behind the same gates as email: switches off, consent, quiet hours, test-recipient allowlist | Lets CTA turn on WhatsApp the day a sandbox exists | Fakes only; nothing can send while switches are off |
+| C7 | `cta/b16-signed-webhooks` | Signed outbound webhooks (event ID, timestamp, HMAC, schema version, secret rotation, capped retries) for purchase agents and the ERP | Lets other CTA engines react to CRM events without polling | Signature verified by a reference receiver in tests |
+| C8 | `cta/b17-erasure-key-rotation` | Erasure request across CTA tables (receipts, consent kept as minimal proof, delivery attempts, AI ledger text) and receipt key rotation | Spec R-3-9 and AC-17; needed before real customer data | Erasure replayable after restore; old keys still decrypt during rotation |
+
+After C8 the run refreshes `BUILD_STATUS.md`, the release registry and this file, and reports.
+
+## Out of scope for this run (with reason)
+
+- **Voice calling (Twilio Voice, Exotel), knowledge base and customer portal**: no CTA use today and each needs provider accounts; spec rows stay `planned`.
+- **Gmail and Microsoft 365 mail and calendar**: Twenty syncs these natively; CTA wrappers come with Farmicine.
+- **Live WeChat / WeCom**: needs a China entity and a PIPL review.
+- **Upstream Twenty sync**: the fork is five days old; sync once the stack is merged, as its own PR.
+- **Anything needing an account, key, host, DNS or money**: listed in `BUILD_STATUS.md` blockers for Anish.
+
+## Rules for the run
+
+Same as `BUILD_PLAN.md`: no merging, no deploys, no accounts, no secrets in git, no external email or messages from builds or tests, no SA Rawther Spices P Ltd data, no commercial Twenty files, core edits logged in `core-changes.md`, live switches off by default, commit messages without AI attribution.
