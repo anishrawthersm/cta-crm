@@ -29,7 +29,17 @@ const LEGAL_PATTERN =
   /\b(legal notice|lawsuit|court|advocate|attorney|arbitration|cease and desist|show cause notice|police complaint|summons|FSSAI notice|customs seizure|GST notice|tax notice|regulatory action|recall notice)\b/i;
 const AUTOMATED_PATTERN =
   /\b(out of office|auto(matic)?[- ]reply|delivery status notification|undeliverable|mail delivery (failed|subsystem)|unsubscribe from this list|newsletter|webinar invitation)\b/i;
-const AUTOMATED_SENDER = /^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|notifications?)@/i;
+const AUTOMATED_SENDER = /^(mailer-daemon|postmaster|no[-_.]?reply[\w.-]*|do[-_.]?not[-_.]?reply[\w.-]*|notifications?)@/i;
+// Lab and portal notices about CTA's own samples and purchases (seen in mail@ on 11 Dec 2026).
+const OWN_BUSINESS_NOTICE_PATTERN =
+  /\b(samples? of the order\b.{0,60}\b(registered|received)|did indiamart complete your requirement)\b/i;
+// A buyer asks for something; without this, offer and introduction wording means a seller is pitching CTA.
+const BUYER_REQUEST_PATTERN =
+  /\b(we are looking for|we're looking for|i am looking for|i'm looking for|looking at suppliers|request(ing)? (a |for )?(quotation|quote|price)|please (quote|send (us )?(your )?(best )?(price|quotation|offer))|kindly (quote|share|send|provide)|need a quote|our requirement|we require|we need|send (us )?your (best )?(price|quotation|offer)|quotation required)\b/i;
+const SUPPLIER_PITCH_PATTERN =
+  /\b(we (manufacture|supply|export|produce)|we are (a |an )?(leading |reliable |trusted )?(manufacturer|exporter|supplier|trader)s?|introduce (you to )?(our|ourselves|us)|our product (range|list|portfolio)|relevant to your sourcing|reliable manufacturer)\b/i;
+const VENDOR_CORRESPONDENCE_PATTERN =
+  /\b(please find (attached|enclosed|below) (the |our )?(quotation for repair\w*|invoice|proforma|pending)|pending after adjusting|overdue (amount|invoices?)|outstanding (amount|balance))\b/i;
 const PORTAL_BROADCAST_PATTERN = /\b(buy ?-?leads?|bulk requirement alert|new requirement posted|requirement alert|trade alert)\b/i;
 const CONTRACT_MANUFACTURING_PATTERN =
   /\b(contract manufactur\w*|third[- ]party manufactur\w*|private label\w*|white label\w*|job[- ]work|toll manufactur\w*|OEM)\b/i;
@@ -105,6 +115,18 @@ export const classifyEnquiryEmail = (
   }
   if (AUTOMATED_SENDER.test(email.fromAddress ?? '') || AUTOMATED_PATTERN.test(combined)) {
     return { classification: 'NOISE', source, excludedParty: false, reasons: ['Automated or bulk mail'] };
+  }
+
+  const ownNotice = OWN_BUSINESS_NOTICE_PATTERN.exec(combined);
+  if (ownNotice !== null) {
+    return { classification: 'NOISE', source, excludedParty: false, reasons: [`Notice about CTA's own samples or purchases: "${ownNotice[0]}"`] };
+  }
+
+  if (!BUYER_REQUEST_PATTERN.test(combined)) {
+    const pitch = SUPPLIER_PITCH_PATTERN.exec(combined) ?? VENDOR_CORRESPONDENCE_PATTERN.exec(combined);
+    if (pitch !== null) {
+      return { classification: 'NOISE', source, excludedParty: false, reasons: [`A seller or vendor writing to CTA, not a buyer: "${pitch[0]}"`] };
+    }
   }
 
   const quantity = extractQuantityFromText(combined);

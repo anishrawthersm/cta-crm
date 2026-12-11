@@ -58,3 +58,13 @@ All eight slices are built, each on its own draft PR stacked on the one before: 
 | M6 Agent access | read-only MCP, supplier-quote writes, signed webhooks (C7) | One purchase-agent write end to end on the deployed CRM |
 
 Decisions only Anish can make: whether to merge the stacked PRs into `main` (#1 to #24, in order), the host and region, the ERP that should receive orders (blocker 8), which messaging channel to open first (blocker 7), and the sales owners and rules for enquiry routing.
+
+## Next phase (from 11 December 2026, evening)
+
+Anish merged #1 to #24 into `main` on 11 December and set three things for the next build:
+
+- **WhatsApp and SMS are not needed.** The C6 adapters stay in the code with every switch off; they are out of the go-live list and need no accounts.
+- **Zoho Mail is connected to Claude.** The first real-mail sample for the M2 gate was read through that connection, read-only: 50 recent, already-read messages from mail@, with unread mail, bank, job-site and internal mail left alone. The sample and the review sheet stay on CTA's side and are never committed. The deployed CRM still needs its own read access to mail@ (IMAP app password or Zoho OAuth), because Claude's connection is not something the server can use.
+- **C9 `cta/b18-real-mail-tuning`:** the first pass over real mail showed three kinds of mistake the synthetic tests never had: sellers pitching CTA read as buyers, vendor bills and repair quotes read as enquiries, and lab or portal notices about CTA's own samples and purchases read as enquiries (a sample weight became a quantity). The classifier now treats these as noise unless the mail also asks CTA for a price or quote. Tests use made-up wording only.
+
+What is left for go-live: Anish's one review sitting on the 50-mail sheet, then host and DNS, the Anthropic key, and mail@ access for the server.
