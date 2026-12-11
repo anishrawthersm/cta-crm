@@ -1,0 +1,122 @@
+import { randomUUID } from 'node:crypto';
+
+import {
+  DuplicateRecordError,
+  type CrmGateway,
+  type CrmObjectName,
+  type CrmRecord,
+} from '../crm-gateway.type';
+
+const UNIQUE_FIELDS: Partial<Record<CrmObjectName, string[]>> = {
+  opportunity: ['sourceEnquiryKey'],
+};
+
+const readPath = (record: CrmRecord, path: string): unknown =>
+  path.split('.').reduce<unknown>(
+    (value, key) => (value !== null && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined),
+    record,
+  );
+
+const isBlank = (value: unknown) => value === null || value === undefined || value === '';
+
+// Mirrors the Twenty behaviours the commands rely on: unique fields, version-filtered
+// updates and merge (survivor wins conflicts, blanks filled, relations re-pointed).
+export class InMemoryCrmGateway implements CrmGateway {
+  readonly tables = new Map<CrmObjectName, Map<string, CrmRecord>>();
+  // Lets tests interleave a competing write between a read and its compare-and-set.
+  beforeCompareAndSet: (() => Promise<void>) | undefined;
+
+  table(objectName: CrmObjectName): Map<string, CrmRecord> {
+    let table = this.tables.get(objectName);
+    if (table === undefined) {
+      table = new Map();
+      this.tables.set(objectName, table);
+    }
+    return table;
+  }
+
+  all(objectName: CrmObjectName): CrmRecord[] {
+    return [...this.table(objectName).values()];
+  }
+
+  seed(objectName: CrmObjectName, record: Omit<CrmRecord, 'id'> & { id?: string }): CrmRecord {
+    const stored = { ...record, id: record.id ?? randomUUID() } as CrmRecord;
+    this.table(objectName).set(stored.id, stored);
+    return stored;
+  }
+
+  async findRecord(objectName: CrmObjectName, id: string) {
+    const record = this.table(objectName).get(id);
+    return record === undefined ? undefined : { ...record };
+  }
+
+  async findRecords(objectName: CrmObjectName, ids: string[]) {
+    return ids.flatMap((id) => {
+      const record = this.table(objectName).get(id);
+      return record === undefined ? [] : [{ ...record }];
+    });
+  }
+
+  async findOneBy(objectName: CrmObjectName, field: string, value: string) {
+    const record = this.all(objectName).find((candidate) => readPath(candidate, field) === value);
+    return record === undefined ? undefined : { ...record };
+  }
+
+  async createRecord(objectName: CrmObjectName, data: Record<string, unknown>) {
+    for (const field of UNIQUE_FIELDS[objectName] ?? []) {
+      if (!isBlank(data[field]) && this.all(objectName).some((record) => record[field] === data[field])) {
+        throw new DuplicateRecordError(objectName);
+      }
+    }
+    return this.seed(objectName, data);
+  }
+
+  async compareAndSetRecord(
+    objectName: CrmObjectName,
+    id: string,
+    versionField: string,
+    expectedVersion: number,
+    patch: Record<string, unknown>,
+  ) {
+    await this.beforeCompareAndSet?.();
+    const record = this.table(objectName).get(id);
+    if (record === undefined || Number(record[versionField] ?? 1) !== expectedVersion) {
+      return false;
+    }
+    this.table(objectName).set(id, { ...record, ...patch });
+    return true;
+  }
+
+  async mergeRecords(objectName: 'company' | 'person', ids: string[], conflictPriorityIndex: number, dryRun: boolean) {
+    const records = ids.map((id) => this.table(objectName).get(id) as CrmRecord);
+    const survivor = records[conflictPriorityIndex] as CrmRecord;
+    const merged: CrmRecord = { ...survivor };
+
+    for (const record of records) {
+      for (const [key, value] of Object.entries(record)) {
+        if (isBlank(merged[key]) && !isBlank(value)) {
+          merged[key] = value;
+        }
+      }
+    }
+    if (dryRun) {
+      return merged;
+    }
+
+    const mergedAwayIds = new Set(ids.filter((id) => id !== survivor.id));
+    for (const table of this.tables.values()) {
+      for (const record of table.values()) {
+        for (const [key, value] of Object.entries(record)) {
+          if (key.endsWith('Id') && typeof value === 'string' && mergedAwayIds.has(value)) {
+            record[key] = survivor.id;
+          }
+        }
+      }
+    }
+    for (const id of mergedAwayIds) {
+      this.table(objectName).delete(id);
+    }
+    this.table(objectName).set(survivor.id, merged);
+    return merged;
+  }
+}

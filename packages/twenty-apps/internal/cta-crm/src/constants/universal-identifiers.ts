@@ -1,0 +1,73 @@
+// Stable universal identifiers. Never change a value once released: Twenty keys metadata on them.
+export const APPLICATION_UNIVERSAL_IDENTIFIER = 'bf29f335-4ed9-4235-9196-e6cb885c9dac';
+export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
+
+export const OBJECT_IDS = {
+  product: 'ea99c355-2959-4af2-b031-5544d3260d9c',
+  enquiry: '8f55af17-9114-4cc3-acaa-0fd0e149570b',
+  quotation: '4e49475f-609a-4107-844c-6e607db9b95e',
+  supplierQuote: 'b6cf35d8-eb93-411a-a8a5-38fd2c6c60bf',
+  manufacturingJob: '7aca3ae2-096f-44c7-9084-6d0d74792f1a',
+  interaction: '9d69804e-a098-46b8-9250-bfbf6d360d5a',
+  stageTransition: 'd2852050-0b96-48e2-be07-0ebc9975e0da',
+  mergeAudit: '0b3838bd-869a-4bcb-b4a2-1d160d9c7212',
+} as const;
+
+export const LABEL_FIELD_IDS = {
+  product: '47916c82-5a88-4bb8-8943-ee772cfd0731',
+  enquiry: 'b3058fd6-f118-4df0-a639-b9c980e627e4',
+  quotation: 'bfa24106-740f-451c-8f89-50d596bdb7b8',
+  supplierQuote: '37e657fb-940d-4118-9059-46b5fcff3bc9',
+  manufacturingJob: 'c7cb1ad8-4cd8-4edb-971e-d52aabae4c99',
+  interaction: '446c3a43-6ba8-4906-81d1-259ad5c1966c',
+  stageTransition: '4b846ea4-095b-4859-9397-3ec1c3af7bab',
+  mergeAudit: '4a35ee41-f48a-4935-8244-4a0d1b1c59c8',
+} as const;
+
+// Each relation is a pair: the MANY_TO_ONE side and its ONE_TO_MANY inverse.
+export const RELATION_IDS = {
+  enquiryBuyer: '29d230d0-c0a0-4966-a368-d3263a9cfd13',
+  companyEnquiries: '5756342a-fc64-4929-8425-4758a43a36d2',
+  enquiryContact: 'c70bcc37-d2e5-4aa7-98a8-c341f7771e50',
+  personEnquiries: '24a14478-d412-4a4c-99b3-51148fe086da',
+  enquiryProduct: '3067cf41-b848-436b-808a-fad49602b3af',
+  productEnquiries: 'b9eac770-6feb-431c-a4fa-a4d2909417f4',
+  enquiryOpportunity: 'e818f958-51f1-49f3-9bb1-929a8eb8e34a',
+  opportunityEnquiries: '64d2b2dc-8e06-499d-8cf0-bffa07dc20c9',
+  quotationEnquiry: 'a8a3bee4-4ba8-45dc-905e-2f9e4f63f8da',
+  enquiryQuotations: '12d3c2f3-4ad8-4db6-8670-8300faf3e731',
+  quotationProduct: 'a74c2438-5ce2-47c3-927d-c59571036c59',
+  productQuotations: '6d83c52d-e63c-42e3-b869-3e5fbfcf9339',
+  supplierQuoteSupplier: '360383df-84f9-4583-bf7c-9b19cebc0b5b',
+  companySupplierQuotes: '8b9552c6-d8aa-4404-9829-13a71302e967',
+  supplierQuoteProduct: 'cd0f67b4-bb8b-43a2-8fc8-f0ced06a3a78',
+  productSupplierQuotes: '7a0d0543-a1ab-43c2-bf9c-74cadf899291',
+  manufacturingJobClient: 'dfacd0ab-ea00-4963-bd96-a5fe21708be1',
+  companyManufacturingJobs: '7ca8cf6d-909c-4050-9546-e23574849521',
+  manufacturingJobProduct: 'b7e4cc9e-377f-4b91-b480-ff421109373a',
+  productManufacturingJobs: 'f06b6e4a-33bb-4e67-a28d-4cf3700e8a90',
+  interactionCompany: 'e1113898-f068-4475-b5e3-9ba1e16ae308',
+  companyInteractions: 'b536193c-d755-4cfd-9a12-f1a23863ee28',
+  interactionPerson: 'e829d8c6-986a-4cd0-8ed9-26f67162ba0e',
+  personInteractions: '26dfbc27-96e8-4929-b3f7-8bf69219c8ef',
+} as const;
+
+export const STANDARD_OBJECT_FIELD_IDS = {
+  companyPartyType: '39a04646-f5ad-4537-a2fa-8fd6f47591a4',
+  companyGstin: '935847c8-6a8e-4825-8397-d72a1e836835',
+  companyTier: '017e1e7b-76e0-4fbb-9e8a-91321531c086',
+  companyPartySource: '0ce12d65-f388-4229-8baf-42cd8d95669c',
+  personEmailVerification: 'ffd2259b-9099-4fde-afbd-b559ef058c47',
+  personEmailVerifiedAt: '74f2cca2-5812-4382-9e02-f9a9e3992197',
+  personWhatsapp: 'bbb50cb8-0c8b-4eec-8ed6-d3dcd607e3bc',
+  personPreferredLanguage: '5a2f6c86-06b3-45eb-a061-dc4d1b6f5db7',
+  opportunitySourceEnquiryKey: 'a10e1a6b-1123-4416-88fa-d7cd69a35e71',
+  opportunityStageVersion: '6d4bc08a-44eb-40ba-a9fe-c763c1fea64e',
+} as const;
+
+export const LOGIC_FUNCTION_IDS = {
+  convertEnquiry: '0c80a56e-4214-4338-ae3d-284b4f78de3d',
+  transitionQuotation: 'fe663519-6785-4cab-ad7e-c1d9f146680c',
+  transitionEnquiry: '7eef85dd-7eff-4127-990d-35bc5b0ba041',
+  mergeCompanies: '8a4ea5a8-830d-446d-a9c6-767e51f1e991',
+} as const;
