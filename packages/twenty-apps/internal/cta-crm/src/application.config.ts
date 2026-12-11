@@ -25,5 +25,13 @@ export default defineApplication({
       type: FieldType.TEXT,
       value: '{}',
     },
+    CTA_SERVICE_HOLIDAYS: {
+      universalIdentifier: APPLICATION_VARIABLE_IDS.serviceHolidays,
+      label: 'Service holidays (JSON)',
+      description: 'Local dates with no service hours, e.g. ["2027-01-26", "2027-08-15"]. SLA clocks skip them.',
+      isSecret: false,
+      type: FieldType.TEXT,
+      value: '[]',
+    },
   },
 });

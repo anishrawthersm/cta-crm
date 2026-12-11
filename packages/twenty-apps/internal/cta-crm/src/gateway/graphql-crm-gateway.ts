@@ -23,6 +23,11 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   mergeAudit: { singular: 'mergeAudit', plural: 'mergeAudits', selection: 'id' },
   note: { singular: 'note', plural: 'notes', selection: 'id title' },
   orderRequest: { singular: 'orderRequest', plural: 'orderRequests', selection: 'id requestKey status' },
+  serviceCase: {
+    singular: 'serviceCase',
+    plural: 'serviceCases',
+    selection: 'id name caseKey status stageVersion priority category queue assignedTo firstResponseDueAt resolutionDueAt firstRespondedAt resolvedAt closedAt slaPausedAt slaPausedMinutes slaBreach escalatedAt resolutionCode reopenCount companyId personId',
+  },
 };
 
 type GraphqlResponse = {

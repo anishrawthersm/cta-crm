@@ -287,4 +287,24 @@ describe('CTA CRM commands on a live Twenty instance', () => {
     expect(quotation.acceptedTerms.incotermPlace).toBe('Hamburg');
     expect(quotation.acceptedTermsHash).toMatch(/^[0-9a-f]{64}$/);
   });
+  it('takes an email from the intake queue through to a closed case', async () => {
+    const caseKey = `<case-${uniqueSuffix()}@example.com>`;
+    const opened = await runDeployedFunction('open-case', { caseKey, subject: 'COA missing for lot 42', customerEmail: `unknown-${uniqueSuffix()}@example.com`, category: 'DOCUMENTATION' });
+    expect(opened).toMatchObject({ ok: true, outcome: 'opened', queue: 'INTAKE' });
+    expect(await runDeployedFunction('open-case', { caseKey, subject: 'COA missing for lot 42' })).toMatchObject({ ok: true, outcome: 'already_open' });
+
+    const recordId = (opened as { caseId: string }).caseId;
+    expect(await runDeployedFunction('transition-case', { recordId, toStage: 'OPEN', expectedVersion: 1, fields: { assignedTo: 'service-desk' } })).toMatchObject({ ok: true });
+    expect(await runDeployedFunction('transition-case', { recordId, toStage: 'WAITING_ON_CUSTOMER', expectedVersion: 2 })).toMatchObject({ ok: true });
+    expect(await runDeployedFunction('transition-case', { recordId, toStage: 'RESOLVED', expectedVersion: 3, fields: { resolutionCode: 'ANSWERED' } })).toMatchObject({ ok: true });
+    expect(await runDeployedFunction('transition-case', { recordId, toStage: 'CLOSED', expectedVersion: 4 })).toMatchObject({ ok: true });
+    expect(await runDeployedFunction('check-case-slas', {})).toMatchObject({ ok: true });
+
+    const { serviceCase } = await graphql<{ serviceCase: { status: string; firstRespondedAt: string | null; slaPausedAt: string | null } }>(
+      `query ($id: UUID!) { serviceCase(filter: { id: { eq: $id } }) { status firstRespondedAt slaPausedAt } }`,
+      { id: recordId },
+    );
+    expect(serviceCase).toMatchObject({ status: 'CLOSED', slaPausedAt: null });
+    expect(serviceCase.firstRespondedAt).not.toBeNull();
+  });
 });

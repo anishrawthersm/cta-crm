@@ -17,7 +17,7 @@ export type TransitionRule = {
 };
 
 export type TransitionPolicy = {
-  objectName: 'enquiry' | 'quotation' | 'opportunity';
+  objectName: 'enquiry' | 'quotation' | 'opportunity' | 'serviceCase';
   stageField: string;
   versionField: string;
   // Bump whenever a rule changes; every transition records the version it ran under.

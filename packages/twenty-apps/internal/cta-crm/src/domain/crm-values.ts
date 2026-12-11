@@ -46,6 +46,64 @@ export const PRODUCT_FORMS = [
   ['OTHER', 'Other', 'gray'],
 ] as const satisfies readonly SelectOptionSpec[];
 
+export const CASE_STATUSES = [
+  ['NEW', 'New', 'sky'],
+  ['OPEN', 'Open', 'blue'],
+  ['WAITING_ON_CUSTOMER', 'Waiting on customer', 'yellow'],
+  ['RESOLVED', 'Resolved', 'green'],
+  ['CLOSED', 'Closed', 'gray'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const CASE_PRIORITIES = [
+  ['URGENT', 'Urgent', 'red'],
+  ['HIGH', 'High', 'orange'],
+  ['NORMAL', 'Normal', 'blue'],
+  ['LOW', 'Low', 'gray'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const CASE_CATEGORIES = [
+  ['QUOTE_REQUEST', 'Quote request', 'blue'],
+  ['ORDER_ISSUE', 'Order or shipment issue', 'orange'],
+  ['QUALITY_COMPLAINT', 'Quality complaint', 'red'],
+  ['DOCUMENTATION', 'Documents (COA, MSDS, invoice)', 'purple'],
+  ['PAYMENT', 'Payment', 'green'],
+  ['OTHER', 'Other', 'gray'],
+] as const satisfies readonly SelectOptionSpec[];
+
+// INTAKE holds mail from unknown senders until someone links or creates the contact (spec §2.4).
+export const CASE_QUEUES = [
+  ['INTAKE', 'Intake (unknown sender)', 'gray'],
+  ['SALES', 'Sales', 'blue'],
+  ['SERVICE', 'Service', 'orange'],
+  ['ACCOUNTS', 'Accounts', 'green'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const CASE_CHANNELS = [
+  ['EMAIL', 'Email', 'sky'],
+  ['WHATSAPP', 'WhatsApp', 'green'],
+  ['SMS', 'SMS', 'blue'],
+  ['PHONE', 'Phone', 'purple'],
+  ['TELEGRAM', 'Telegram', 'turquoise'],
+  ['WECHAT', 'WeChat', 'green'],
+  ['OTHER', 'Other', 'gray'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const SLA_BREACHES = [
+  ['NONE', 'On track', 'green'],
+  ['FIRST_RESPONSE', 'First response late', 'orange'],
+  ['RESOLUTION', 'Resolution late', 'red'],
+  ['BOTH', 'Both late', 'red'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const CASE_RESOLUTION_CODES = [
+  ['ANSWERED', 'Answered', 'green'],
+  ['REPLACED', 'Replaced or re-shipped', 'blue'],
+  ['CREDIT_NOTE', 'Credit note issued', 'purple'],
+  ['NO_FAULT_FOUND', 'No fault found', 'gray'],
+  ['DUPLICATE', 'Duplicate', 'gray'],
+  ['NO_RESPONSE', 'Customer did not respond', 'yellow'],
+] as const satisfies readonly SelectOptionSpec[];
+
 export const ENQUIRY_STATUSES = [
   ['NEW', 'New', 'sky'],
   ['QUALIFIED', 'Qualified', 'blue'],
