@@ -26,9 +26,12 @@ permissions:
 
 jobs:
   resolve-context:
+    # CTA fork: needs Twenty's own accounts, so it runs only in twentyhq/twenty.
     if: >-
-      github.event_name != 'workflow_run' ||
-      github.event.workflow_run.conclusion == 'success'
+      github.repository == 'twentyhq/twenty' && (
+        github.event_name != 'workflow_run' ||
+        github.event.workflow_run.conclusion == 'success'
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

@@ -14,6 +14,8 @@ defaults:
 
 jobs:
   dispatch-tag:
+    # CTA fork: needs Twenty's own accounts, so it runs only in twentyhq/twenty.
+    if: github.repository == 'twentyhq/twenty'
     timeout-minutes: 3
     runs-on: ubuntu-latest
     steps:

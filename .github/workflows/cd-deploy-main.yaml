@@ -10,11 +10,15 @@ on:
 
 jobs:
   website-changed-files:
+    # CTA fork: needs Twenty's own accounts, so it runs only in twentyhq/twenty.
+    if: github.repository == 'twentyhq/twenty'
     uses: ./.github/workflows/changed-files.yaml
     with:
       files: packages/twenty-website/**
 
   deploy-main:
+    # CTA fork: needs Twenty's own accounts, so it runs only in twentyhq/twenty.
+    if: github.repository == 'twentyhq/twenty'
     needs: website-changed-files
     timeout-minutes: 3
     runs-on: ubuntu-latest
