@@ -33,6 +33,8 @@ concurrency:
 
 jobs:
   pull_docs_translations:
+    # CTA fork: needs Twenty's own accounts, so it runs only in twentyhq/twenty.
+    if: github.repository == 'twentyhq/twenty'
     name: Pull docs translations
     runs-on: ubuntu-latest
     outputs:

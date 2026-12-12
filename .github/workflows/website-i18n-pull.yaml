@@ -27,6 +27,8 @@ concurrency:
 
 jobs:
   pull_website_translations:
+    # CTA fork: needs Twenty's own accounts, so it runs only in twentyhq/twenty.
+    if: github.repository == 'twentyhq/twenty'
     name: Pull website translations
     runs-on: ubuntu-latest
     timeout-minutes: 60

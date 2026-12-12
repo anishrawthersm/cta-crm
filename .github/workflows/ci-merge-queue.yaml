@@ -27,7 +27,7 @@ jobs:
     if: github.event_name == 'merge_group'
     timeout-minutes: 5
     # Billed, with its own runner pool: fine per queue entry, not per PR push.
-    runs-on: ubuntu-latest-2-cores
+    runs-on: ${{ github.repository == 'twentyhq/twenty' && 'ubuntu-latest-2-cores' || 'ubuntu-latest' }}
     steps:
       - name: Checkout merge candidate
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1

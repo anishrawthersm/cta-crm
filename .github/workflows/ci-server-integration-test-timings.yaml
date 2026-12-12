@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   server-integration-test:
+    # CTA fork: needs Twenty's own accounts, so it runs only in twentyhq/twenty.
+    if: github.repository == 'twentyhq/twenty'
     permissions:
       actions: read
       contents: read
