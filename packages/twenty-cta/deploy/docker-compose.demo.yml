@@ -5,6 +5,8 @@ name: cta-crm-demo
 x-cta-env: &cta-env
   CTA_DATABASE_URL: postgres://postgres:postgres@cta-db:5432/cta
   CTA_INTERNAL_API_TOKEN: ${CTA_INTERNAL_API_TOKEN}
+  # The image runs with NODE_ENV=production, which refuses to start without a payload key.
+  CTA_PAYLOAD_ENCRYPTION_KEYS: ${CTA_PAYLOAD_ENCRYPTION_KEYS}
   CTA_PUBLIC_BASE_URL: http://localhost:3010
   CTA_TWENTY_API_URL: http://twenty:2021
   CTA_TWENTY_API_KEY: ${TWENTY_DEV_TOKEN}

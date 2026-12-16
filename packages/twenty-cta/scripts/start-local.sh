@@ -19,6 +19,8 @@ if [[ ! -f "${ENV_FILE}" ]]; then
   echo "CTA_INTERNAL_API_TOKEN=$(openssl rand -hex 24)" > "${ENV_FILE}"
 fi
 grep -q '^TWENTY_DEV_TOKEN=' "${ENV_FILE}" || echo "TWENTY_DEV_TOKEN=${DEV_TOKEN}" >> "${ENV_FILE}"
+# Local key for encrypting stored payloads; the engine image refuses to start without one.
+grep -q '^CTA_PAYLOAD_ENCRYPTION_KEYS=' "${ENV_FILE}" || echo "CTA_PAYLOAD_ENCRYPTION_KEYS=demo1:$(openssl rand -base64 32)" >> "${ENV_FILE}"
 set -a; source "${ENV_FILE}"; set +a
 
 echo "1/5 Starting Twenty and the CTA engine (first run downloads images, ~5-10 minutes)…"
