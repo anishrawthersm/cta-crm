@@ -38,6 +38,8 @@ export const OBJECT_IDS = {
   contactList: '51e3af7c-ae99-4069-b562-6657b874894d',
   emailTemplate: '6a141415-cd24-4401-af7b-8701fe389278',
   emailCampaign: '59a61e7f-7474-4d8b-9926-daf7cd6c415b',
+  productDocument: '97e17efa-44af-4b51-a796-95dbcaeda257',
+  productDocumentLink: '58cf19db-9b07-48cb-adca-179cce32fe94',
 } as const;
 
 export const LABEL_FIELD_IDS = {
@@ -58,6 +60,8 @@ export const LABEL_FIELD_IDS = {
   contactList: 'b8e99f4b-8eef-47b1-bcaf-ba30e2bffb47',
   emailTemplate: '9d9b01ca-1059-4c66-becb-ed689fa34ec1',
   emailCampaign: 'd6839edd-291e-4bcf-8d37-651e1d3a8a73',
+  productDocument: 'd0145245-c0fd-44e6-95ff-af28cd00927b',
+  productDocumentLink: '14cb0858-c1e9-436e-9ff4-f1a55384688c',
 } as const;
 
 // Each relation is a pair: the MANY_TO_ONE side and its ONE_TO_MANY inverse.
@@ -98,6 +102,14 @@ export const RELATION_IDS = {
   opportunityBuyingRoles: '7b3ca9b1-41d1-4535-b66b-28ab33d12965',
   buyingRolePerson: '10dbf4f8-0b8b-4258-9d56-7efe53200c23',
   personBuyingRoles: 'b3f25ff6-e7bc-4859-8e04-6e5e150fc960',
+  productDocumentProduct: '885ca89e-1db5-4e7a-8f39-93fded716285',
+  productProductDocuments: '2ae476c4-c876-4928-bfcd-36a9ad9e540a',
+  documentLinkDocument: '8fc91d7e-73a0-4eec-bd74-0461507e93fc',
+  productDocumentLinks: '151e0c29-9975-42c0-a479-8abaa77c4c1d',
+  documentLinkQuotation: 'd94196ed-d8b4-4dc5-a6dd-3b5c1b19c6c0',
+  quotationDocumentLinks: '4dfee57a-c000-4598-bc6b-d4f85f0bd620',
+  documentLinkServiceCase: '44ebd8a4-1978-4a75-94ee-bda9caa4a421',
+  serviceCaseDocumentLinks: '312f17af-9919-4d6c-a395-7f3c3c4451ff',
 } as const;
 
 export const STANDARD_OBJECT_FIELD_IDS = {
@@ -164,6 +176,8 @@ export const LOGIC_FUNCTION_IDS = {
   recomputeAccountHealth: 'c9d2bf0e-66a8-445f-a5ee-5df52837ffe5',
   manageCampaign: '59ab1af0-0331-40af-94eb-7d8683cc1009',
   runCampaigns: '33b598d8-8aa7-4ab9-900a-550985121bc7',
+  manageProductDocuments: '66b75ef0-1f8f-45ce-aa13-c8111430ef4a',
+  expireProductDocuments: '3255b269-c044-445e-8965-ec7d3a6e5358',
 } as const;
 
 export const COMMAND_UI_IDS = {
@@ -194,6 +208,22 @@ export const VIEW_IDS = {
   openDealsForecast: '213d24e8-b123-4b9c-90c8-9869aac0922c',
   atRiskAccounts: '9e28c0e9-c839-4af1-a408-f08e0ad292d4',
   groupBuyers: '9045e11b-cd4a-4969-a469-9b8b10ce6d0d',
+  buyerDocuments: '3d0d3342-eccb-46d2-90bb-335ec7150f5d',
+  documentsToReview: 'ea80d944-89bf-4ac0-928a-393029ad4d73',
+} as const;
+
+export const PRODUCT_DOCUMENT_FIELD_IDS = {
+  documentType: 'f2e75da2-85f1-4fc0-8369-2227031f60e6',
+  certificateScheme: '927a68ff-93dd-4004-982f-1016209f72d4',
+  lotNumber: 'ff9b8315-df96-45e9-b2a5-4c5f0ebafaeb',
+  version: '27d13e1e-7f7c-4cd7-a091-56b9484334cc',
+  status: '7f234aaa-d35d-446e-bb93-fa7ced798b6d',
+  audience: 'ee9b71bd-1c8b-4640-8342-f103841c0fa7',
+  validUntil: '0d0a64df-88d1-499b-a92a-56bab47858a4',
+  reviewedBy: '63dcaa7e-feeb-4ad7-a804-670b6ba905b1',
+  reviewedAt: '0262806a-6389-461b-866e-91d105f3f464',
+  file: '973587ac-fbba-4c2e-af31-0f66ece96cd0',
+  submittedAt: '50a51512-b5d6-4d81-9597-f3a8afda851d',
 } as const;
 
 export const ENQUIRY_FIELD_IDS = {

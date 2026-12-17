@@ -19,6 +19,8 @@ const UNIQUE_FIELDS: Partial<Record<CrmObjectName, string[]>> = {
   buyingRole: ['roleKey'],
   contactList: ['listKey'],
   emailTemplate: ['versionKey'],
+  productDocument: ['versionKey'],
+  productDocumentLink: ['linkKey'],
 };
 
 const readPath = (record: CrmRecord, path: string): unknown =>
