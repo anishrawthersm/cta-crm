@@ -39,7 +39,7 @@ const seed = async (workspaceId = WORKSPACE_A) => {
   );
   await createWebhookSubscription(pool, workspaceId, { name: 'all', url: 'https://agents.example/hook', eventTypes: ['*'], secretRef: 'env:X', includeContent: true }, {});
   await createWebhookFanOutPublisher(pool).publish(createEventEnvelope({ id: randomUUID(), source: '/test', type: 'comm.message.received', time: new Date().toISOString(), tenantid: workspaceId, correlationid: 'c', data: { text: 'Call +919876543210' } }));
-  await enqueueEmail(pool, workspaceId, { logicalSendId: 'q1', connectionId: smtp.id, purpose: 'transactional', to: 'lena@example.com', subject: 'Your quotation', text: 'Dear Lena' });
+  await enqueueEmail(pool, workspaceId, { logicalSendId: 'q1', connectionId: smtp.id, purpose: 'transactional', to: 'lena@example.com', subject: 'Your quotation', text: 'Dear Lena', recipientVerification: { status: 'valid' } });
   await enqueueEmail(pool, workspaceId, { logicalSendId: 'q2', connectionId: smtp.id, purpose: 'transactional', to: 'boss@example.com', subject: 'About a buyer', text: 'Lena (lena@example.com) asked for 500 kg' });
   await enqueueMessage(pool, workspaceId, { logicalSendId: 'w1', connectionId: whatsapp.id, channel: 'whatsapp', purpose: 'transactional', to: '+919876543210', template: { name: 'quote_ready', language: 'en', parameters: ['Q-17'] } });
   await recordConsentEvent(pool, createEventEnvelope({
@@ -66,7 +66,7 @@ describe('erasure and receipt key rotation', () => {
 
     const counts = await eraseSubject(pool, WORKSPACE_A, PERSON, oldCipher);
 
-    expect(counts).toEqual({ receipts: 1, outboxEvents: 1, webhookDeliveries: 1, emailAttempts: 2, messageAttempts: 1, consentEvidence: 1, suppressionEvidence: 0 });
+    expect(counts).toEqual({ receipts: 1, outboxEvents: 1, webhookDeliveries: 1, emailAttempts: 2, messageAttempts: 1, consentEvidence: 1, suppressionEvidence: 0, emailVerifications: 1 });
     const after = await dump(WORKSPACE_A);
     expect(after).not.toMatch(/lena@example\.com|9876543210/i);
     const [receipts, , , emails, messages] = JSON.parse(after) as Record<string, unknown>[][];
@@ -74,7 +74,7 @@ describe('erasure and receipt key rotation', () => {
     expect(emails?.map((row) => [row.state, row.provider_code])).toEqual([['cancelled', 'erased'], ['cancelled', 'erased']]);
     expect(messages?.map((row) => row.state)).toEqual(['cancelled']);
     expect(await dump(WORKSPACE_B)).toContain('lena@example.com');
-    expect(await eraseSubject(pool, WORKSPACE_A, PERSON, oldCipher)).toEqual({ receipts: 0, outboxEvents: 0, webhookDeliveries: 0, emailAttempts: 0, messageAttempts: 0, consentEvidence: 0, suppressionEvidence: 0 });
+    expect(await eraseSubject(pool, WORKSPACE_A, PERSON, oldCipher)).toEqual({ receipts: 0, outboxEvents: 0, webhookDeliveries: 0, emailAttempts: 0, messageAttempts: 0, consentEvidence: 0, suppressionEvidence: 0, emailVerifications: 0 });
   });
 
   it('keeps honouring an opt-out after erasure', async () => {

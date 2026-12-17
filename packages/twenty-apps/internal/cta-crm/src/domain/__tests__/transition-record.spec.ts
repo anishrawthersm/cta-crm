@@ -186,7 +186,7 @@ describe('guarded transitions', () => {
     ).toMatchObject({ ok: false, code: 'TRANSITION_NOT_ALLOWED' });
   });
 
-  it('needs an amount to win an opportunity', async () => {
+  it('needs an amount and a close reason to win an opportunity', async () => {
     const opportunity = gateway.seed('opportunity', { stage: 'PROPOSAL', stageVersion: 1, amount: null });
 
     expect(
@@ -195,6 +195,7 @@ describe('guarded transitions', () => {
         toStage: 'CUSTOMER',
         expectedVersion: 1,
         actor: 'a',
+        fields: { closeReason: 'PRICE' },
       }),
     ).toMatchObject({ ok: false, code: 'MISSING_REQUIRED_FIELDS', details: { missingFields: ['amount'] } });
     expect(
@@ -203,7 +204,7 @@ describe('guarded transitions', () => {
         toStage: 'CUSTOMER',
         expectedVersion: 1,
         actor: 'a',
-        fields: { amount: { amountMicros: 2_000_000_000, currencyCode: 'USD' } },
+        fields: { amount: { amountMicros: 2_000_000_000, currencyCode: 'USD' }, closeReason: 'PRICE' },
       }),
     ).toMatchObject({ ok: true, version: 2 });
   });

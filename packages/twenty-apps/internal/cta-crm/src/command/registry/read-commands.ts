@@ -84,7 +84,7 @@ export const READ_COMMANDS: CommandDefinition[] = [
     risk: 'read',
     args: [],
     plan: async (_args, { gateway }) => {
-      const renewals = (await gateway.listRecordsWhere('opportunity', { stage: { eq: 'NEW' } }, 200)).filter((opportunity) => String(opportunity.sourceEnquiryKey ?? '').startsWith('renewal:'));
+      const renewals = (await gateway.listRecordsWhere('opportunity', { stage: { eq: 'NEW' } }, 200)).filter((opportunity) => opportunity.closeOutcome !== 'LOST' && String(opportunity.sourceEnquiryKey ?? '').startsWith('renewal:'));
       return { kind: 'answer', outcome: { message: `Reorders due:\n${listLines(renewals.slice(0, 10).map((opportunity) => String(opportunity.name)), 'None due yet.')}` } };
     },
   },
