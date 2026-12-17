@@ -13,7 +13,7 @@ import { receiptAssociatedData } from '../inbound/receipt-store.js';
 // enquiries) are erased with Twenty's own delete.
 
 export type ErasureSubject = { email?: string; phone?: string };
-export type ErasureCounts = { receipts: number; outboxEvents: number; webhookDeliveries: number; emailAttempts: number; messageAttempts: number; consentEvidence: number; suppressionEvidence: number };
+export type ErasureCounts = { receipts: number; outboxEvents: number; webhookDeliveries: number; emailAttempts: number; messageAttempts: number; consentEvidence: number; suppressionEvidence: number; emailVerifications: number };
 
 const ERASED_TEXT = '[erased]';
 
@@ -107,6 +107,7 @@ export const eraseSubject = (pool: Pool, workspaceId: string, subject: ErasureSu
       ),
       consentEvidence: await count("UPDATE cta.consent_event SET evidence = '{}'::jsonb WHERE contact_point_key = ANY($1) AND evidence <> '{}'::jsonb", [keys]),
       suppressionEvidence: await count("UPDATE cta.suppression SET evidence = '{}'::jsonb WHERE contact_point_key = ANY($1) AND evidence <> '{}'::jsonb", [keys]),
+      emailVerifications: await count('DELETE FROM cta.email_verification WHERE contact_point_key = ANY($1)', [keys]),
     };
   });
 

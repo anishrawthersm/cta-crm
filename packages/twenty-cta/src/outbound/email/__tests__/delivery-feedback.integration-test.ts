@@ -34,7 +34,7 @@ describe('delivery feedback and encrypted receipts', () => {
   it('suppresses a hard bounce and never lets a late delivery regress it', async () => {
     const sender = await createChannelConnection(pool, { workspaceId: WORKSPACE_A, adapterKey: 'email-ses', displayName: 'SES', state: 'connected', credentialRef: 'env:X', settings: { fromAddress: 'info@example.com' } });
     await withTenantTransaction(pool, WORKSPACE_A, (client) => client.query('UPDATE cta.channel_connection SET live_send_enabled = true WHERE id = $1', [sender.id]));
-    const queued = await enqueueEmail(pool, WORKSPACE_A, { logicalSendId: 'q1', connectionId: sender.id, purpose: 'transactional', to: 'gone@example.com', subject: 'Hi', text: 'Hi' });
+    const queued = await enqueueEmail(pool, WORKSPACE_A, { logicalSendId: 'q1', connectionId: sender.id, purpose: 'transactional', to: 'gone@example.com', subject: 'Hi', text: 'Hi', recipientVerification: { status: 'valid' } });
     await dispatchDueEmails({
       pool, workspaceId: WORKSPACE_A, logger, environment: { CTA_OUTBOUND_EMAIL_ENABLED: 'true' },
       providerFor: () => ({ key: 'fake', kind: 'esp', feedbackAdapterKey: 'ses-events', send: async () => ({ outcome: 'provider_accepted', providerMessageId: 'ses-1' }) }),

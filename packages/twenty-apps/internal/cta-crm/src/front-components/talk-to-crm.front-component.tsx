@@ -110,7 +110,7 @@ const TalkToCrm = () => {
             {turn.text}
             {turn.reply === last && turn.reply?.status === 'proposed' && turn.reply.proposalId && (
               <div style={styles.actions}>
-                <button type="button" style={{ ...styles.button, ...styles.primary }} disabled={busy} onClick={() => void send({ confirm: turn.reply?.proposalId }, 'Yes')}>Yes, go ahead</button>
+                <button type="button" style={{ ...styles.button, ...styles.primary }} disabled={busy} onClick={() => void send({ confirm: turn.reply?.proposalId, approval: turn.reply?.approval }, 'Yes')}>Yes, go ahead</button>
                 <button type="button" style={styles.button} disabled={busy} onClick={() => void send({ cancel: turn.reply?.proposalId }, 'No')}>No</button>
               </div>
             )}

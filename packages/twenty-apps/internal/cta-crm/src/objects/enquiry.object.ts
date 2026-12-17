@@ -48,5 +48,11 @@ export default defineObject({
     textField({ universalIdentifier: ENQUIRY_FIELD_IDS.assignedTo, name: 'assignedTo', label: 'Assigned to', icon: 'IconUsers', description: 'Sales owner; routing never changes a name set by hand' }),
     textField({ universalIdentifier: ENQUIRY_FIELD_IDS.assignmentReason, name: 'assignmentReason', label: 'Why assigned', icon: 'IconBulb' }),
     dateTimeField({ universalIdentifier: ENQUIRY_FIELD_IDS.assignedAt, name: 'assignedAt', label: 'Assigned at', icon: 'IconCalendarEvent' }),
+    textField({ universalIdentifier: ENQUIRY_FIELD_IDS.utmSource, name: 'utmSource', label: 'Campaign source', icon: 'IconSpeakerphone', description: 'utm_source of a website or partner enquiry' }),
+    textField({ universalIdentifier: ENQUIRY_FIELD_IDS.utmMedium, name: 'utmMedium', label: 'Campaign medium', icon: 'IconSpeakerphone', description: 'utm_medium' }),
+    textField({ universalIdentifier: ENQUIRY_FIELD_IDS.utmCampaign, name: 'utmCampaign', label: 'Campaign name', icon: 'IconSpeakerphone', description: 'utm_campaign' }),
+    textField({ universalIdentifier: ENQUIRY_FIELD_IDS.pageUrl, name: 'pageUrl', label: 'Form page', icon: 'IconWorldWww', description: 'Page the form was sent from, without its query string' }),
+    textField({ universalIdentifier: ENQUIRY_FIELD_IDS.referrerUrl, name: 'referrerUrl', label: 'Referrer page', icon: 'IconArrowBack', description: 'Page the visitor came from, without its query string' }),
+    textField({ universalIdentifier: ENQUIRY_FIELD_IDS.consentRecord, name: 'consentRecord', label: 'Marketing consent', icon: 'IconShieldCheck', description: 'What the form recorded; the consent ledger in the CTA engine is the record used for sending' }),
   ],
 });

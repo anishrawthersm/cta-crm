@@ -13,6 +13,11 @@ export const APPLICATION_VARIABLE_IDS = {
   digestRecipients: 'a5c51a3b-88fe-4d60-a692-a7e7f0e5add4',
   routingRules: 'cb892a53-4bef-45ef-82c9-ce8078bd7db5',
   digestSenderConnectionId: 'fe73660b-1894-48b2-baa5-b78ff56524b5',
+  salesQuotasInr: '1486ceca-3198-4706-bd4d-900407331188',
+  campaignSenderConnectionId: '89e13590-b5a8-43ba-b2ca-f676e0c4b44c',
+  campaignTestRecipients: '9209048a-455a-4152-9e85-72d7186e37ea',
+  campaignMaxAudience: '7d936be6-5e75-4f37-a108-70c5c16e2d17',
+  commandActorLimits: '27908343-86e3-449e-86ea-1bdd837067d2',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 
@@ -30,6 +35,12 @@ export const OBJECT_IDS = {
   sequence: '1720cb01-0375-4f24-affd-f9f1c0bcf4de',
   sequenceEnrollment: '13806443-c641-4813-b785-20eacc345ee2',
   commandLog: '159c1d1d-c1e0-46ea-81f0-1743d07582ae',
+  buyingRole: 'c36ba4d2-fe29-4eca-b08f-4485c657c870',
+  contactList: '51e3af7c-ae99-4069-b562-6657b874894d',
+  emailTemplate: '6a141415-cd24-4401-af7b-8701fe389278',
+  emailCampaign: '59a61e7f-7474-4d8b-9926-daf7cd6c415b',
+  productDocument: '97e17efa-44af-4b51-a796-95dbcaeda257',
+  productDocumentLink: '58cf19db-9b07-48cb-adca-179cce32fe94',
 } as const;
 
 export const LABEL_FIELD_IDS = {
@@ -46,6 +57,12 @@ export const LABEL_FIELD_IDS = {
   sequence: '551ae53e-d59d-4525-b0f6-5a12f7946281',
   sequenceEnrollment: 'db77cd92-dcfc-46d9-8a20-f24c9c97014e',
   commandLog: '9a9ad547-907a-48ca-b4db-98666a897386',
+  buyingRole: 'dda93c11-6851-412f-b165-a2be54169efb',
+  contactList: 'b8e99f4b-8eef-47b1-bcaf-ba30e2bffb47',
+  emailTemplate: '9d9b01ca-1059-4c66-becb-ed689fa34ec1',
+  emailCampaign: 'd6839edd-291e-4bcf-8d37-651e1d3a8a73',
+  productDocument: 'd0145245-c0fd-44e6-95ff-af28cd00927b',
+  productDocumentLink: '14cb0858-c1e9-436e-9ff4-f1a55384688c',
 } as const;
 
 // Each relation is a pair: the MANY_TO_ONE side and its ONE_TO_MANY inverse.
@@ -80,6 +97,20 @@ export const RELATION_IDS = {
   companyServiceCases: 'dd696172-3941-4150-9f8c-8e1fdcb25fe8',
   serviceCasePerson: '88ac224b-c88e-41a4-846a-97c08dcf6320',
   personServiceCases: '73a22f7a-2be3-4f3e-8582-727f9bc462d8',
+  companyParentCompany: 'a3e8d1e5-54e6-4500-b4b2-0397cfa6bfd2',
+  companyChildCompanies: '3d0bfbf5-2a64-4fde-b07d-889167aa0d4b',
+  buyingRoleOpportunity: 'e4b6555c-b25f-42a7-8e5c-268472d5250d',
+  opportunityBuyingRoles: '7b3ca9b1-41d1-4535-b66b-28ab33d12965',
+  buyingRolePerson: '10dbf4f8-0b8b-4258-9d56-7efe53200c23',
+  personBuyingRoles: 'b3f25ff6-e7bc-4859-8e04-6e5e150fc960',
+  productDocumentProduct: '885ca89e-1db5-4e7a-8f39-93fded716285',
+  productProductDocuments: '2ae476c4-c876-4928-bfcd-36a9ad9e540a',
+  documentLinkDocument: '8fc91d7e-73a0-4eec-bd74-0461507e93fc',
+  productDocumentLinks: '151e0c29-9975-42c0-a479-8abaa77c4c1d',
+  documentLinkQuotation: 'd94196ed-d8b4-4dc5-a6dd-3b5c1b19c6c0',
+  quotationDocumentLinks: '4dfee57a-c000-4598-bc6b-d4f85f0bd620',
+  documentLinkServiceCase: '44ebd8a4-1978-4a75-94ee-bda9caa4a421',
+  serviceCaseDocumentLinks: '312f17af-9919-4d6c-a395-7f3c3c4451ff',
 } as const;
 
 export const STANDARD_OBJECT_FIELD_IDS = {
@@ -96,6 +127,23 @@ export const STANDARD_OBJECT_FIELD_IDS = {
   companyAiSummaryAt: '2e424f14-21d5-4abc-a31e-ce75cc5e64ae',
   companyAiSummarySource: '90a8da28-9398-4d5a-ba76-f285276006f9',
   opportunityStageVersion: '6d4bc08a-44eb-40ba-a9fe-c763c1fea64e',
+  opportunityForecastCategory: 'd73fa0ca-8e42-4ae5-acbe-c13bcaab9593',
+  opportunityForecastSetBy: '39fd0e03-722c-4c48-90d3-29a647469a93',
+  opportunityForecastSetAt: '277e0d24-9d3e-4fe5-8c63-681eb596f557',
+  opportunityCloseOutcome: '526c83a6-2164-4104-92ee-ae2c6a8fee24',
+  opportunityCloseReason: '57e23d59-4ea5-42b2-85ea-a676992859ff',
+  opportunityCloseNote: '93e20444-cd68-4528-9957-4a5e5d5f919e',
+  opportunityClosedAt: '441e001d-0adf-4041-ba43-8e66c67d18e0',
+  opportunitySalesOwner: 'e6c68bfd-2f26-4ac2-82b6-81236d6c7a5b',
+  companyAccountGroup: 'b7ccf27c-a6dc-4a49-b870-4f021eb47fe9',
+  companyTags: '03fc17ae-a3bf-4692-a428-bdf93f64ce29',
+  companyHealthScore: '216fae43-8572-432d-9e6e-9242647927df',
+  companyHealthBand: 'fe0fb37f-fa52-47bc-8131-4f130aef7f4f',
+  companyHealthSignals: 'a53c5abc-528a-4e6c-be81-217e9c3b753c',
+  companyHealthComputedAt: '3a8c8700-8461-4299-a5aa-0d7278ccf129',
+  companyHealthPreviousBand: '1dda3dc8-9ae2-4cb2-864a-fdf2f3007c57',
+  companyHealthBandChangedAt: 'e7e014c0-28c6-4f7e-946f-b215809b525f',
+  personEmailOrigin: 'a2d602dc-7675-41b0-b051-aeaef147b8d8',
 } as const;
 
 export const LOGIC_FUNCTION_IDS = {
@@ -121,6 +169,16 @@ export const LOGIC_FUNCTION_IDS = {
   crmHealth: '5e2a7c41-8d3f-4b9e-a1c6-2f7d9e0b4a53',
   weeklyReport: '9a947b68-1540-4d9f-8639-71efc1a4eaa9',
   routeEnquiries: 'd5e93273-37c1-4dd7-b494-2368a4c76c4e',
+  transitionOpportunity: 'af921191-a261-41da-9411-b0d7e0fa00e1',
+  setForecastCategory: 'b7025985-3ca6-48c4-ad10-2babbd29b495',
+  setParentCompany: '72bcc005-e416-49a4-9d4b-a331d8e88146',
+  groupRollup: '9882a478-fbb4-48d4-a61e-3fa51882a1b0',
+  buyingRoles: '62ccfae0-db88-42c6-a937-da708c888a70',
+  recomputeAccountHealth: 'c9d2bf0e-66a8-445f-a5ee-5df52837ffe5',
+  manageCampaign: '59ab1af0-0331-40af-94eb-7d8683cc1009',
+  runCampaigns: '33b598d8-8aa7-4ab9-900a-550985121bc7',
+  manageProductDocuments: '66b75ef0-1f8f-45ce-aa13-c8111430ef4a',
+  expireProductDocuments: '3255b269-c044-445e-8965-ec7d3a6e5358',
 } as const;
 
 export const COMMAND_UI_IDS = {
@@ -148,6 +206,25 @@ export const VIEW_IDS = {
   intakeQueue: '3993fabe-ce26-4e85-a44a-ca63b9dbff29',
   slaBreached: 'be7240c4-3b77-4a9d-97db-896f12022b03',
   unassignedEnquiries: '8dd6f3eb-3454-48ab-80a3-2a755e592ac0',
+  openDealsForecast: '213d24e8-b123-4b9c-90c8-9869aac0922c',
+  atRiskAccounts: '9e28c0e9-c839-4af1-a408-f08e0ad292d4',
+  groupBuyers: '9045e11b-cd4a-4969-a469-9b8b10ce6d0d',
+  buyerDocuments: '3d0d3342-eccb-46d2-90bb-335ec7150f5d',
+  documentsToReview: 'ea80d944-89bf-4ac0-928a-393029ad4d73',
+} as const;
+
+export const PRODUCT_DOCUMENT_FIELD_IDS = {
+  documentType: 'f2e75da2-85f1-4fc0-8369-2227031f60e6',
+  certificateScheme: '927a68ff-93dd-4004-982f-1016209f72d4',
+  lotNumber: 'ff9b8315-df96-45e9-b2a5-4c5f0ebafaeb',
+  version: '27d13e1e-7f7c-4cd7-a091-56b9484334cc',
+  status: '7f234aaa-d35d-446e-bb93-fa7ced798b6d',
+  audience: 'ee9b71bd-1c8b-4640-8342-f103841c0fa7',
+  validUntil: '0d0a64df-88d1-499b-a92a-56bab47858a4',
+  reviewedBy: '63dcaa7e-feeb-4ad7-a804-670b6ba905b1',
+  reviewedAt: '0262806a-6389-461b-866e-91d105f3f464',
+  file: '973587ac-fbba-4c2e-af31-0f66ece96cd0',
+  submittedAt: '50a51512-b5d6-4d81-9597-f3a8afda851d',
 } as const;
 
 export const ENQUIRY_FIELD_IDS = {
@@ -157,4 +234,10 @@ export const ENQUIRY_FIELD_IDS = {
   assignedTo: '186c0552-1eba-4bc6-9b0e-b48e40d776ba',
   assignmentReason: '66033684-267d-49f1-a250-c9724ea0bcf0',
   assignedAt: '3fdcc374-fc23-4825-8b5e-d489ac04d536',
+  utmSource: 'aa5e2651-1e0f-4874-8c6c-c8b4cc39e319',
+  utmMedium: '7bf4c596-3d75-40a1-bd75-a2aaec8ced28',
+  utmCampaign: '2c92ea3b-f172-4653-bd0b-7828037db171',
+  pageUrl: 'd567c9f1-df82-41b5-99c9-29a0386cb3e8',
+  referrerUrl: 'e3eb4cc3-9a48-432f-98aa-b22db1281c98',
+  consentRecord: '084d0ad3-801a-41af-b774-44531a6e3e10',
 } as const;

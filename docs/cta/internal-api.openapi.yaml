@@ -1,0 +1,261 @@
+openapi: 3.1.0
+info:
+  title: CTA engine internal API
+  version: 1.2.0
+  description: |
+    The twenty-cta engine's internal API, used by the CTA CRM app and CTA's purchase and sales
+    agents (spec R-4-8, R-4-10). Hand-written; the route table in
+    packages/twenty-cta/src/ingress/internal-api-routes.ts is the source of truth.
+
+    Every call sends `Authorization: Bearer <key>` and `x-cta-workspace-id: <workspace uuid>`.
+    The key is either a scoped service key (`cta_sk_...`, see docs/cta/guides/agent-keys.md) or
+    the shared CTA_INTERNAL_API_TOKEN, which still works as an all-scopes admin key until it is
+    retired. Every answer carries `x-correlation-id` (yours if you sent a valid one). Refusals
+    are RFC 9457 problem details with a stable `code`. Every authenticated call, and every
+    refusal of a known key, writes one audit row (GET /audit).
+servers:
+  - url: http://cta-ingress:3010
+security:
+  - bearerKey: []
+components:
+  securitySchemes:
+    bearerKey:
+      type: http
+      scheme: bearer
+  parameters:
+    Workspace:
+      name: x-cta-workspace-id
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+    CorrelationId:
+      name: x-correlation-id
+      in: header
+      required: false
+      description: Optional; 1 to 128 of A-Z a-z 0-9 . _ -. Echoed back; a new one is made otherwise.
+      schema: { type: string }
+    IfMatch:
+      name: if-match
+      in: header
+      required: true
+      description: The version from the last read, as returned in ETag ("3", W/"3" or 3).
+      schema: { type: string }
+  headers:
+    CorrelationId:
+      schema: { type: string }
+    ETag:
+      description: The record's version number in quotes.
+      schema: { type: string }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code, correlationId]
+      properties:
+        type: { type: string, example: 'urn:cta:problem:scope_required' }
+        title: { type: string }
+        status: { type: integer }
+        code:
+          type: string
+          enum: [UNAUTHORIZED, KEY_EXPIRED, KEY_REVOKED, SCOPE_REQUIRED, WORKSPACE_REQUIRED, NOT_FOUND, METHOD_NOT_ALLOWED,
+            VERSION_REQUIRED, VERSION_CONFLICT, NAME_TAKEN, INVALID_MESSAGE, INVALID_VERIFICATIONS, INVALID_SUPPRESSION,
+            INVALID_COMMAND_PLAN_REQUEST, INVALID_DOCUMENT_REQUEST, INVALID_WEBHOOK_SUBSCRIPTION, INVALID_AUDIT_QUERY, INTERNAL_ERROR]
+        detail: { oneOf: [{ type: string }, { type: array, items: { type: string } }] }
+        requiredScope: { type: string, description: Only on SCOPE_REQUIRED }
+        currentVersion: { type: integer, description: Only on VERSION_CONFLICT }
+        correlationId: { type: string }
+    Queued:
+      type: object
+      properties:
+        operationId: { type: string, format: uuid }
+        state: { type: string }
+        statusUrl: { type: string }
+    WebhookSubscription:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        url: { type: string }
+        eventTypes: { type: array, items: { type: string } }
+        active: { type: boolean }
+        includeContent: { type: boolean }
+        rotating: { type: boolean }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AuditEntry:
+      type: object
+      properties:
+        id: { type: string }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string }
+        principal: { type: string, description: 'Key name, or admin-token for the shared token' }
+        keyId: { type: [string, 'null'], format: uuid }
+        action: { type: string, example: webhook-subscriptions.update }
+        method: { type: string }
+        path: { type: string }
+        targetId: { type: [string, 'null'] }
+        status: { type: integer }
+        outcome: { type: string, enum: [ok, refused, failed] }
+        code: { type: [string, 'null'] }
+  responses:
+    Refused:
+      description: Refused with a stable code
+      headers: { x-correlation-id: { $ref: '#/components/headers/CorrelationId' } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+# Every path also takes the Workspace and CorrelationId headers from components.parameters.
+paths:
+  /internal/v1/health:
+    get:
+      summary: Switch states and counts for the CRM health dashboard (scope read-only)
+      responses: { '200': { description: Health }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/messages:
+    post:
+      summary: Queue an email; every send gate runs again at dispatch (scope messages:write)
+      responses:
+        '202': { description: Queued, content: { application/json: { schema: { $ref: '#/components/schemas/Queued' } } } }
+        '200': { description: Already queued under the same logical send id }
+        default: { $ref: '#/components/responses/Refused' }
+  /internal/v1/delivery-attempts/{id}:
+    get:
+      summary: Status of a queued email (scope read-only)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Attempt }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/channel-messages:
+    post:
+      summary: Queue a WhatsApp or SMS message (scope messages:write)
+      responses: { '202': { description: Queued }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/message-attempts/{id}:
+    get:
+      summary: Status of a queued channel message (scope read-only)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Attempt }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/campaigns/{campaignId}/report:
+    get:
+      summary: Campaign report from provider events (scope read-only)
+      parameters: [{ name: campaignId, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Report }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/email-verifications:
+    post:
+      summary: Record ListClean results for the send gate (scope verifications:write)
+      responses: { '200': { description: Recorded count }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/suppressions:
+    post:
+      summary: Add an address to the do-not-contact list (scope suppressions:write)
+      responses: { '200': { description: Outcome }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/enquiries:
+    post:
+      summary: Partner or agent enquiry, off unless CTA_API_ENQUIRY_ENABLED=true (scope enquiries:write)
+      description: Answers in the lead-capture shape { status, code, submissionId? } rather than problem details.
+      responses: { '202': { description: Accepted }, '200': { description: Duplicate }, '401': { description: Refused }, '403': { description: SCOPE_REQUIRED } }
+  /internal/v1/ai/spend:
+    get:
+      summary: This month's AI spend against the budget (scope read-only)
+      responses: { '200': { description: Spend }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/ai/command-plan:
+    post:
+      summary: Turn owner words into a command call through the AI gateway (scope ai:use)
+      responses: { '200': { description: Task outcome or disabled }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/ai/document-extract:
+    post:
+      summary: Read a photo or PDF through the AI gateway (scope ai:use)
+      responses: { '200': { description: Task outcome or disabled }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/webhook-subscriptions:
+    get:
+      summary: List webhook subscriptions with their versions; secret references are never returned (scope read-only or webhooks:manage)
+      responses: { '200': { description: '{ items: WebhookSubscription[] }' }, default: { $ref: '#/components/responses/Refused' } }
+    post:
+      summary: Create a webhook subscription (scope webhooks:manage)
+      description: Body { name, url, eventTypes, secretRef (env:NAME reference), includeContent? }.
+      responses:
+        '201':
+          description: Created at version 1
+          headers: { etag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/WebhookSubscription' } } }
+        default: { $ref: '#/components/responses/Refused' }
+  /internal/v1/webhook-subscriptions/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      summary: Read one subscription; ETag is its version (scope read-only or webhooks:manage)
+      responses:
+        '200':
+          description: Subscription
+          headers: { etag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/WebhookSubscription' } } }
+        default: { $ref: '#/components/responses/Refused' }
+    patch:
+      summary: Change url, eventTypes, active or includeContent (scope webhooks:manage)
+      description: Needs If-Match; 428 VERSION_REQUIRED without it, 409 VERSION_CONFLICT with currentVersion when stale.
+      parameters: [{ $ref: '#/components/parameters/IfMatch' }]
+      responses:
+        '200':
+          description: Updated; version moved on by one
+          headers: { etag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/WebhookSubscription' } } }
+        default: { $ref: '#/components/responses/Refused' }
+  /internal/v1/audit:
+    get:
+      summary: Audit trail, newest first (scope audit:read)
+      parameters:
+        - { name: key, in: query, schema: { type: string }, description: Key name or key id (admin-token for the shared token) }
+        - { name: action, in: query, schema: { type: string } }
+        - { name: outcome, in: query, schema: { type: string, enum: [ok, refused, failed] } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string }, description: nextCursor from the previous page }
+      responses:
+        '200':
+          description: '{ items: AuditEntry[], nextCursor: string | null }'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
+                  nextCursor: { type: [string, 'null'] }
+        default: { $ref: '#/components/responses/Refused' }
+  /internal/v1/operator/status:
+    get:
+      summary: Operator view (scope read-only or controls:manage)
+      description: |
+        Every live switch, every pause, today's external email count against the cap, queued and
+        waiting sends grouped by channel, state and reason, and connection health. Never credentials,
+        secret references, recipients or message bodies (spec R-7-4, R-11-1 in part).
+      responses: { '200': { description: OperatorStatus }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/operator/pauses:
+    post:
+      summary: Pause sends at once (scope controls:manage)
+      description: |
+        Body { scope: workspace | channel | sender | campaign, target?, reason, actor }. channel targets are
+        email, whatsapp, sms, telegram, wechat; sender is an email address or a connection id. Held sends
+        wait (reason paused_<scope>) and are never dropped. Saved as a new settings version.
+      responses: { '200': { description: '{ outcome: paused | already_paused, version, released }' }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/operator/resumes:
+    post:
+      summary: Lift a pause and release the sends it held (scope controls:manage)
+      description: 'Body { scope, target?, reason?, actor }.'
+      responses: { '200': { description: '{ outcome: resumed | not_paused, version, released }' }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/operator/settings:
+    get:
+      summary: Current run-time settings; ETag is the version (scope read-only or controls:manage)
+      responses: { '200': { description: '{ version, settings: { pauses, emailDailyExternalCap } }' }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/operator/settings/versions:
+    get:
+      summary: Every saved version, newest first, with who, when, note and diff (scope read-only or controls:manage)
+      responses: { '200': { description: '{ items: SettingsVersion[] }' }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/operator/settings/previews:
+    post:
+      summary: Preview a settings change or a restore as old and new values (scope controls:manage)
+      description: 'Body { change: { emailDailyExternalCap: number | null }, actor } or { restoreVersion, actor }. A preview lasts one hour.'
+      responses:
+        '201': { description: '{ outcome: previewed, previewId, baseVersion, restoredFrom, diff, settings, expiresAt }' }
+        '200': { description: '{ outcome: no_change, baseVersion }' }
+        default: { $ref: '#/components/responses/Refused' }
+  /internal/v1/operator/settings/previews/{id}/publish:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: Publish a preview as a new immutable version (scope controls:manage)
+      description: 'Body { actor, note }. 409 VERSION_CONFLICT if anything was published since the preview, 409 PREVIEW_USED, 410 PREVIEW_EXPIRED.'
+      responses: { '201': { description: '{ outcome: published, version, released }' }, default: { $ref: '#/components/responses/Refused' } }

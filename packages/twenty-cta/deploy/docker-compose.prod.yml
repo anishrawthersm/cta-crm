@@ -24,6 +24,17 @@ x-cta-env: &cta-env
   # Every live action starts off; Anish turns each on deliberately.
   CTA_OUTBOUND_EMAIL_ENABLED: ${CTA_OUTBOUND_EMAIL_ENABLED:-false}
   CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS: ${CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS:-centraltradeagency.co.in,centraltradeagency.com}
+  CTA_EMAIL_DAILY_EXTERNAL_CAP: ${CTA_EMAIL_DAILY_EXTERNAL_CAP:-20}
+  CTA_EMAIL_CAPPED_SENDERS: ${CTA_EMAIL_CAPPED_SENDERS:-info@centraltradeagency.co.in,info@centraltradeagency.com}
+  CTA_EMAIL_BLOCKED_SENDERS: ${CTA_EMAIL_BLOCKED_SENDERS:-mail@centraltradeagency.com,mail@centraltradeagency.co.in}
+  # Website form and partner API enquiries (docs/cta/guides/website-enquiries.md).
+  CTA_WEB_ENQUIRY_ENABLED: ${CTA_WEB_ENQUIRY_ENABLED:-false}
+  CTA_API_ENQUIRY_ENABLED: ${CTA_API_ENQUIRY_ENABLED:-false}
+  CTA_WEB_ENQUIRY_WORKSPACE_ID: ${CTA_WEB_ENQUIRY_WORKSPACE_ID:-}
+  CTA_WEB_ENQUIRY_ALLOWED_ORIGINS: ${CTA_WEB_ENQUIRY_ALLOWED_ORIGINS:-}
+  CTA_WEB_ENQUIRY_CONSENT_TEXT_VERSION: ${CTA_WEB_ENQUIRY_CONSENT_TEXT_VERSION:-}
+  # Caddy is the one proxy in front of the ingress.
+  CTA_WEB_ENQUIRY_PROXY_HOPS: ${CTA_WEB_ENQUIRY_PROXY_HOPS:-1}
   CTA_AI_ENABLED: ${CTA_AI_ENABLED:-false}
   CTA_AI_MODEL_PRICES: ${CTA_AI_MODEL_PRICES:-}
   CTA_AI_DEFAULT_MONTHLY_BUDGET_USD: ${CTA_AI_DEFAULT_MONTHLY_BUDGET_USD:-}
