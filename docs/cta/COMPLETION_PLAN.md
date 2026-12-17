@@ -91,3 +91,37 @@ Same rules as phase 1 (above, and `INSTRUCTIONS.md`): one branch and one draft P
 
 Left out of phase 2, with reasons: voice calling and call recording (R-6.6, R-8.1-4: no CTA use, needs Twilio Voice or Exotel accounts); WeChat and WeCom live use (needs a China entity and a PIPL review); Gmail, Microsoft 365 and calendar wrappers (Twenty syncs these; CTA uses Zoho); a customer portal and self-service forms (no CTA use); a visual workflow editor (Twenty ships one upstream); retrieval with embeddings and a provider-neutral eval suite in CI (needs the Anthropic key first); regional launch packs beyond India.
 
+
+## Where it stands at the end of phase 2 (17 December 2026)
+
+Every phase 2 slice is built, each on its own draft PR stacked on the one before, from #29 (C13) to #37 (C21); `cta/b30-phase-2-close` (#37) holds the whole CRM. Nothing is merged, deployed or switched on.
+
+| Slice | PR | What was built |
+|---|---|---|
+| C13 | #29 | This phase 2 plan |
+| C14 | #30 | Enquiries from the CTA website form and a partner API: spam, origin, size and rate limits with reasons, duplicates answered once, attribution and consent kept, same classifier and duplicate check as mail; off by default |
+| C15 | #31 | Forecast category, monthly quota per owner, close reasons required on win or loss, stage gates; win rate and weighted pipeline with stated formulas in the weekly report |
+| C16 | #32 | Parent and child companies (group buyers) with loop checks and roll-ups, buying roles on deals, account health with its definition and freshness, tags |
+| C17 | #33 | Contact lists and saved segments, versioned email templates with preview and internal test sends, approved campaigns, unsubscribe, delivery reporting without pixels, and the INSTRUCTIONS §5 rules on every external email (20 a day from info@, ListClean Valid only, never guessed, never from mail@) |
+| C18 | #34 | Product document library (COA, MSDS, spec sheets, certificates) with versions, review, audience and expiry; unreviewed or expired documents cannot go on a quotation; expiring documents in the daily digest |
+| C19 | #35 | Scoped service keys for agents, version checks on engine writes, an audit trail, and approvals bound to the exact arguments |
+| C20 | #36 | Pause and resume by workspace, channel, sender or campaign; operator status; send settings saved as immutable versions with a change preview |
+| C21 | #37 | Erasure now covers web-form and API enquiry records (migration 0013) and phones typed with spaces; requirements map, build status and release registry brought up to date; every `planned` row says why |
+
+In `requirements-to-tests.md` at the end of phase 2: 32 rows `tested`, 100 `partial`, 18 `planned` (each with its reason), 9 `upstream`, 1 `out-of-scope`.
+
+What is left, and whose:
+
+| What | Whose |
+|---|---|
+| Merging the stacked PRs #29 to #37 into `main`, in that order | Anish |
+| Turning on the live switches (outbound email, website and partner enquiries, campaigns, AI), one at a time after a test | Anish |
+| An ESP sender for campaign mail (ZeptoMail or SES account, domain verification) | Anish |
+| ListClean results on contacts before the first external email | Anish |
+| Agent keys: which agents get which scopes, made with `yarn agent-keys` on the host | Anish |
+| Host and DNS for the CRM (approval of `docs/cta/deploy/DEPLOYMENT_PLAN.md`) | Anish |
+| The Anthropic key, model prices and a monthly budget on the worker host | Anish |
+| Read access to mail@ for the server (Zoho IMAP app password or Zoho OAuth) | Anish |
+| The one review sitting on the 50-mail sheet (the M2 gate) | Anish |
+
+Still `planned` on purpose, with the reason in each row: voice calling and recording, WeChat and WeCom live use, WhatsApp-only features, Gmail and Microsoft 365 sync and Google provenance, Twenty's own workflow editor, retrieval with embeddings, Zoho OAuth, and two-way sync with a second system of record (waits on the ERP decision).
