@@ -130,6 +130,7 @@ const resolveOpportunityId = async (
       companyId,
       pointOfContactId: contactId,
       stage: 'NEW',
+      ...(typeof enquiry.assignedTo === 'string' && enquiry.assignedTo.trim() !== '' ? { salesOwner: enquiry.assignedTo.trim() } : {}),
     });
 
     return created.id;
