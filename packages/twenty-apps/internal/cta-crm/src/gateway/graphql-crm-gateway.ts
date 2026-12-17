@@ -35,7 +35,7 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   emailCampaign: { singular: 'emailCampaign', plural: 'emailCampaigns', selection: 'id name status templateVersionKey listKey senderConnectionId scheduledAt approvalHash approvedBy approvedAt queuedAt sendSummary statusNote' },
   productDocument: { singular: 'productDocument', plural: 'productDocuments', selection: 'id name documentType certificateScheme lotNumber file { fileId label extension } status audience validUntil version seriesKey versionKey submittedBy submittedAt reviewedBy reviewedAt approvedHash supersededAt supersededBy statusNote stageVersion productId createdAt' },
   productDocumentLink: { singular: 'productDocumentLink', plural: 'productDocumentLinks', selection: 'id name linkKey documentVersionKey linkedBy linkedAt documentId quotationId serviceCaseId' },
-  commandLog: { singular: 'commandLog', plural: 'commandLogs', selection: 'id name status command commandArguments risk preview actor planner model expiresAt undo conversation createdAt' },
+  commandLog: { singular: 'commandLog', plural: 'commandLogs', selection: 'id name status command commandArguments risk preview actor planner model expiresAt undo conversation approvalBinding createdAt' },
   serviceCase: {
     singular: 'serviceCase',
     plural: 'serviceCases',

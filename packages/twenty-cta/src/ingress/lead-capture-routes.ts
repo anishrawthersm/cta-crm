@@ -13,7 +13,7 @@ import {
   type LeadRefusalCode,
 } from '../domain/lead-capture/web-enquiry.js';
 import type { Logger } from '../platform/logging/logger.js';
-import { isAuthorized } from './internal-api-routes.js';
+import { auditInternalCall, authorizeInternalCall, type Principal } from './internal-access.js';
 
 export const PUBLIC_ENQUIRIES_PATH = '/public/enquiries';
 export const API_ENQUIRIES_PATH = '/internal/v1/enquiries';
@@ -32,7 +32,7 @@ const REFUSAL_STATUS: Record<LeadRefusalCode, number> = {
   RATE_LIMITED_EMAIL: 429,
 };
 
-export type LeadCaptureContext = { pool: Pool; logger: Logger; environment: Record<string, string | undefined> };
+export type LeadCaptureContext = { pool: Pool; logger: Logger; environment: Record<string, string | undefined>; correlationId: string; now?: () => Date };
 
 const positiveNumber = (value: string | undefined, fallback: number) => {
   const parsed = Number(value);
@@ -67,10 +67,35 @@ const header = (request: IncomingMessage, name: string) => {
 
 // Spec R-2.2-1: the website form (public, switched off by default) and partner systems (internal
 // token) both end up as one crm.lead.captured event, which the worker hands to the CRM app.
-export const handleLeadCaptureRoute = async (request: IncomingMessage, response: ServerResponse, path: string, { pool, logger, environment }: LeadCaptureContext): Promise<boolean> => {
+// Partner calls (enquiries:write) are audited like every internal API call; the public form is not.
+export const handleLeadCaptureRoute = async (request: IncomingMessage, response: ServerResponse, path: string, context: LeadCaptureContext): Promise<boolean> => {
   if (path !== PUBLIC_ENQUIRIES_PATH && path !== API_ENQUIRIES_PATH) {
     return false;
   }
+  const outcome: { reply?: PendingReply; principal?: Principal; workspaceId?: string } = {};
+  await decideLead(request, path, context, outcome);
+  const reply = outcome.reply ?? { status: 500, body: { status: 'refused', code: 'INTERNAL_ERROR' }, headers: {} };
+  if (outcome.principal !== undefined && outcome.workspaceId !== undefined) {
+    await auditInternalCall({
+      pool: context.pool, logger: context.logger, workspaceId: outcome.workspaceId, principal: outcome.principal, correlationId: context.correlationId,
+      action: 'enquiries.create', method: request.method ?? 'POST', path, status: reply.status,
+      code: typeof reply.body?.code === 'string' ? reply.body.code : null,
+      targetId: typeof reply.body?.submissionId === 'string' ? reply.body.submissionId : null,
+    });
+  }
+  response.writeHead(reply.status, { 'x-correlation-id': context.correlationId, ...reply.headers });
+  response.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));
+  return true;
+};
+
+type PendingReply = { status: number; body?: Record<string, unknown>; headers: Record<string, string> };
+
+const decideLead = async (
+  request: IncomingMessage,
+  path: string,
+  { pool, logger, environment, now = () => new Date() }: LeadCaptureContext,
+  outcome: { reply?: PendingReply; principal?: Principal; workspaceId?: string },
+): Promise<void> => {
   const channel: LeadChannel = path === PUBLIC_ENQUIRIES_PATH ? 'website' : 'api';
   const allowedOrigins = (environment.CTA_WEB_ENQUIRY_ALLOWED_ORIGINS ?? '').split(',').map((origin) => origin.trim().toLowerCase().replace(/\/+$/, '')).filter(Boolean);
   const origin = header(request, 'origin');
@@ -80,8 +105,7 @@ export const handleLeadCaptureRoute = async (request: IncomingMessage, response:
       : {};
 
   const send = (status: number, body: Record<string, unknown>, extra: Record<string, string> = {}) => {
-    response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...corsHeaders, ...extra });
-    response.end(JSON.stringify(body));
+    outcome.reply = { status, body, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...corsHeaders, ...extra } };
   };
   const refuse = (code: LeadRefusalCode, extra: { detail?: string[]; retryAfterSeconds?: number } = {}) =>
     send(REFUSAL_STATUS[code], { status: 'refused', code, ...(extra.detail === undefined ? {} : { detail: extra.detail }) }, extra.retryAfterSeconds === undefined ? {} : { 'retry-after': String(extra.retryAfterSeconds) });
@@ -89,32 +113,37 @@ export const handleLeadCaptureRoute = async (request: IncomingMessage, response:
   const enabled = (channel === 'website' ? environment.CTA_WEB_ENQUIRY_ENABLED : environment.CTA_API_ENQUIRY_ENABLED) === 'true';
   if (!enabled) {
     refuse('DISABLED');
-    return true;
+    return;
   }
 
   if (channel === 'website' && request.method === 'OPTIONS') {
-    response.writeHead(corsHeaders['access-control-allow-origin'] === undefined ? 403 : 204, {
-      ...corsHeaders,
-      'access-control-allow-methods': 'POST',
-      'access-control-allow-headers': 'content-type',
-      'access-control-max-age': '600',
-    });
-    response.end();
-    return true;
+    outcome.reply = {
+      status: corsHeaders['access-control-allow-origin'] === undefined ? 403 : 204,
+      headers: { ...corsHeaders, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' },
+    };
+    return;
   }
   if (request.method !== 'POST') {
     send(405, { status: 'refused', code: 'METHOD_NOT_ALLOWED' }, { allow: 'POST' });
-    return true;
+    return;
   }
 
-  if (channel === 'api' && !isAuthorized(request, environment.CTA_INTERNAL_API_TOKEN)) {
-    refuse('UNAUTHORIZED');
-    return true;
-  }
   const workspace = z.uuid().safeParse(channel === 'website' ? environment.CTA_WEB_ENQUIRY_WORKSPACE_ID : header(request, 'x-cta-workspace-id'));
+  if (channel === 'api') {
+    const access = await authorizeInternalCall(request, { pool, adminToken: environment.CTA_INTERNAL_API_TOKEN, workspaceId: workspace.success ? workspace.data : undefined, now: now(), scope: 'enquiries:write' });
+    if (access.principal !== undefined && workspace.success) {
+      outcome.principal = access.principal;
+      outcome.workspaceId = workspace.data;
+    }
+    if (!access.ok) {
+      if (access.code === 'WORKSPACE_REQUIRED') refuse('WORKSPACE_NOT_CONFIGURED');
+      else send(access.code === 'SCOPE_REQUIRED' ? 403 : 401, { status: 'refused', code: access.code });
+      return;
+    }
+  }
   if (!workspace.success) {
     refuse('WORKSPACE_NOT_CONFIGURED');
-    return true;
+    return;
   }
   const workspaceId = workspace.data;
   const address =
@@ -129,19 +158,19 @@ export const handleLeadCaptureRoute = async (request: IncomingMessage, response:
 
   const rawBody = await readBody(request, positiveNumber(environment.CTA_WEB_ENQUIRY_MAX_BODY_BYTES, DEFAULT_LEAD_MAX_BODY_BYTES));
   if (rawBody === undefined) {
-    response.setHeader('connection', 'close');
     await refuseAndRecord('BODY_TOO_LARGE');
-    return true;
+    (outcome.reply as PendingReply).headers.connection = 'close';
+    return;
   }
   if (channel === 'website' && !isOriginAllowed(origin, header(request, 'referer'), allowedOrigins)) {
     await refuseAndRecord('ORIGIN_NOT_ALLOWED');
-    return true;
+    return;
   }
 
   const parsed = parseLeadBody(channel, header(request, 'content-type'), rawBody, environment.CTA_WEB_ENQUIRY_CONSENT_TEXT_VERSION);
   if (!parsed.ok) {
     await refuseAndRecord(parsed.code, parsed.detail);
-    return true;
+    return;
   }
 
   const decision: LeadDecision = await submitLead(pool, workspaceId, {
@@ -156,8 +185,7 @@ export const handleLeadCaptureRoute = async (request: IncomingMessage, response:
   logger.info('Enquiry submission decided', { workspaceId, channel, outcome: decision.outcome, code: decision.code });
   if (decision.outcome === 'refused') {
     refuse(decision.code, decision.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: decision.retryAfterSeconds });
-    return true;
+    return;
   }
   send(decision.outcome === 'accepted' ? 202 : 200, { status: decision.outcome, code: decision.code, submissionId: decision.submissionId });
-  return true;
 };

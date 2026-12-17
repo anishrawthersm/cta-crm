@@ -17,6 +17,7 @@ export const APPLICATION_VARIABLE_IDS = {
   campaignSenderConnectionId: '89e13590-b5a8-43ba-b2ca-f676e0c4b44c',
   campaignTestRecipients: '9209048a-455a-4152-9e85-72d7186e37ea',
   campaignMaxAudience: '7d936be6-5e75-4f37-a108-70c5c16e2d17',
+  commandActorLimits: '27908343-86e3-449e-86ea-1bdd837067d2',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 

@@ -27,5 +27,6 @@ export default defineObject({
     dateTimeField({ universalIdentifier: 'ec60241f-fa85-4e4a-b63e-dbaea3004fac', name: 'expiresAt', label: 'Proposal expires', icon: 'IconHourglass' }),
     rawJsonField({ universalIdentifier: '8fae7e8e-884d-4fad-86ad-b3f153701ebf', name: 'undo', label: 'Undo', icon: 'IconArrowBackUp' }),
     rawJsonField({ universalIdentifier: 'dc149d1f-fa70-4aea-8811-ac2d0aebb083', name: 'conversation', label: 'Conversation', icon: 'IconMessages' }),
+    rawJsonField({ universalIdentifier: '1fc311a4-7012-4a0a-be3b-38cfb0d82f7a', name: 'approvalBinding', label: 'Approval binding', icon: 'IconLock', description: 'Hash of the previewed arguments, the record revision and the expiry; a yes must match all three' }),
   ],
 });
