@@ -104,5 +104,13 @@ export default defineApplication({
       type: FieldType.NUMBER,
       value: 90,
     },
+    CTA_SALES_QUOTAS_INR: {
+      universalIdentifier: APPLICATION_VARIABLE_IDS.salesQuotasInr,
+      label: 'Monthly sales quotas (INR, JSON)',
+      description: 'Quota per sales owner per month, e.g. {"default": {"Gagana": 500000}, "2027-01": {"Gagana": 600000}}. A month entry overrides default. Empty = no quotas.',
+      isSecret: false,
+      type: FieldType.TEXT,
+      value: '',
+    },
   },
 });

@@ -14,7 +14,9 @@ export type CrmObjectName =
   | 'sequence'
   | 'sequenceEnrollment'
   | 'task'
-  | 'commandLog';
+  | 'commandLog'
+  | 'buyingRole'
+  | 'interaction';
 
 export type CrmRecord = { id: string } & Record<string, unknown>;
 

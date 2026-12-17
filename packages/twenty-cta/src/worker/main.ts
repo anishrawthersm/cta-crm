@@ -52,7 +52,7 @@ const buildPublisher = (): EventPublisher => {
       apiUrl,
       apiKey,
       routePath: '/s/enquiries/ingest',
-      accepts: (envelope) => envelope.type === 'comm.message.received' && envelope.data.channel === 'email',
+      accepts: (envelope) => (envelope.type === 'comm.message.received' && envelope.data.channel === 'email') || envelope.type === 'crm.lead.captured',
     });
     publishers.push(aiGateway === undefined ? appRoute : createAiEnrichingPublisher(appRoute, aiGateway, logger));
   }

@@ -25,7 +25,10 @@ export const PARTY_SOURCES = [
   ['OTHER', 'Other', 'gray'],
 ] as const satisfies readonly SelectOptionSpec[];
 
-export const ENQUIRY_SOURCES = PARTY_SOURCES.filter(([value]) => value !== 'IMPORT');
+export const ENQUIRY_SOURCES = [
+  ...PARTY_SOURCES.filter(([value]) => value !== 'IMPORT'),
+  ['API', 'Partner API', 'purple'],
+] as const satisfies readonly SelectOptionSpec[];
 
 export const EMAIL_VERIFICATION_STATUSES = [
   ['UNVERIFIED', 'Not verified', 'gray'],
@@ -213,9 +216,41 @@ export const INTERACTION_DIRECTIONS = [
   ['OUTBOUND', 'Outbound', 'green'],
 ] as const satisfies readonly SelectOptionSpec[];
 
+// Who a person is on one deal; the same person can hold a different role on another deal.
+export const BUYING_ROLES = [
+  ['DECISION_MAKER', 'Decision maker', 'purple'],
+  ['TECHNICAL_QA', 'Technical or QA (approves the COA)', 'turquoise'],
+  ['PROCUREMENT', 'Procurement (signs the PO)', 'blue'],
+  ['FINANCE', 'Finance', 'green'],
+  ['USER', 'User', 'sky'],
+  ['INFLUENCER', 'Influencer', 'orange'],
+  ['OTHER', 'Other', 'gray'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const HEALTH_BANDS = [
+  ['HEALTHY', 'Healthy', 'green'],
+  ['WATCH', 'Watch', 'yellow'],
+  ['AT_RISK', 'At risk', 'red'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const COMPANY_TAGS = [
+  ['KEY_ACCOUNT', 'Key account', 'purple'],
+  ['NUTRACEUTICAL', 'Nutraceutical', 'green'],
+  ['PHARMA', 'Pharma', 'blue'],
+  ['FOOD_AND_BEVERAGE', 'Food and beverage', 'orange'],
+  ['COSMETICS', 'Cosmetics', 'pink'],
+  ['AYURVEDA', 'Ayurveda', 'turquoise'],
+  ['DISTRIBUTOR', 'Distributor or trader', 'gray'],
+  ['EXPORT', 'Export buyer', 'sky'],
+  ['DOMESTIC', 'Domestic buyer', 'yellow'],
+  ['SAMPLES_ONLY', 'Samples only so far', 'red'],
+] as const satisfies readonly SelectOptionSpec[];
+
 type ValueOf<TSpecs extends readonly SelectOptionSpec[]> = TSpecs[number][0];
 
 export type EnquiryStatus = ValueOf<typeof ENQUIRY_STATUSES>;
 export type QuotationStatus = ValueOf<typeof QUOTATION_STATUSES>;
 export type QuantityUnit = ValueOf<typeof QUANTITY_UNITS>;
 export type Incoterm = ValueOf<typeof INCOTERMS>;
+export type BuyingRole = ValueOf<typeof BUYING_ROLES>;
+export type HealthBand = ValueOf<typeof HEALTH_BANDS>;

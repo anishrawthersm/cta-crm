@@ -11,7 +11,7 @@ import { webhookHeaders } from './webhook-signature.js';
 
 export const MAX_WEBHOOK_ATTEMPTS = 8;
 // Message bodies and addresses stay inside unless a subscription is allowed to see them.
-const CONTENT_KEYS = new Set(['text', 'html', 'body', 'subject', 'from', 'to', 'cc', 'replyTo', 'attachments', 'media']);
+const CONTENT_KEYS = new Set(['text', 'html', 'body', 'subject', 'from', 'to', 'cc', 'replyTo', 'attachments', 'media', 'contact', 'enquiry']);
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 

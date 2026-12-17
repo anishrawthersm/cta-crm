@@ -1,11 +1,20 @@
 import type { CrmRecord } from './crm-gateway.type';
+import { buildPipelineFigures, STAGE_PROBABILITY, type PipelineFigures, type SalesQuotas } from './pipeline-forecast';
 import { quoteValueInr } from './quote-approval-threshold';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const OPEN_QUOTE_STATUSES = ['PENDING_APPROVAL', 'APPROVED', 'SENT'];
 const OPEN_ENQUIRY_STATUSES = ['NEW', 'QUALIFIED', 'QUOTED'];
 
-export type WeeklyReportInput = { now: Date; enquiries: CrmRecord[]; quotations: CrmRecord[]; fxRatesToInr: Readonly<Record<string, number>> };
+export type WeeklyReportInput = {
+  now: Date;
+  enquiries: CrmRecord[];
+  quotations: CrmRecord[];
+  fxRatesToInr: Readonly<Record<string, number>>;
+  opportunities?: CrmRecord[];
+  salesQuotas?: SalesQuotas;
+  quotaErrors?: string[];
+};
 
 export type WeeklyReportFigures = {
   periodStart: string;
@@ -15,6 +24,7 @@ export type WeeklyReportFigures = {
   quotations: { sent: number; won: number; lost: number; expired: number; wonValueInr: number; lostValueInr: number; winRate: number | null; lostReasons: Record<string, number> };
   pipeline: { open: number; valueInr: number; unvalued: number; byStatus: Record<string, { count: number; valueInr: number }> };
   owners: Record<string, number>;
+  deals: PipelineFigures;
 };
 
 const inPeriod = (value: unknown, start: number, end: number) => {
@@ -28,10 +38,9 @@ const count = (target: Record<string, number>, key: string) => {
 const label = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : fallback);
 const inr = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
 const percent = (value: number | null) => (value === null ? 'n/a' : `${Math.round(value * 100)} %`);
-
 // Spec R-1-1 manager view and AC-16: funnel, win/loss and pipeline for the last seven days, with
 // non-INR quotes valued at the rates set on the day the report runs.
-export const buildWeeklyFigures = ({ now, enquiries, quotations, fxRatesToInr }: WeeklyReportInput): WeeklyReportFigures => {
+export const buildWeeklyFigures = ({ now, enquiries, quotations, fxRatesToInr, opportunities = [], salesQuotas = {} }: WeeklyReportInput): WeeklyReportFigures => {
   const end = now.getTime();
   const start = end - 7 * DAY_MS;
   const received = enquiries.filter((enquiry) => inPeriod(enquiry.receivedAt ?? enquiry.createdAt, start, end));
@@ -92,6 +101,7 @@ export const buildWeeklyFigures = ({ now, enquiries, quotations, fxRatesToInr }:
     },
     pipeline: { open: open.length, valueInr: Object.values(byStatus).reduce((sum, entry) => sum + entry.valueInr, 0), unvalued, byStatus },
     owners,
+    deals: buildPipelineFigures({ now, opportunities, fxRatesToInr, quotas: salesQuotas }),
   };
 };
 
@@ -101,6 +111,47 @@ const lines = (record: Record<string, number>, empty = 'None.') =>
     : Object.entries(record)
         .sort(([leftKey, left], [rightKey, right]) => right - left || leftKey.localeCompare(rightKey))
         .map(([key, value]) => `- ${key}: ${value}`);
+
+const STAGE_LABELS: Record<string, string> = { NEW: 'New', SCREENING: 'Screening', MEETING: 'Meeting', PROPOSAL: 'Proposal' };
+
+// R-10-1: every deal figure carries its definition next to it.
+const dealLines = (deals: PipelineFigures, quotaErrors: string[]) => {
+  const { winRate, pipeline, forecast, attainment } = deals;
+  const probabilities = Object.entries(STAGE_PROBABILITY).map(([stage, probability]) => `${STAGE_LABELS[stage] ?? stage} ${percent(probability)}`).join(', ');
+
+  return [
+    '## Deals',
+    `Win rate this week: ${winRate.won} won of ${winRate.won + winRate.lost} closed by count (${percent(winRate.byCount)}); ${inr(winRate.wonValueInr)} won of ${inr(winRate.wonValueInr + winRate.lostValueInr)} by value (${percent(winRate.byValue)}).`,
+    '_Win rate = deals won ÷ (deals won + deals lost), counting deals closed in the last 7 days; by value it uses each deal amount in INR. Open deals are left out._',
+    ...(winRate.unvalued === 0 ? [] : [`${winRate.unvalued} closed deals have no amount or exchange rate and are left out of the value rate.`]),
+    ...(winRate.lost === 0 ? [] : ['### Why deals were lost', ...lines(winRate.lostReasons)]),
+    '',
+    `### Weighted pipeline: ${inr(pipeline.weightedInr)} (${pipeline.open} open deals worth ${inr(pipeline.valueInr)})`,
+    `_Weighted pipeline = sum over open deals of amount in INR × stage probability (${probabilities})._`,
+    ...(Object.keys(pipeline.byStage).length === 0
+      ? ['None.']
+      : Object.entries(pipeline.byStage).map(([stage, entry]) => `- ${STAGE_LABELS[stage] ?? stage}: ${entry.count} (${inr(entry.valueInr)}, weighted ${inr(entry.weightedInr)})`)),
+    ...(pipeline.unvalued === 0 ? [] : [`${pipeline.unvalued} open deals have no amount or exchange rate and are not valued.`]),
+    '',
+    `### Forecast for ${forecast.month}`,
+    '_Forecast = open deals with a close date on or before the end of the month (overdue ones included) by forecast category, plus CLOSED = deals won in the month. A deal’s category is its owner’s override where set, otherwise from its stage: Proposal = BEST_CASE, earlier stages = PIPELINE._',
+    ...Object.entries(forecast.byCategory).map(([category, entry]) => `- ${category}: ${entry.count} (${inr(entry.valueInr)})`),
+    ...(forecast.undated === 0 ? [] : [`${forecast.undated} open deals have no close date and are left out of the forecast.`]),
+    ...(forecast.unvalued === 0 ? [] : [`${forecast.unvalued} forecast deals have no amount or exchange rate and are counted at ₹0.`]),
+    '',
+    `### Quota attainment for ${attainment.month}`,
+    '_Attainment = value in INR of deals won in the month (by close date, India time) ÷ the owner’s monthly quota (CTA_SALES_QUOTAS_INR)._',
+    ...(Object.keys(attainment.owners).length === 0
+      ? ['No quotas set and no deals won this month.']
+      : Object.entries(attainment.owners)
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([owner, entry]) => `- ${owner}: ${inr(entry.wonInr)} of ${entry.quotaInr === null ? 'no quota' : inr(entry.quotaInr)} (${percent(entry.attainment)})`)),
+    ...(attainment.undatedWins === 0 ? [] : [`${attainment.undatedWins} won deals have no close date and are not counted toward any month.`]),
+    ...(attainment.unvaluedWins === 0 ? [] : [`${attainment.unvaluedWins} deals won this month have no amount or exchange rate and are counted at ₹0.`]),
+    ...(quotaErrors.length === 0 ? [] : [`Quota settings were not all read: ${quotaErrors.join('; ')}.`]),
+    '',
+  ];
+};
 
 export const buildWeeklyReport = (input: WeeklyReportInput) => {
   const figures = buildWeeklyFigures(input);
@@ -128,6 +179,7 @@ export const buildWeeklyReport = (input: WeeklyReportInput) => {
     ...(Object.keys(figures.pipeline.byStatus).length === 0 ? ['None.'] : Object.entries(figures.pipeline.byStatus).map(([status, entry]) => `- ${status}: ${entry.count} (${inr(entry.valueInr)})`)),
     ...(figures.pipeline.unvalued === 0 ? [] : [`${figures.pipeline.unvalued} open quotes have no price, quantity or exchange rate and are not valued.`]),
     '',
+    ...dealLines(figures.deals, input.quotaErrors ?? []),
     '## Open enquiries by owner',
     ...lines(figures.owners),
     '',
