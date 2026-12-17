@@ -20,6 +20,11 @@ if (-not (Test-Path $EnvFile)) {
   "CTA_INTERNAL_API_TOKEN=$(-join ($bytes | ForEach-Object { $_.ToString('x2') }))" | Set-Content -Encoding ascii $EnvFile
 }
 if (-not (Select-String -Path $EnvFile -Pattern '^TWENTY_DEV_TOKEN=' -Quiet)) { "TWENTY_DEV_TOKEN=$DevToken" | Add-Content -Encoding ascii $EnvFile }
+# Local key for encrypting stored payloads; the engine image refuses to start without one.
+if (-not (Select-String -Path $EnvFile -Pattern '^CTA_PAYLOAD_ENCRYPTION_KEYS=' -Quiet)) {
+  $keyBytes = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Fill($keyBytes)
+  "CTA_PAYLOAD_ENCRYPTION_KEYS=demo1:$([Convert]::ToBase64String($keyBytes))" | Add-Content -Encoding ascii $EnvFile
+}
 $InternalToken = ((Get-Content $EnvFile | Where-Object { $_ -like 'CTA_INTERNAL_API_TOKEN=*' }) -split '=', 2)[1]
 
 Write-Host '1/5 Starting Twenty and the CTA engine (first run downloads images, ~5-10 minutes)...'
