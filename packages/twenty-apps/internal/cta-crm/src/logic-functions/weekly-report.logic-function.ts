@@ -2,6 +2,7 @@ import { defineLogicFunction } from 'twenty-sdk/define';
 
 import { LOGIC_FUNCTION_IDS } from 'src/constants/universal-identifiers';
 import { planDigestEmails } from 'src/domain/digest-email';
+import { parseSalesQuotas } from 'src/domain/pipeline-forecast';
 import { buildWeeklyReport } from 'src/domain/weekly-report';
 import { GraphqlCrmGateway } from 'src/gateway/graphql-crm-gateway';
 import { createCtaEmailQueue } from 'src/logic-functions/queue-email-via-cta';
@@ -11,11 +12,15 @@ import { readQuotePolicySettings } from 'src/logic-functions/read-app-settings';
 const handler = async () => {
   const gateway = new GraphqlCrmGateway();
   const now = new Date();
+  const { quotas, errors } = parseSalesQuotas(process.env.CTA_SALES_QUOTAS_INR);
   const report = buildWeeklyReport({
     now,
     enquiries: await gateway.listRecords('enquiry', 2000),
     quotations: await gateway.listRecords('quotation', 2000),
     fxRatesToInr: readQuotePolicySettings().fxRatesToInr,
+    opportunities: await gateway.listRecords('opportunity', 2000),
+    salesQuotas: quotas,
+    quotaErrors: errors,
   });
   const existing = await gateway.findOneBy('note', 'title', report.title);
   const data = { title: report.title, bodyV2: { markdown: report.markdown } };
@@ -32,7 +37,7 @@ const handler = async () => {
 export default defineLogicFunction({
   universalIdentifier: LOGIC_FUNCTION_IDS.weeklyReport,
   name: 'weekly-report',
-  description: 'Writes the weekly manager report: enquiry funnel, quotes won and lost, open pipeline in INR, load per owner',
+  description: 'Writes the weekly manager report: enquiry funnel, quotes and deals won and lost, weighted pipeline, forecast and quota attainment in INR, load per owner',
   timeoutSeconds: 120,
   handler,
   // Monday 08:30 IST.

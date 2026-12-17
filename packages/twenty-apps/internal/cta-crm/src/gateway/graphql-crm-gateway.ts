@@ -14,8 +14,8 @@ const capitalize = (value: string) => `${value.charAt(0).toUpperCase()}${value.s
 const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   company: { singular: 'company', plural: 'companies', selection: 'id name domainName { primaryLinkUrl } gstin partyType tier aiSummary createdAt' },
   person: { singular: 'person', plural: 'people', selection: 'id name { firstName lastName } emails { primaryEmail } phones { primaryPhoneNumber } companyId' },
-  opportunity: { singular: 'opportunity', plural: 'opportunities', selection: 'id name stage stageVersion amount { amountMicros currencyCode } sourceEnquiryKey companyId' },
-  enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt productId destination' },
+  opportunity: { singular: 'opportunity', plural: 'opportunities', selection: 'id name stage stageVersion amount { amountMicros currencyCode } sourceEnquiryKey companyId closeDate salesOwner forecastCategory forecastSetBy forecastSetAt closeOutcome closeReason closeNote closedAt' },
+  enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt productId destination assignedTo' },
   quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId sentAt moqKg incotermPlace leadTimeDays submittedBy approvedBy approvedTermsHash acceptedTerms acceptedTermsHash productId followUpScore followUpReason enquiry { buyer { name tier } }' },
   product: { singular: 'product', plural: 'products', selection: 'id name extractSpec botanical standardMoqKg' },
   supplierQuote: { singular: 'supplierQuote', plural: 'supplierQuotes', selection: 'id name sourceReference pricePerKg { amountMicros currencyCode } quotedOn productId supplierId' },

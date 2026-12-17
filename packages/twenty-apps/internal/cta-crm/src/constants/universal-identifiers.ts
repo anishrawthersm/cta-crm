@@ -13,6 +13,7 @@ export const APPLICATION_VARIABLE_IDS = {
   digestRecipients: 'a5c51a3b-88fe-4d60-a692-a7e7f0e5add4',
   routingRules: 'cb892a53-4bef-45ef-82c9-ce8078bd7db5',
   digestSenderConnectionId: 'fe73660b-1894-48b2-baa5-b78ff56524b5',
+  salesQuotasInr: '1486ceca-3198-4706-bd4d-900407331188',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 
@@ -96,6 +97,14 @@ export const STANDARD_OBJECT_FIELD_IDS = {
   companyAiSummaryAt: '2e424f14-21d5-4abc-a31e-ce75cc5e64ae',
   companyAiSummarySource: '90a8da28-9398-4d5a-ba76-f285276006f9',
   opportunityStageVersion: '6d4bc08a-44eb-40ba-a9fe-c763c1fea64e',
+  opportunityForecastCategory: 'd73fa0ca-8e42-4ae5-acbe-c13bcaab9593',
+  opportunityForecastSetBy: '39fd0e03-722c-4c48-90d3-29a647469a93',
+  opportunityForecastSetAt: '277e0d24-9d3e-4fe5-8c63-681eb596f557',
+  opportunityCloseOutcome: '526c83a6-2164-4104-92ee-ae2c6a8fee24',
+  opportunityCloseReason: '57e23d59-4ea5-42b2-85ea-a676992859ff',
+  opportunityCloseNote: '93e20444-cd68-4528-9957-4a5e5d5f919e',
+  opportunityClosedAt: '441e001d-0adf-4041-ba43-8e66c67d18e0',
+  opportunitySalesOwner: 'e6c68bfd-2f26-4ac2-82b6-81236d6c7a5b',
 } as const;
 
 export const LOGIC_FUNCTION_IDS = {
@@ -121,6 +130,8 @@ export const LOGIC_FUNCTION_IDS = {
   crmHealth: '5e2a7c41-8d3f-4b9e-a1c6-2f7d9e0b4a53',
   weeklyReport: '9a947b68-1540-4d9f-8639-71efc1a4eaa9',
   routeEnquiries: 'd5e93273-37c1-4dd7-b494-2368a4c76c4e',
+  transitionOpportunity: 'af921191-a261-41da-9411-b0d7e0fa00e1',
+  setForecastCategory: 'b7025985-3ca6-48c4-ad10-2babbd29b495',
 } as const;
 
 export const COMMAND_UI_IDS = {
@@ -148,6 +159,7 @@ export const VIEW_IDS = {
   intakeQueue: '3993fabe-ce26-4e85-a44a-ca63b9dbff29',
   slaBreached: 'be7240c4-3b77-4a9d-97db-896f12022b03',
   unassignedEnquiries: '8dd6f3eb-3454-48ab-80a3-2a755e592ac0',
+  openDealsForecast: '213d24e8-b123-4b9c-90c8-9869aac0922c',
 } as const;
 
 export const ENQUIRY_FIELD_IDS = {
@@ -157,4 +169,10 @@ export const ENQUIRY_FIELD_IDS = {
   assignedTo: '186c0552-1eba-4bc6-9b0e-b48e40d776ba',
   assignmentReason: '66033684-267d-49f1-a250-c9724ea0bcf0',
   assignedAt: '3fdcc374-fc23-4825-8b5e-d489ac04d536',
+  utmSource: 'aa5e2651-1e0f-4874-8c6c-c8b4cc39e319',
+  utmMedium: '7bf4c596-3d75-40a1-bd75-a2aaec8ced28',
+  utmCampaign: '2c92ea3b-f172-4653-bd0b-7828037db171',
+  pageUrl: 'd567c9f1-df82-41b5-99c9-29a0386cb3e8',
+  referrerUrl: 'e3eb4cc3-9a48-432f-98aa-b22db1281c98',
+  consentRecord: '084d0ad3-801a-41af-b774-44531a6e3e10',
 } as const;

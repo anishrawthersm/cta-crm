@@ -29,7 +29,7 @@ export const transitionRecord = async (
     return fail('NOT_FOUND', `${policy.objectName} ${input.recordId} not found`);
   }
 
-  const fromStage = String(record[policy.stageField] ?? '');
+  const fromStage = policy.readStage?.(record) ?? String(record[policy.stageField] ?? '');
   const currentVersion = Number(record[policy.versionField] ?? 1);
 
   if (currentVersion !== input.expectedVersion) {
@@ -49,7 +49,8 @@ export const transitionRecord = async (
   }
 
   const merged = { ...record, ...(input.fields ?? {}) };
-  const missingFields = rule.missingFields?.(merged, input) ?? [];
+  const facts = (await policy.loadFacts?.(gateway, merged)) ?? {};
+  const missingFields = rule.missingFields?.(merged, input, facts) ?? [];
 
   if (missingFields.length > 0) {
     return fail('MISSING_REQUIRED_FIELDS', `Fill ${missingFields.join(', ')} before moving to ${input.toStage}`, {
@@ -66,7 +67,7 @@ export const transitionRecord = async (
     {
       ...(input.fields ?? {}),
       ...(rule.patch?.(merged, input, now) ?? {}),
-      [policy.stageField]: input.toStage,
+      ...(policy.writeStage?.(input.toStage) ?? { [policy.stageField]: input.toStage }),
       [policy.versionField]: nextVersion,
     },
   );
