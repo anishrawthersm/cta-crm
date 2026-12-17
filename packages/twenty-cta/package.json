@@ -28,7 +28,8 @@
     "data:replay-erasures": "tsx src/platform/governance/data-governance.cli.ts replay",
     "keys:report": "tsx src/platform/governance/data-governance.cli.ts report",
     "keys:reencrypt": "tsx src/platform/governance/data-governance.cli.ts reencrypt",
-    "agent-keys": "tsx src/platform/service-keys/service-keys.cli.ts"
+    "agent-keys": "tsx src/platform/service-keys/service-keys.cli.ts",
+    "controls": "tsx src/platform/operator/operator-controls.cli.ts"
   },
   "dependencies": {
     "imapflow": "^2.12.2",

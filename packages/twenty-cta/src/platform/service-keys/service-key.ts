@@ -10,6 +10,7 @@ export const SERVICE_KEY_SCOPES = [
   'webhooks:manage',
   'ai:use',
   'audit:read',
+  'controls:manage',
 ] as const;
 
 export type ServiceKeyScope = (typeof SERVICE_KEY_SCOPES)[number];

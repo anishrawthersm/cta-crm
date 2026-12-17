@@ -9,6 +9,8 @@ import { checkContactEligibility } from '../../domain/consent/consent-ledger.js'
 import { normalizePhoneE164 } from '../../domain/consent/contact-point-key.js';
 import { withRoutingTransaction, withTenantTransaction } from '../../platform/database/tenant-transaction.js';
 import type { Logger } from '../../platform/logging/logger.js';
+import { findBlockingPause, PAUSE_RECHECK_MS, pauseReason } from '../../domain/policy/operator-controls.js';
+import { readCurrentSettings } from '../../platform/operator/operator-settings.store.js';
 import { insertOutboxEvents } from '../../platform/outbox/outbox-store.js';
 import { DEFAULT_DAILY_CAP, MAX_SEND_ATTEMPTS, nextIstMidnight } from '../email/email-dispatch.service.js';
 import { isMessagingSenderAdapterKey, MESSAGING_SENDER_CHANNELS } from './messaging-provider-factory.js';
@@ -129,6 +131,10 @@ export const decideMessageDispatch = async (
   const block = (reason: string, state: 'cancelled' | 'suppressed' = 'cancelled'): MessageDispatchDecision => ({ kind: 'block', state, reason });
   const testPhones = (environment.CTA_OUTBOUND_TEST_RECIPIENT_PHONES ?? '').split(',').map((phone) => normalizePhoneE164(phone.trim())).filter((phone): phone is string => phone !== undefined);
   const indian = attempt.recipient.startsWith('+91');
+
+  const fromAddress = typeof attempt.settings.fromAddress === 'string' ? attempt.settings.fromAddress : undefined;
+  const pause = findBlockingPause((await readCurrentSettings(client)).settings, { channel: attempt.channel, fromAddress, connectionId: attempt.connection_id });
+  if (pause !== undefined) return { kind: 'defer', until: new Date(now.getTime() + PAUSE_RECHECK_MS), reason: pauseReason(pause) };
 
   if (environment.CTA_OUTBOUND_MESSAGING_ENABLED !== 'true') return block('outbound_disabled');
   if (!isMessagingSenderAdapterKey(attempt.adapter_key) || MESSAGING_SENDER_CHANNELS[attempt.adapter_key] !== attempt.channel) return block('not_a_sender_for_this_channel');

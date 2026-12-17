@@ -16,7 +16,7 @@ The key is printed once. Copy it into the agent's secret store straight away; th
 
 | Scope | Lets the key |
 |---|---|
-| `read-only` | read health, delivery and message status, campaign reports, AI spend and webhook subscriptions |
+| `read-only` | read health, delivery and message status, campaign reports, AI spend, webhook subscriptions, the operator status and send settings |
 | `enquiries:write` | post partner enquiries (`POST /internal/v1/enquiries`, still off until `CTA_API_ENQUIRY_ENABLED=true`) |
 | `messages:write` | queue emails and WhatsApp or SMS messages (every send rule still applies at dispatch) |
 | `suppressions:write` | add an address to the do-not-contact list |
@@ -24,6 +24,7 @@ The key is printed once. Copy it into the agent's secret store straight away; th
 | `webhooks:manage` | create, read and change webhook subscriptions |
 | `ai:use` | use the AI gateway for command planning and document reading (costs money) |
 | `audit:read` | read the audit trail |
+| `controls:manage` | pause and resume sends, and preview and publish send settings (see `operator-controls.md`) |
 
 Supplier quotes are not an engine scope: agents record them through the app's command layer (`crm-command`) with their Twenty API key, under the approval rules below.
 

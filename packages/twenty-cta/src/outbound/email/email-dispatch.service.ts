@@ -6,13 +6,15 @@ import { z } from 'zod';
 import type { ProviderSubmission } from '../../contracts/channel-adapter.type.js';
 import { createEventEnvelope } from '../../contracts/event-envelope.js';
 import { checkContactEligibility } from '../../domain/consent/consent-ledger.js';
-import { decideCtaCap, isBlockedSender, isCappedSender, isExternalRecipient, istDayStart, judgeExternalRecipient, nextIstMidnight, readCtaSendRules } from '../../domain/policy/cta-send-rules.js';
+import { type CtaSendRules, decideCtaCap, isBlockedSender, isCappedSender, isExternalRecipient, istDayStart, judgeExternalRecipient, nextIstMidnight, readCtaSendRules } from '../../domain/policy/cta-send-rules.js';
+import { effectiveEmailCap, findBlockingPause, PAUSE_RECHECK_MS, pauseReason } from '../../domain/policy/operator-controls.js';
 import { findEmailVerification, recordEmailVerificationsInTransaction, verificationInputSchema } from '../../domain/policy/email-verification-store.js';
 import { findBlockingSuppression } from '../../domain/suppression/suppression-store.js';
 import { createUnsubscribeToken } from '../../domain/suppression/unsubscribe-token.js';
 import type { PayloadCipher } from '../../platform/crypto/payload-cipher.js';
 import { withRoutingTransaction, withTenantTransaction } from '../../platform/database/tenant-transaction.js';
 import type { Logger } from '../../platform/logging/logger.js';
+import { readCurrentSettings } from '../../platform/operator/operator-settings.store.js';
 import { insertOutboxEvents } from '../../platform/outbox/outbox-store.js';
 import { PREFERENCES_PATH, UNSUBSCRIBE_PATH } from '../../ingress/preference-routes.js';
 import type { EmailProvider } from './email-provider.type.js';
@@ -81,7 +83,7 @@ export const getDeliveryAttempt = (pool: Pool, workspaceId: string, attemptId: s
   });
 
 type AttemptRow = {
-  id: string; logical_send_id: string; connection_id: string; purpose: 'transactional' | 'service' | 'marketing'; list_id: string | null;
+  id: string; logical_send_id: string; connection_id: string; purpose: 'transactional' | 'service' | 'marketing'; list_id: string | null; campaign_id: string | null;
   recipient: string; subject: string; body_text: string; attempts: number;
   adapter_key: string; connection_state: string; live_send_enabled: boolean; credential_ref: string | null; settings: Record<string, unknown>;
 };
@@ -134,6 +136,18 @@ export type DispatchOptions = {
 const retryDelayMs = (attempts: number, retryAfterSeconds: number | undefined) =>
   Math.max((retryAfterSeconds ?? 0) * 1000, Math.min(2 ** attempts * 30_000, 3_600_000)) + Math.floor(Math.random() * 5_000);
 
+const COUNTED_STATES = "state NOT IN ('scheduled', 'queued', 'suppressed', 'cancelled', 'definitively_rejected')";
+
+// External mail from the capped senders (info@) dispatched since midnight India time.
+export const countCappedExternalToday = async (client: PoolClient, rules: CtaSendRules, now: Date, excludeAttemptId: string | null = null) => {
+  const { rows } = await client.query<{ sent: string }>(
+    `SELECT count(*) AS sent FROM cta.delivery_attempt
+     WHERE external AND lower(from_address) = ANY($1) AND dispatched_at >= $2 AND id IS DISTINCT FROM $3 AND ${COUNTED_STATES}`,
+    [rules.cappedSenders, istDayStart(now), excludeAttemptId],
+  );
+  return Number(rows[0]?.sent ?? 0);
+};
+
 // Spec §5.2: every gate is checked immediately before dispatch and its result recorded with
 // the policy version. Global and per-sender switches are off by default (INSTRUCTIONS §5).
 export const decideDispatch = async (
@@ -146,9 +160,15 @@ export const decideDispatch = async (
   const block = (reason: string, state: 'cancelled' | 'suppressed' = 'cancelled'): DispatchDecision => ({ kind: 'block', state, reason });
   const testDomains = (environment.CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS ?? '').split(',').map((domain) => domain.trim().toLowerCase()).filter(Boolean);
   const recipientDomain = attempt.recipient.split('@')[1]?.toLowerCase() ?? '';
-  const rules = readCtaSendRules(environment);
+  const operator = (await readCurrentSettings(client)).settings;
+  const environmentRules = readCtaSendRules(environment);
+  const rules = { ...environmentRules, dailyExternalCap: effectiveEmailCap(environmentRules.dailyExternalCap, operator) };
   const fromAddress = typeof attempt.settings.fromAddress === 'string' ? attempt.settings.fromAddress : '';
   const external = isExternalRecipient(attempt.recipient, rules);
+
+  // An owner's pause (R-7-4) holds the send before any other gate can cancel it; it waits, never drops.
+  const pause = findBlockingPause(operator, { channel: 'email', fromAddress, connectionId: attempt.connection_id, campaignId: attempt.campaign_id });
+  if (pause !== undefined) return { kind: 'defer', until: new Date(now.getTime() + PAUSE_RECHECK_MS), reason: pauseReason(pause) };
 
   if (environment.CTA_OUTBOUND_EMAIL_ENABLED !== 'true') return block('outbound_disabled');
   if (!isEmailSenderAdapterKey(attempt.adapter_key)) return block('not_an_email_sender');
@@ -172,10 +192,9 @@ export const decideDispatch = async (
   }
 
   const dayStart = istDayStart(now);
-  const countedStates = "state NOT IN ('scheduled', 'queued', 'suppressed', 'cancelled', 'definitively_rejected')";
   const dailyCap = Number(attempt.settings.dailyCap ?? DEFAULT_DAILY_CAP);
   const { rows } = await client.query<{ sent: string }>(
-    `SELECT count(*) AS sent FROM cta.delivery_attempt WHERE connection_id = $1 AND dispatched_at >= $2 AND id <> $3 AND ${countedStates}`,
+    `SELECT count(*) AS sent FROM cta.delivery_attempt WHERE connection_id = $1 AND dispatched_at >= $2 AND id <> $3 AND ${COUNTED_STATES}`,
     [attempt.connection_id, dayStart, attempt.id],
   );
   if (Number(rows[0]?.sent ?? 0) >= dailyCap) return { kind: 'defer', until: nextIstMidnight(now), reason: 'daily_cap_reached' };
@@ -183,12 +202,7 @@ export const decideDispatch = async (
   if (external && isCappedSender(fromAddress, rules)) {
     // Serialises the count and the claim, so two workers cannot both take the last place.
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended('cta-email-cap:' || $1, 0))", [workspaceId]);
-    const capped = await client.query<{ sent: string }>(
-      `SELECT count(*) AS sent FROM cta.delivery_attempt
-       WHERE external AND lower(from_address) = ANY($1) AND dispatched_at >= $2 AND id <> $3 AND ${countedStates}`,
-      [rules.cappedSenders, dayStart, attempt.id],
-    );
-    const cap = decideCtaCap(Number(capped.rows[0]?.sent ?? 0), rules, now);
+    const cap = decideCtaCap(await countCappedExternalToday(client, rules, now, attempt.id), rules, now);
     if (cap.kind === 'defer') return cap;
   }
 
@@ -242,7 +256,7 @@ export const dispatchDueEmails = async ({
     // Claim one attempt: gates and the move to 'dispatching' commit before the provider call.
     const claimed = await withTenantTransaction(pool, workspaceId, async (client) => {
       const { rows } = await client.query<AttemptRow>(
-        `SELECT d.id, d.logical_send_id, d.connection_id, d.purpose, d.list_id, d.recipient, d.subject, d.body_text, d.attempts,
+        `SELECT d.id, d.logical_send_id, d.connection_id, d.purpose, d.list_id, d.campaign_id, d.recipient, d.subject, d.body_text, d.attempts,
                 c.adapter_key, c.state AS connection_state, c.live_send_enabled, c.credential_ref, c.settings
          FROM cta.delivery_attempt d JOIN cta.channel_connection c ON c.workspace_id = d.workspace_id AND c.id = d.connection_id
          -- greatest(): Postgres keeps microseconds, JS only milliseconds, so a row queued this instant still counts as due.
