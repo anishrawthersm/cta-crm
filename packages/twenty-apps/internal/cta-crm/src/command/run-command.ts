@@ -1,6 +1,7 @@
 import type { CrmRecord } from 'src/domain/crm-gateway.type';
 import { ESCALATION_CONTACT, findExcludedPartyMatch } from 'src/domain/excluded-parties';
 
+import { checkApproval, hashCommandArguments, isApprovalBinding, isCommandPermitted, planRevision, type ApprovalBinding } from './approval-binding';
 import { checkArguments } from './command-args';
 import type { CommandContext, CommandDefinition, CommandOutcome, CommandPlan, UndoInstruction } from './command.types';
 import type { Attachment } from './engine-client';
@@ -12,7 +13,8 @@ export const PROPOSAL_TTL_MS = 30 * 60_000;
 const IMPORT_COMMAND = 'import-sheet';
 const UNDO_COMMAND = 'undo';
 
-export type CommandRequest = { text?: string; attachments?: Attachment[]; confirm?: string; cancel?: string };
+// A confirm by id must carry back the approval that came with the preview (spec R-8.3-3).
+export type CommandRequest = { text?: string; attachments?: Attachment[]; confirm?: string; cancel?: string; approval?: ApprovalBinding };
 
 export type CommandReply = {
   status: 'answered' | 'needs_info' | 'proposed' | 'done' | 'refused' | 'cancelled' | 'menu' | 'failed';
@@ -21,6 +23,7 @@ export type CommandReply = {
   options?: string[];
   risk?: string;
   data?: unknown;
+  approval?: ApprovalBinding & { proposalId: string };
 };
 
 const YES = /^(yes|y|ok|okay|confirm|go ahead|do it|sure|haan|ha|ji)\b/i;
@@ -87,6 +90,8 @@ const planFor = async (command: string, args: Record<string, unknown>, context: 
 
 const riskOf = (command: string, definition: CommandDefinition | undefined) => (command === IMPORT_COMMAND || command === UNDO_COMMAND ? 'write' : (definition?.risk ?? 'read'));
 
+const NOT_PERMITTED = 'This account is not allowed to make that kind of change. Ask Anish to widen it, or have someone who can do it.';
+
 // Answers, asks one question, or stores a proposal; writes run only after confirm (ADR 0009).
 const settle = async (
   context: CommandContext,
@@ -110,41 +115,76 @@ const settle = async (
       await log(context, { ...base, status: 'REFUSED', preview: plan.message.slice(0, 2000) });
       return { status: 'refused', message: plan.message, risk };
     case 'proposal': {
-      const record = await log(context, { ...base, status: 'PROPOSED', preview: plan.preview.slice(0, 2000), expiresAt: expiresAt(context) });
+      if (!isCommandPermitted(context.permissions, context.actor, risk)) {
+        await log(context, { ...base, status: 'REFUSED', preview: NOT_PERMITTED });
+        return { status: 'refused', message: NOT_PERMITTED, risk };
+      }
+      const approval: ApprovalBinding = { argumentsHash: hashCommandArguments(command, checked ?? args), revision: planRevision(plan.preview, risk), expiresAt: expiresAt(context) };
+      const record = await log(context, { ...base, status: 'PROPOSED', preview: plan.preview.slice(0, 2000), expiresAt: approval.expiresAt, approvalBinding: approval });
       const ask = risk === 'external' ? 'This leaves the office. Reply "yes" to go ahead or "no" to cancel.' : 'Reply "yes" to go ahead or "no" to cancel.';
-      return { status: 'proposed', message: `${plan.preview}\n${ask}`, proposalId: record.id, risk };
+      return { status: 'proposed', message: `${plan.preview}\n${ask}`, proposalId: record.id, risk, approval: { proposalId: record.id, ...approval } };
     }
   }
 };
 
-const execute = async (context: CommandContext, pending: Pending): Promise<CommandReply> => {
-  const { plan } = await planFor(pending.command, pending.args, context);
+const cancelWith = (context: CommandContext, record: CrmRecord, note?: string) =>
+  context.gateway.updateRecord('commandLog', record.id, note === undefined ? { status: 'CANCELLED' } : { status: 'CANCELLED', preview: `${String(record.preview ?? '')}\n→ ${note}`.slice(0, 2000) });
+
+// Runs a stored proposal only if the yes matches it exactly: same arguments, records unchanged
+// since the preview, not expired, and the asker still allowed to do it.
+const execute = async (context: CommandContext, record: CrmRecord, presented: ApprovalBinding | undefined): Promise<CommandReply> => {
+  const command = String(record.command);
+  const args = (record.commandArguments as Record<string, unknown>) ?? {};
+  const stored = isApprovalBinding(record.approvalBinding) ? record.approvalBinding : undefined;
+  const check = checkApproval({ presented, stored, storedArgumentsHash: hashCommandArguments(command, args), now: context.now });
+
+  if (!check.ok) {
+    if (check.reason === 'EXPIRED') {
+      await cancelWith(context, record, 'Expired before the yes.');
+      return { status: 'cancelled', message: 'That proposal expired (30 minutes). Please ask again.' };
+    }
+    if (check.reason === 'APPROVAL_MISSING') {
+      return { status: 'refused', message: 'To go ahead, send back the approval that came with the preview (argumentsHash, revision and expiresAt), or answer "yes" in the chat.' };
+    }
+    await cancelWith(context, record, 'Refused: the proposal was changed after it was previewed.');
+    return { status: 'refused', message: 'That proposal was changed after you saw it, so I did nothing. Please give the command again for a fresh preview.' };
+  }
+
+  const { plan, definition } = await planFor(command, args, context);
+  const risk = riskOf(command, definition);
+  if (!isCommandPermitted(context.permissions, context.actor, risk)) {
+    await cancelWith(context, record, 'Refused at execution: not permitted for this account.');
+    return { status: 'refused', message: NOT_PERMITTED, risk };
+  }
   if (plan.kind !== 'proposal') {
-    await context.gateway.updateRecord('commandLog', pending.record.id, { status: 'CANCELLED', preview: 'Records changed before confirmation; ask again.' });
+    await cancelWith(context, record, 'Records changed before confirmation; ask again.');
     return { status: 'cancelled', message: plan.kind === 'answer' ? plan.outcome.message : 'Things changed since I asked. Please give the command again.' };
   }
+  if (planRevision(plan.preview, risk) !== check.stored.revision) {
+    await cancelWith(context, record, 'Records changed since the preview; a fresh preview was made.');
+    const fresh = await settle(context, { text: String(record.name ?? command), command, args, planner: String(record.planner ?? 'rules'), conversation: [] });
+    return { ...fresh, message: `Things changed since I showed you that, so I did nothing yet. Here is the up-to-date version:\n${fresh.message}` };
+  }
+
   try {
     const outcome: CommandOutcome = await plan.execute();
-    await context.gateway.updateRecord('commandLog', pending.record.id, { status: 'DONE', preview: `${plan.preview}\n→ ${outcome.message}`.slice(0, 2000), undo: outcome.undo ?? null });
+    await context.gateway.updateRecord('commandLog', record.id, { status: 'DONE', preview: `${plan.preview}\n→ ${outcome.message}`.slice(0, 2000), undo: outcome.undo ?? null });
     return { status: 'done', message: outcome.message, ...(outcome.data === undefined ? {} : { data: outcome.data }) };
   } catch (error) {
-    await context.gateway.updateRecord('commandLog', pending.record.id, { status: 'FAILED', preview: `${plan.preview}\n→ failed: ${error instanceof Error ? error.message : String(error)}`.slice(0, 2000) });
+    await context.gateway.updateRecord('commandLog', record.id, { status: 'FAILED', preview: `${plan.preview}\n→ failed: ${error instanceof Error ? error.message : String(error)}`.slice(0, 2000) });
     return { status: 'failed', message: 'Something went wrong and nothing was changed. Please try again, or tell the team.' };
   }
 };
 
-const confirmById = async (context: CommandContext, id: string, approve: boolean): Promise<CommandReply> => {
+// A bare "yes" in chat answers the newest preview the asker saw, so it is bound to what was stored then.
+const confirmById = async (context: CommandContext, id: string, approve: boolean, presented: ApprovalBinding | 'stored' | undefined): Promise<CommandReply> => {
   const record = await context.gateway.findRecord('commandLog', id);
   if (record === undefined || record.status !== 'PROPOSED' || record.actor !== context.actor) return { status: 'refused', message: 'That proposal is no longer waiting for an answer.' };
-  if (typeof record.expiresAt === 'string' && new Date(record.expiresAt) <= context.now) {
-    await context.gateway.updateRecord('commandLog', id, { status: 'CANCELLED' });
-    return { status: 'cancelled', message: 'That proposal expired (30 minutes). Please ask again.' };
-  }
   if (!approve) {
-    await context.gateway.updateRecord('commandLog', id, { status: 'CANCELLED' });
+    await cancelWith(context, record);
     return { status: 'cancelled', message: 'Cancelled. Nothing was changed.' };
   }
-  return execute(context, { record, command: String(record.command), args: (record.commandArguments as Record<string, unknown>) ?? {}, conversation: [] });
+  return execute(context, record, presented === 'stored' ? (isApprovalBinding(record.approvalBinding) ? record.approvalBinding : undefined) : presented);
 };
 
 type PlannedText = { command: string; args: Record<string, unknown>; planner: string; model?: string } | { reply: CommandReply };
@@ -168,8 +208,8 @@ const understand = async (text: string, hints: Record<string, string | number>, 
 };
 
 export const handleCommand = async (request: CommandRequest, context: CommandContext): Promise<CommandReply> => {
-  if (request.confirm) return confirmById(context, request.confirm, true);
-  if (request.cancel) return confirmById(context, request.cancel, false);
+  if (request.confirm) return confirmById(context, request.confirm, true, isApprovalBinding(request.approval) ? request.approval : undefined);
+  if (request.cancel) return confirmById(context, request.cancel, false, undefined);
 
   const text = (request.text ?? '').trim().slice(0, 4000);
   const attachments = request.attachments ?? [];
@@ -183,7 +223,7 @@ export const handleCommand = async (request: CommandRequest, context: CommandCon
   // A bare yes/no answers the newest proposal, so chat and MCP clients need no IDs.
   if (attachments.length === 0 && (YES.test(text) || NO.test(text)) && text.split(/\s+/).length <= 4) {
     const proposal = await latestPending(context, 'PROPOSED');
-    if (proposal !== undefined) return confirmById(context, proposal.record.id, YES.test(text));
+    if (proposal !== undefined) return confirmById(context, proposal.record.id, YES.test(text), 'stored');
     if (YES.test(text)) return { status: 'refused', message: 'There is nothing waiting for a yes right now.' };
   }
   if (/^(undo|take (that|it) back|remove (what|that) you (just )?added)\b/i.test(text)) {

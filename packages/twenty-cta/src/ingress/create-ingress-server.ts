@@ -19,6 +19,7 @@ import { processPayloadCipher, type PayloadCipher } from '../platform/crypto/pay
 import type { Logger } from '../platform/logging/logger.js';
 import type { AiGateway } from '../ai/ai-gateway.js';
 import { handleInternalApiRoute } from './internal-api-routes.js';
+import { handleLeadCaptureRoute } from './lead-capture-routes.js';
 import { handlePreferenceRoute } from './preference-routes.js';
 
 export const DEFAULT_MAX_WEBHOOK_BYTES = 1024 * 1024;
@@ -294,7 +295,10 @@ export const createIngressServer = ({
       if (await handlePreferenceRoute(request, response, path, { pool, cipher: payloadCipher, logger })) {
         return;
       }
-      if (await handleInternalApiRoute(request, response, path, { pool, logger, token: environment.CTA_INTERNAL_API_TOKEN, aiGateway, environment, adapterKeys: adapterRegistry.list().map((adapter) => adapter.manifest.adapterKey) })) {
+      if (await handleLeadCaptureRoute(request, response, path, { pool, logger, environment, correlationId })) {
+        return;
+      }
+      if (await handleInternalApiRoute(request, response, path, { pool, logger, token: environment.CTA_INTERNAL_API_TOKEN, correlationId, aiGateway, environment, adapterKeys: adapterRegistry.list().map((adapter) => adapter.manifest.adapterKey) })) {
         return;
       }
 

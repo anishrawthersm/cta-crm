@@ -70,3 +70,24 @@ Anish merged #1 to #24 into `main` on 11 December and set three things for the n
 - **C10 and C11 (12 December):** #26 fixed the app install (select values Twenty rejects, and a WhatsApp field name that clashes on Twenty's dev seed) and #25 was merged with it. C11 `cta/b20-fork-ci-guard` stops Twenty's own deploy, translation, catalogue-sync and dispatch jobs from running in CTA's copy, where they fail for want of Twenty's accounts, and lets jobs that asked for Twenty's larger paid runners use standard ones here, so `main` stops showing red and stuck runs.
 
 What is left for go-live: Anish's one review sitting on the 50-mail sheet, then host and DNS, the Anthropic key, and mail@ access for the server.
+
+## Phase 2: the rest of the spec (from 17 December 2026)
+
+On 17 December Anish asked for the runs needed to build the whole CRM. The CTA milestones M0 to M6 are built; what remains in `requirements-to-tests.md` is 48 rows marked `planned` and 75 `partial`. This phase builds every row that matters to CTA's bulk-extract trade and needs no outside account, and records a reason for each row it leaves.
+
+Same rules as phase 1 (above, and `INSTRUCTIONS.md`): one branch and one draft PR per slice, stacked on the one before; tests with made-up data only; every live switch off by default; no sends, accounts or secrets; no merging without Anish's word.
+
+| # | Branch | Slice | Spec rows | Done when |
+|---|---|---|---|---|
+| C13 | `cta/b22-phase-2-plan` | This plan | — | Plan on its own PR |
+| C14 | `cta/b23-web-lead-capture` | Enquiries from the CTA website form and a public API: source, attribution, consent and owner captured; spam guard and rate limit; the same classifier and duplicate check as mail | R-2.2-1 | A form post and an API post each become one enquiry; spam and repeats refused with a reason |
+| C15 | `cta/b24-pipeline-forecast` | Forecast category, monthly quota per owner, close reasons required on win or loss, stage gates; win rate and weighted pipeline with stated formulas in the weekly report | R-2.2-6, R-10-1 | Figures tested against hand-worked examples |
+| C16 | `cta/b25-account-hierarchy` | Parent and child companies (group buyers), buying roles on deals, account health with its definition and how fresh it is, tags and segments | R-2.2-4 | Roll-up and health tested; no loops in the hierarchy |
+| C17 | `cta/b26-campaigns` | Lists and saved segments, versioned email templates with test recipients and a preview using the real rules, scheduled sends through the existing gate, unsubscribe, delivery tracking without pixels, and the INSTRUCTIONS §5 cap: 20 external emails a day from info@, verified addresses only | R-2.3-1, R-2.3-2, R-2.3-3, R-2.3-7, R-7-3 | Cap and verification refuse with a reason; nothing sends while switches are off |
+| C18 | `cta/b27-product-documents` | Versioned product documents (COA, MSDS, spec sheet, certificates) with review, audience and expiry, linked to quotations and service cases; expiring documents in the daily digest | R-2.4-4 (CTA form: document library, no portal) | Expired or unreviewed documents can't be attached to a quotation |
+| C19 | `cta/b28-agent-api-hardening` | Version checks on engine writes, scoped service keys for agents, an audit endpoint, and approvals bound to the exact arguments (a changed or expired proposal needs a fresh yes) | R-4-10, R-8.3-3 | Stale writes and widened approvals refused in tests |
+| C20 | `cta/b29-operator-controls` | Pause by channel, sender or campaign; settings published as immutable versions with a change preview | R-7-4, R-2.1-5 | Pause stops queued sends with a reason; every setting change is versioned |
+| C21 | `cta/b30-phase-2-close` | Refresh the requirements map, build status and release registry; record a reason for every row still `planned` | — | No row is `planned` without a reason |
+
+Left out of phase 2, with reasons: voice calling and call recording (R-6.6, R-8.1-4: no CTA use, needs Twilio Voice or Exotel accounts); WeChat and WeCom live use (needs a China entity and a PIPL review); Gmail, Microsoft 365 and calendar wrappers (Twenty syncs these; CTA uses Zoho); a customer portal and self-service forms (no CTA use); a visual workflow editor (Twenty ships one upstream); retrieval with embeddings and a provider-neutral eval suite in CI (needs the Anthropic key first); regional launch packs beyond India.
+

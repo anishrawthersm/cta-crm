@@ -78,3 +78,25 @@ export const selectField = (
     ...(defaultValue === undefined ? {} : { defaultValue: `'${defaultValue}'` }),
   };
 };
+
+export const multiSelectField = (input: CommonFieldInput & { options: readonly SelectOptionSpec[] }) => {
+  const { options, ...common } = input;
+
+  return {
+    ...common,
+    type: FieldType.MULTI_SELECT as const,
+    isNullable: true as const,
+    options: buildSelectOptions(input.universalIdentifier, options),
+  };
+};
+
+export const filesField = (input: CommonFieldInput & { maxNumberOfValues: number }) => {
+  const { maxNumberOfValues, ...common } = input;
+
+  return {
+    ...common,
+    type: FieldType.FILES as const,
+    isNullable: true as const,
+    universalSettings: { maxNumberOfValues },
+  };
+};

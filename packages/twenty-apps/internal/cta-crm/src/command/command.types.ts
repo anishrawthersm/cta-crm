@@ -2,6 +2,7 @@ import type { CrmGateway, CrmObjectName } from 'src/domain/crm-gateway.type';
 import type { QuotePolicySettings } from 'src/domain/quote-approval-threshold';
 import type { BusinessCalendar } from 'src/domain/sla-clock';
 
+import type { CommandPermissions } from './approval-binding';
 import type { EngineClient } from './engine-client';
 
 export type CommandRisk = 'read' | 'write' | 'external';
@@ -25,6 +26,7 @@ export type CommandContext = {
   settings: QuotePolicySettings;
   calendar: BusinessCalendar;
   engine: EngineClient;
+  permissions?: CommandPermissions;
 };
 
 export type UndoInstruction = { objectName: CrmObjectName; recordId: string; label: string };

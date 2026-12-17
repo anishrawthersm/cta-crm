@@ -1,8 +1,11 @@
 import { defineLogicFunction } from 'twenty-sdk/define';
 
 import { LOGIC_FUNCTION_IDS } from 'src/constants/universal-identifiers';
+import { recentlyAtRisk } from 'src/domain/account-health';
+import { findHierarchyProblems } from 'src/domain/account-hierarchy';
 import { buildDailyDigest } from 'src/domain/daily-digest';
 import { planDigestEmails } from 'src/domain/digest-email';
+import { buildDocumentAlerts } from 'src/domain/product-documents';
 import { GraphqlCrmGateway } from 'src/gateway/graphql-crm-gateway';
 import { createCtaEmailQueue } from 'src/logic-functions/queue-email-via-cta';
 
@@ -21,11 +24,23 @@ const emailDigest = async (digest: ReturnType<typeof buildDailyDigest>, now: Dat
 const handler = async () => {
   const gateway = new GraphqlCrmGateway();
   const now = new Date();
+  const companies = await gateway.listRecords('company', 2000);
+  const sentQuotations = await gateway.listRecordsWhere('quotation', { status: { eq: 'SENT' } }, 500);
+  const draftQuotations = await gateway.listRecordsWhere('quotation', { status: { eq: 'DRAFT' } }, 500);
+  const openQuotations = [
+    ...sentQuotations,
+    ...draftQuotations,
+    ...(await gateway.listRecordsWhere('quotation', { status: { eq: 'PENDING_APPROVAL' } }, 500)),
+    ...(await gateway.listRecordsWhere('quotation', { status: { eq: 'APPROVED' } }, 500)),
+  ];
   const digest = buildDailyDigest({
     now,
     newEnquiries: await gateway.listRecordsWhere('enquiry', { status: { eq: 'NEW' } }, 500),
-    sentQuotations: await gateway.listRecordsWhere('quotation', { status: { eq: 'SENT' } }, 500),
-    draftQuotations: await gateway.listRecordsWhere('quotation', { status: { eq: 'DRAFT' } }, 500),
+    sentQuotations,
+    draftQuotations,
+    atRiskAccounts: recentlyAtRisk(companies, now),
+    hierarchyProblems: findHierarchyProblems(companies),
+    documentAlerts: buildDocumentAlerts(await gateway.listRecords('product', 2000), await gateway.listRecords('productDocument', 5000), openQuotations, now),
   });
   const existing = await gateway.findOneBy('note', 'title', digest.title);
   const data = { title: digest.title, bodyV2: { markdown: digest.markdown } };
@@ -42,7 +57,7 @@ const handler = async () => {
 export default defineLogicFunction({
   universalIdentifier: LOGIC_FUNCTION_IDS.dailyDigest,
   name: 'daily-digest',
-  description: 'Writes the daily digest note (escalations, new enquiries, follow-ups, drafts) and emails it to CTA recipients',
+  description: 'Writes the daily digest note (escalations, new enquiries, follow-ups, drafts, accounts that fell into at-risk, product documents expiring or missing) and emails it to CTA recipients',
   timeoutSeconds: 60,
   handler,
   // 08:15 IST, after the follow-up ranking.
