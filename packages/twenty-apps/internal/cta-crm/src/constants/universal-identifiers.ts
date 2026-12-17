@@ -157,4 +157,10 @@ export const ENQUIRY_FIELD_IDS = {
   assignedTo: '186c0552-1eba-4bc6-9b0e-b48e40d776ba',
   assignmentReason: '66033684-267d-49f1-a250-c9724ea0bcf0',
   assignedAt: '3fdcc374-fc23-4825-8b5e-d489ac04d536',
+  utmSource: 'aa5e2651-1e0f-4874-8c6c-c8b4cc39e319',
+  utmMedium: '7bf4c596-3d75-40a1-bd75-a2aaec8ced28',
+  utmCampaign: '2c92ea3b-f172-4653-bd0b-7828037db171',
+  pageUrl: 'd567c9f1-df82-41b5-99c9-29a0386cb3e8',
+  referrerUrl: 'e3eb4cc3-9a48-432f-98aa-b22db1281c98',
+  consentRecord: '084d0ad3-801a-41af-b774-44531a6e3e10',
 } as const;

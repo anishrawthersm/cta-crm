@@ -11,6 +11,7 @@ export const EVENT_TYPES = [
   'comm.identity.link_requested',
   'integration.connection.changed',
   'integration.sync.requested',
+  'crm.lead.captured',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];

@@ -16,6 +16,14 @@ export type IngestEmailInput = {
   aiParse?: unknown;
 };
 
+// Set by enquiries that arrive outside mail (website form, partner API); see ingest-web-enquiry.
+export type IngestChannelOverrides = {
+  source: 'WEBSITE' | 'API';
+  sourceMessageId: string;
+  fallbackDestination?: string;
+  fields: Record<string, unknown>;
+};
+
 export type IngestEmailData = {
   outcome: 'created' | 'already_ingested' | 'ignored' | 'escalated';
   classification: EnquiryClassification;
@@ -34,8 +42,9 @@ export const ingestEmailEnquiry = async (
   gateway: CrmGateway,
   input: IngestEmailInput,
   now: Date = new Date(),
+  channel?: IngestChannelOverrides,
 ): Promise<CommandResult<IngestEmailData>> => {
-  const sourceMessageId = input.messageId ?? `receipt:${input.receiptId}`;
+  const sourceMessageId = channel?.sourceMessageId ?? input.messageId ?? `receipt:${input.receiptId}`;
   const existing = await gateway.findOneBy('enquiry', 'sourceMessageId', sourceMessageId);
 
   if (existing !== undefined) {
@@ -73,7 +82,7 @@ export const ingestEmailEnquiry = async (
         name: (input.subject.trim() || `Enquiry from ${sender ?? 'unknown sender'}`).slice(0, 200),
         status: 'NEW',
         classification: result.classification,
-        source: result.source,
+        source: channel?.source ?? result.source,
         receivedAt: input.sentAt,
         sourceMessageId,
         senderEmail: sender,
@@ -85,6 +94,8 @@ export const ingestEmailEnquiry = async (
         ...(result.productId === undefined ? {} : { productId: result.productId }),
         ...(result.productSpec === undefined ? {} : { productSpec: result.productSpec }),
         ...(result.destination === undefined ? {} : { destination: result.destination }),
+        ...(result.destination === undefined && channel?.fallbackDestination !== undefined ? { destination: channel.fallbackDestination } : {}),
+        ...channel?.fields,
       };
 
   if (!result.excludedParty) {
