@@ -8,7 +8,10 @@ import { getAiSpendReport } from '../ai/ai-budget.service.js';
 import type { AiGateway } from '../ai/ai-gateway.js';
 import { COMMAND_PLAN_TASK } from '../ai/tasks/command-plan.task.js';
 import { DOCUMENT_EXTRACT_TASK } from '../ai/tasks/document-extract.task.js';
+import { readCtaSendRules } from '../domain/policy/cta-send-rules.js';
+import { recordEmailVerifications, verificationInputSchema } from '../domain/policy/email-verification-store.js';
 import { addSuppression } from '../domain/suppression/suppression-store.js';
+import { getCampaignReport } from '../outbound/email/campaign-report.js';
 import { enqueueEmail, getDeliveryAttempt } from '../outbound/email/email-dispatch.service.js';
 import { enqueueMessage, getMessageAttempt } from '../outbound/messaging/message-dispatch.service.js';
 import { withTenantTransaction } from '../platform/database/tenant-transaction.js';
@@ -18,6 +21,8 @@ const MESSAGES_PATH = '/internal/v1/messages';
 const CHANNEL_MESSAGES_PATH = '/internal/v1/channel-messages';
 const SUPPRESSIONS_PATH = '/internal/v1/suppressions';
 const HEALTH_PATH = '/internal/v1/health';
+const VERIFICATIONS_PATH = '/internal/v1/email-verifications';
+const CAMPAIGN_REPORT_PATH = /^\/internal\/v1\/campaigns\/([A-Za-z0-9._:-]{1,100})\/report$/;
 const ATTEMPT_PATH = /^\/internal\/v1\/delivery-attempts\/([0-9a-f-]{36})$/;
 const MESSAGE_ATTEMPT_PATH = /^\/internal\/v1\/message-attempts\/([0-9a-f-]{36})$/;
 const MAX_BODY_BYTES = 256 * 1024;
@@ -53,7 +58,7 @@ const readJson = (request: IncomingMessage, maxBytes = MAX_BODY_BYTES): Promise<
     request.on('error', reject);
   });
 
-const isAuthorized = (request: IncomingMessage, token: string | undefined) => {
+export const isAuthorized = (request: IncomingMessage, token: string | undefined) => {
   const provided = Buffer.from((request.headers.authorization ?? '').replace(/^Bearer /, ''));
   const expected = Buffer.from(token ?? '');
   return expected.length >= 32 && provided.length === expected.length && timingSafeEqual(provided, expected);
@@ -66,8 +71,9 @@ export type InternalApiContext = { pool: Pool; logger: Logger; token: string | u
 export const handleInternalApiRoute = async (request: IncomingMessage, response: ServerResponse, path: string, { pool, logger, token, aiGateway, now = () => new Date(), environment = process.env, adapterKeys = [] }: InternalApiContext): Promise<boolean> => {
   const attemptMatch = ATTEMPT_PATH.exec(path);
   const messageAttemptMatch = MESSAGE_ATTEMPT_PATH.exec(path);
+  const campaignReportMatch = CAMPAIGN_REPORT_PATH.exec(path);
 
-  if (path !== MESSAGES_PATH && path !== CHANNEL_MESSAGES_PATH && attemptMatch === null && messageAttemptMatch === null && !path.startsWith('/internal/v1/ai/') && path !== SUPPRESSIONS_PATH && path !== HEALTH_PATH) {
+  if (path !== MESSAGES_PATH && path !== CHANNEL_MESSAGES_PATH && attemptMatch === null && messageAttemptMatch === null && campaignReportMatch === null && !path.startsWith('/internal/v1/ai/') && path !== SUPPRESSIONS_PATH && path !== HEALTH_PATH && path !== VERIFICATIONS_PATH) {
     return false;
   }
   if (!isAuthorized(request, token)) {
@@ -94,6 +100,21 @@ export const handleInternalApiRoute = async (request: IncomingMessage, response:
     } catch (error) {
       sendJson(response, 400, { code: 'INVALID_MESSAGE', detail: error instanceof z.ZodError ? error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) : 'Unreadable request' });
     }
+    return true;
+  }
+
+  if (campaignReportMatch !== null && request.method === 'GET') {
+    sendJson(response, 200, await getCampaignReport(pool, workspace.data, campaignReportMatch[1] as string));
+    return true;
+  }
+  // The CRM pushes ListClean results here; the send gate reads them at dispatch.
+  if (path === VERIFICATIONS_PATH && request.method === 'POST') {
+    const body = z.object({ verifications: z.array(verificationInputSchema).min(1).max(500) }).safeParse(await readJson(request).catch(() => undefined));
+    if (!body.success) {
+      sendJson(response, 400, { code: 'INVALID_VERIFICATIONS' });
+      return true;
+    }
+    sendJson(response, 200, { recorded: await recordEmailVerifications(pool, workspace.data, body.data.verifications) });
     return true;
   }
 
@@ -134,6 +155,7 @@ export const handleInternalApiRoute = async (request: IncomingMessage, response:
       testRecipientDomains: (environment.CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS ?? '').split(',').filter(Boolean),
       aiEnabled: aiGateway !== undefined,
       payloadEncryption: Boolean(environment.CTA_PAYLOAD_ENCRYPTION_KEYS),
+      emailSendRules: readCtaSendRules(environment),
       adapters: adapterKeys,
       ...counts,
     });

@@ -149,7 +149,7 @@ export const HEALTH_CHECKS: readonly HealthCheck[] = [
     screenPath: '/objects/opportunities',
     sampleCommand: 'Which buyers are due to reorder?',
     run: async ({ gateway }) => {
-      const renewals = (await gateway.listRecordsWhere('opportunity', { stage: { eq: 'NEW' } }, 500)).filter((opportunity) => String(opportunity.sourceEnquiryKey ?? '').startsWith('renewal:')).length;
+      const renewals = (await gateway.listRecordsWhere('opportunity', { stage: { eq: 'NEW' } }, 500)).filter((opportunity) => opportunity.closeOutcome !== 'LOST' && String(opportunity.sourceEnquiryKey ?? '').startsWith('renewal:')).length;
       return { status: 'ok', message: `${plural(renewals, 'renewal opportunity')} open.` };
     },
   },

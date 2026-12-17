@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { recipientVerificationOf } from 'src/domain/campaign-audience';
 import { csvErpAdapter } from 'src/domain/erp-adapter';
 import { openCase } from 'src/domain/open-case.command';
 import { exportOrderRequests, recordErpDecision } from 'src/domain/order-export.commands';
@@ -172,8 +173,8 @@ export const WORKFLOW_COMMANDS: CommandDefinition[] = [
         kind: 'proposal',
         preview: `Email ${email}: "${subject}" — ${String(args.message)}`,
         execute: async () => {
-          const queued = await context.engine.queueEmail({ logicalSendId: sendId, to: email, subject, text: String(args.message), purpose: 'service' });
-          return { message: queued.status === 'queued' ? `Queued to ${email}. It goes out if sending is switched on and they haven't opted out.` : `Not sent: automatic email isn't set up (${queued.reason}). Please send it from your mailbox.` };
+          const queued = await context.engine.queueEmail({ logicalSendId: sendId, to: email, subject, text: String(args.message), purpose: 'service', recipientVerification: recipientVerificationOf(person.record) });
+          return { message: queued.status === 'queued' ? `Queued to ${email}. It goes out if sending is switched on, the address is ListClean-verified and they haven't opted out.` : `Not sent: automatic email isn't set up (${queued.reason}). Please send it from your mailbox.` };
         },
       };
     },

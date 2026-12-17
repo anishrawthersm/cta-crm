@@ -65,7 +65,7 @@ describe('sequence lifecycle', () => {
     await enrollInSequence(gateway, { versionKey: 'price-list@1', personId: 'p-1', actor: 'anish' }, ist('2026-12-07T10:00:00'));
 
     await advance(ist('2026-12-07T10:05:00'));
-    expect(queued[0]).toMatchObject({ to: 'lena@example.com', subject: 'Botanical extracts for Hamburg Botanicals GmbH', text: 'Dear Lena, here is our price list.' });
+    expect(queued[0]).toMatchObject({ to: 'lena@example.com', subject: 'Botanical extracts for Hamburg Botanicals GmbH', text: 'Dear Lena, here is our price list.', recipientVerification: { status: 'unverified', guessed: false } });
     expect(queued[0]?.logicalSendId).toMatch(/^seq:.+:intro$/);
 
     await advance(ist('2026-12-07T11:00:00'));

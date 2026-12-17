@@ -55,7 +55,7 @@ const dispatch = (provider: EmailProvider, environment: Record<string, string> =
   dispatchDueEmails({ pool, workspaceId: WORKSPACE_A, providerFor: () => provider, logger, environment, cipher, now: () => NOW, ...extra });
 
 const queue = (connectionId: string, overrides: Partial<Parameters<typeof enqueueEmail>[2]> = {}) =>
-  enqueueEmail(pool, WORKSPACE_A, { logicalSendId: randomUUID(), connectionId, purpose: 'transactional', to: 'buyer@example.com', subject: 'Your quotation', text: 'Hello', ...overrides });
+  enqueueEmail(pool, WORKSPACE_A, { logicalSendId: randomUUID(), connectionId, purpose: 'transactional', to: 'buyer@example.com', subject: 'Your quotation', text: 'Hello', recipientVerification: { status: 'valid' }, ...overrides });
 
 const stateOf = async (attemptId: string) => (await getDeliveryAttempt(pool, WORKSPACE_A, attemptId))?.state;
 
