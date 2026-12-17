@@ -8,9 +8,9 @@ import { transitionAttempt } from './email-dispatch.service.js';
 
 // Late events fill gaps but never regress stronger evidence (spec §5.2).
 const EVIDENCE_RANK: Record<string, number> = {
-  provider_accepted: 1, needs_reconciliation: 1, acceptance_unknown: 1, sent: 2, delayed: 2, delivered: 3, bounced: 4, rejected: 4, failed: 4,
+  provider_accepted: 1, needs_reconciliation: 1, acceptance_unknown: 1, sent: 2, delayed: 2, delivered: 3, bounced: 4, rejected: 4, failed: 4, complained: 5,
 };
-const ATTEMPT_STATE: Record<string, string> = { sent: 'sent', delivered: 'delivered', bounced: 'bounced', rejected: 'failed', failed: 'failed' };
+const ATTEMPT_STATE: Record<string, string> = { sent: 'sent', delivered: 'delivered', bounced: 'bounced', rejected: 'failed', failed: 'failed', complained: 'complained' };
 
 // Applies provider feedback before downstream delivery: suppressions first, then the attempt state.
 // Errors throw so the relay retries; a lost hard bounce would let the next send go out.

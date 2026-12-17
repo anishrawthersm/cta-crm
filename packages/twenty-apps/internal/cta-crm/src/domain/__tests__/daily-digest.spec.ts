@@ -23,7 +23,7 @@ describe('buildDailyDigest', () => {
     });
 
     expect(digest.title).toBe('CTA daily digest 2026-12-06');
-    expect(digest.counts).toEqual({ escalations: 1, newEnquiries: 2, followUps: 2, drafts: 1 });
+    expect(digest.counts).toEqual({ escalations: 1, newEnquiries: 2, followUps: 2, drafts: 1, atRiskAccounts: 0, expiringDocuments: 0, productsMissingDocuments: 0 });
     expect(digest.markdown).toContain('## Escalations for Anish (1)\n- Escalation required – see the original email (enquiry e3); do not reply, handle personally');
     expect(digest.markdown).toContain('### ENQUIRY (1)\n- Bacopa 500 kg · 500 kg · Hamburg · EMAIL · NEW');
     expect(digest.markdown).toContain('### QTY_UNSTATED (1)\n- Moringa · qty ? · – · INDIAMART · NEW');
@@ -35,6 +35,6 @@ describe('buildDailyDigest', () => {
   it('says None for empty sections', () => {
     const digest = buildDailyDigest({ now: NOW, newEnquiries: [], sentQuotations: [], draftQuotations: [] });
 
-    expect(digest.markdown.match(/None\./g)).toHaveLength(4);
+    expect(digest.markdown.match(/None\./g)).toHaveLength(7);
   });
 });

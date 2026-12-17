@@ -44,6 +44,16 @@ describe('webhook signatures and payloads', () => {
     expect(webhookPayload(envelope, true).data).toMatchObject({ text: 'Need 500 kg' });
   });
 
+  it('leaves the contact and enquiry of a captured website lead out as well', () => {
+    const envelope = createEventEnvelope({
+      id: '0b6e4f62-1a8c-4f3e-9e0f-5d8b2a7c9e12', source: '/test', type: 'crm.lead.captured', time: NOW.toISOString(),
+      tenantid: '11111111-1111-4111-8111-111111111111', correlationid: 'c',
+      data: { channel: 'website', submissionId: 's1', contact: { email: 'buyer@example.com' }, enquiry: { message: 'Need 500 kg' } },
+    });
+
+    expect(webhookPayload(envelope, false).data).toEqual({ channel: 'website', submissionId: 's1' });
+  });
+
   it('allows only HTTPS without credentials, and honours the host allowlist', () => {
     expect(checkWebhookUrl('https://agents.example/cta', {})).toBeUndefined();
     expect(checkWebhookUrl('http://agents.example/cta', {})).toBe('URL must use HTTPS');

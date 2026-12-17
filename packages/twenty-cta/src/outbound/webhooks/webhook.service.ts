@@ -11,7 +11,7 @@ import { webhookHeaders } from './webhook-signature.js';
 
 export const MAX_WEBHOOK_ATTEMPTS = 8;
 // Message bodies and addresses stay inside unless a subscription is allowed to see them.
-const CONTENT_KEYS = new Set(['text', 'html', 'body', 'subject', 'from', 'to', 'cc', 'replyTo', 'attachments', 'media']);
+const CONTENT_KEYS = new Set(['text', 'html', 'body', 'subject', 'from', 'to', 'cc', 'replyTo', 'attachments', 'media', 'contact', 'enquiry']);
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 
@@ -67,12 +67,60 @@ export const finishWebhookRotation = (pool: Pool, workspaceId: string, name: str
 export const setWebhookActive = (pool: Pool, workspaceId: string, name: string, active: boolean) =>
   withTenantTransaction(pool, workspaceId, async (client) => (await client.query('UPDATE cta.webhook_subscription SET active = $2, updated_at = now() WHERE name = $1', [name, active])).rowCount === 1);
 
+type SubscriptionRow = { id: string; name: string; url: string; event_types: string[]; active: boolean; include_content: boolean; rotating: boolean; version: number; created_at: Date; updated_at: Date };
+
+const SUBSCRIPTION_COLUMNS = 'id, name, url, event_types, active, include_content, previous_secret_ref IS NOT NULL AS rotating, version, created_at, updated_at';
+
+// Secret references stay out of every read.
+const toSubscription = (row: SubscriptionRow) => ({
+  id: row.id, name: row.name, url: row.url, eventTypes: row.event_types, active: row.active, includeContent: row.include_content,
+  rotating: row.rotating, version: row.version, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(),
+});
+
+export type WebhookSubscriptionView = ReturnType<typeof toSubscription>;
+
 export const listWebhookSubscriptions = (pool: Pool, workspaceId: string) =>
   withTenantTransaction(pool, workspaceId, async (client) => {
-    const { rows } = await client.query<{ name: string; url: string; event_types: string[]; active: boolean; include_content: boolean; rotating: boolean }>(
-      'SELECT name, url, event_types, active, include_content, previous_secret_ref IS NOT NULL AS rotating FROM cta.webhook_subscription ORDER BY name',
+    const { rows } = await client.query<SubscriptionRow>(`SELECT ${SUBSCRIPTION_COLUMNS} FROM cta.webhook_subscription ORDER BY name`);
+    return rows.map(toSubscription);
+  });
+
+export const getWebhookSubscription = (pool: Pool, workspaceId: string, id: string) =>
+  withTenantTransaction(pool, workspaceId, async (client) => {
+    const { rows } = await client.query<SubscriptionRow>(`SELECT ${SUBSCRIPTION_COLUMNS} FROM cta.webhook_subscription WHERE id = $1`, [id]);
+    return rows[0] === undefined ? undefined : toSubscription(rows[0]);
+  });
+
+export const webhookPatchSchema = z.object({
+  url: z.url().optional(),
+  eventTypes: subscriptionSchema.shape.eventTypes.optional(),
+  active: z.boolean().optional(),
+  includeContent: z.boolean().optional(),
+}).strict().refine((patch) => Object.keys(patch).length > 0, 'Nothing to change');
+
+export type WebhookUpdateResult =
+  | { outcome: 'updated'; subscription: WebhookSubscriptionView }
+  | { outcome: 'not_found' }
+  | { outcome: 'conflict'; currentVersion: number };
+
+// Spec R-4-10: the write applies only if the row is still at the version the caller read.
+export const updateWebhookSubscription = (
+  pool: Pool, workspaceId: string, id: string, expectedVersion: number, input: z.input<typeof webhookPatchSchema>, environment: Record<string, string | undefined> = process.env,
+) =>
+  withTenantTransaction(pool, workspaceId, async (client): Promise<WebhookUpdateResult> => {
+    const patch = webhookPatchSchema.parse(input);
+    if (patch.url !== undefined) {
+      const problem = checkWebhookUrl(patch.url, environment);
+      if (problem !== undefined) throw new Error(problem);
+    }
+    const { rows } = await client.query<SubscriptionRow>(
+      `UPDATE cta.webhook_subscription SET url = coalesce($3, url), event_types = coalesce($4, event_types), active = coalesce($5, active), include_content = coalesce($6, include_content)
+       WHERE id = $1 AND version = $2 RETURNING ${SUBSCRIPTION_COLUMNS}`,
+      [id, expectedVersion, patch.url ?? null, patch.eventTypes ?? null, patch.active ?? null, patch.includeContent ?? null],
     );
-    return rows.map((row) => ({ name: row.name, url: row.url, eventTypes: row.event_types, active: row.active, includeContent: row.include_content, rotating: row.rotating }));
+    if (rows[0] !== undefined) return { outcome: 'updated', subscription: toSubscription(rows[0]) };
+    const current = await client.query<{ version: number }>('SELECT version FROM cta.webhook_subscription WHERE id = $1', [id]);
+    return current.rows[0] === undefined ? { outcome: 'not_found' } : { outcome: 'conflict', currentVersion: current.rows[0].version };
   });
 
 export const eventTypeMatches = (patterns: readonly string[], type: string) =>

@@ -15,7 +15,10 @@ What it does, in one transaction for that workspace only:
 - Events waiting in the outbox and webhook deliveries that mention them: the event data is replaced by `{"erased": true}`; webhook deliveries not yet sent are skipped.
 - Emails and WhatsApp/SMS messages to or about them: recipient replaced by a short hash, text replaced by "[erased]", and any send still waiting is cancelled.
 - Consent and suppression records keep their key but lose their evidence. This is deliberate: it is what stops an erased person who said STOP or unsubscribed from being contacted again.
+- Web-form and API enquiries (C14): each decision row keeps its channel, outcome, reason and time, so the counts stay right, but loses the hashed email, the hashed client address and the post fingerprint, so nothing links it back to the person. The enquiry event itself is erased like any other outbox event; a phone typed with spaces or a leading 0 is still found when you erase by phone.
+- Email verification results (C17) for the address are deleted.
 - AI usage records hold only counts and costs, so nothing changes there.
+- Nothing else the engine added in phase 2 holds a buyer's details: campaign sends are the email attempts above, service keys and the API audit trail record key names, paths and ids, and send-setting versions record CTA's own senders, campaign ids and the operator's name. Settings versions can never be edited, so do not type a buyer's details into a pause reason or note.
 
 Running it again changes nothing. The command prints how many rows it changed in each place.
 

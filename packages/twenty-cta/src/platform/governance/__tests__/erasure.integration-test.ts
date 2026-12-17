@@ -7,6 +7,8 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createEventEnvelope } from '../../../contracts/event-envelope.js';
 import { checkContactEligibility, recordConsentEvent } from '../../../domain/consent/consent-ledger.js';
+import { submitLead } from '../../../domain/lead-capture/lead-submission.service.js';
+import type { LeadSubmission } from '../../../domain/lead-capture/web-enquiry.js';
 import { enqueueEmail } from '../../../outbound/email/email-dispatch.service.js';
 import { enqueueMessage } from '../../../outbound/messaging/message-dispatch.service.js';
 import { createWebhookFanOutPublisher, createWebhookSubscription } from '../../../outbound/webhooks/webhook.service.js';
@@ -39,7 +41,7 @@ const seed = async (workspaceId = WORKSPACE_A) => {
   );
   await createWebhookSubscription(pool, workspaceId, { name: 'all', url: 'https://agents.example/hook', eventTypes: ['*'], secretRef: 'env:X', includeContent: true }, {});
   await createWebhookFanOutPublisher(pool).publish(createEventEnvelope({ id: randomUUID(), source: '/test', type: 'comm.message.received', time: new Date().toISOString(), tenantid: workspaceId, correlationid: 'c', data: { text: 'Call +919876543210' } }));
-  await enqueueEmail(pool, workspaceId, { logicalSendId: 'q1', connectionId: smtp.id, purpose: 'transactional', to: 'lena@example.com', subject: 'Your quotation', text: 'Dear Lena' });
+  await enqueueEmail(pool, workspaceId, { logicalSendId: 'q1', connectionId: smtp.id, purpose: 'transactional', to: 'lena@example.com', subject: 'Your quotation', text: 'Dear Lena', recipientVerification: { status: 'valid' } });
   await enqueueEmail(pool, workspaceId, { logicalSendId: 'q2', connectionId: smtp.id, purpose: 'transactional', to: 'boss@example.com', subject: 'About a buyer', text: 'Lena (lena@example.com) asked for 500 kg' });
   await enqueueMessage(pool, workspaceId, { logicalSendId: 'w1', connectionId: whatsapp.id, channel: 'whatsapp', purpose: 'transactional', to: '+919876543210', template: { name: 'quote_ready', language: 'en', parameters: ['Q-17'] } });
   await recordConsentEvent(pool, createEventEnvelope({
@@ -66,7 +68,7 @@ describe('erasure and receipt key rotation', () => {
 
     const counts = await eraseSubject(pool, WORKSPACE_A, PERSON, oldCipher);
 
-    expect(counts).toEqual({ receipts: 1, outboxEvents: 1, webhookDeliveries: 1, emailAttempts: 2, messageAttempts: 1, consentEvidence: 1, suppressionEvidence: 0 });
+    expect(counts).toEqual({ receipts: 1, outboxEvents: 1, webhookDeliveries: 1, emailAttempts: 2, messageAttempts: 1, consentEvidence: 1, suppressionEvidence: 0, emailVerifications: 1, leadSubmissions: 0 });
     const after = await dump(WORKSPACE_A);
     expect(after).not.toMatch(/lena@example\.com|9876543210/i);
     const [receipts, , , emails, messages] = JSON.parse(after) as Record<string, unknown>[][];
@@ -74,7 +76,42 @@ describe('erasure and receipt key rotation', () => {
     expect(emails?.map((row) => [row.state, row.provider_code])).toEqual([['cancelled', 'erased'], ['cancelled', 'erased']]);
     expect(messages?.map((row) => row.state)).toEqual(['cancelled']);
     expect(await dump(WORKSPACE_B)).toContain('lena@example.com');
-    expect(await eraseSubject(pool, WORKSPACE_A, PERSON, oldCipher)).toEqual({ receipts: 0, outboxEvents: 0, webhookDeliveries: 0, emailAttempts: 0, messageAttempts: 0, consentEvidence: 0, suppressionEvidence: 0 });
+    expect(await eraseSubject(pool, WORKSPACE_A, PERSON, oldCipher)).toEqual({ receipts: 0, outboxEvents: 0, webhookDeliveries: 0, emailAttempts: 0, messageAttempts: 0, consentEvidence: 0, suppressionEvidence: 0, emailVerifications: 0, leadSubmissions: 0 });
+  });
+
+  it('erases web-form and API enquiries: the hashed email, address and fingerprint go, the decision stays', async () => {
+    const lead = (overrides: Partial<LeadSubmission> = {}): LeadSubmission => ({
+      channel: 'website', name: 'Lena Test', company: 'Example Foods', email: 'lena@example.com', phone: '+91 98765 43210', country: 'IN',
+      product: 'Ashwagandha extract', quantity: '500 kg', message: 'Please quote', externalId: null, consent: { given: false, textVersion: null },
+      attribution: { utmSource: null, utmMedium: null, utmCampaign: null, pageUrl: null, referrerUrl: null }, ...overrides,
+    });
+    const limits = { perIpPerHour: 50, perEmailPerDay: 50 };
+    const leadRows = (workspaceId = WORKSPACE_A) =>
+      withTenantTransaction(pool, workspaceId, async (client) =>
+        (await client.query<{ outcome: string; email_key: string | null; client_key: string | null; fingerprint: string | null }>('SELECT outcome, email_key, client_key, fingerprint FROM cta.lead_submission ORDER BY created_at')).rows);
+    const leadEvents = () =>
+      withTenantTransaction(pool, WORKSPACE_A, async (client) => (await client.query<{ envelope: { data: unknown } }>("SELECT envelope FROM cta.outbox_event WHERE envelope ->> 'type' = 'crm.lead.captured'")).rows);
+
+    for (const workspaceId of [WORKSPACE_A, WORKSPACE_B]) {
+      await submitLead(pool, workspaceId, { submission: lead(), clientAddress: '203.0.113.7', limits });
+      await submitLead(pool, workspaceId, { submission: lead(), clientAddress: '203.0.113.7', limits });
+    }
+    await submitLead(pool, WORKSPACE_A, { submission: lead({ name: 'Ravi Test', email: 'ravi@example.com', phone: '022 5555 0100' }), clientAddress: '203.0.113.9', limits });
+    expect((await leadRows()).map((row) => row.outcome)).toEqual(['accepted', 'duplicate', 'accepted']);
+
+    const counts = await eraseSubject(pool, WORKSPACE_A, { email: 'LENA@example.com ' }, undefined);
+
+    expect(counts.leadSubmissions).toBe(2);
+    expect(counts.outboxEvents).toBe(1);
+    const [first, repeat, other] = await leadRows();
+    expect([first, repeat].map((row) => [row?.outcome, row?.email_key, row?.client_key, row?.fingerprint])).toEqual([['accepted', null, null, null], ['duplicate', null, null, null]]);
+    expect(other?.email_key).not.toBeNull();
+    expect((await leadRows(WORKSPACE_B)).every((row) => row.email_key !== null && row.fingerprint !== null)).toBe(true);
+
+    // A phone typed with spaces is still found when the erasure gives only the phone.
+    expect((await eraseSubject(pool, WORKSPACE_A, { phone: '+912255550100' }, undefined)).outboxEvents).toBe(1);
+    expect(JSON.stringify(await leadEvents())).not.toMatch(/lena|ravi|5555 0100|98765 43210/i);
+    expect((await eraseSubject(pool, WORKSPACE_A, { email: 'lena@example.com' }, undefined)).leadSubmissions).toBe(0);
   });
 
   it('keeps honouring an opt-out after erasure', async () => {

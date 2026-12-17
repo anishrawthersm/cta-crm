@@ -1,3 +1,4 @@
+import { recipientVerificationOf, type RecipientVerification } from './campaign-audience';
 import { fail, type CommandResult } from './command-result';
 import { DuplicateRecordError, type CrmGateway, type CrmRecord } from './crm-gateway.type';
 import { ESCALATION_CONTACT, findExcludedPartyMatch } from './excluded-parties';
@@ -69,7 +70,8 @@ export const enrollInSequence = async (gateway: CrmGateway, input: { versionKey:
 
 export type EmailQueueResult = { status: 'queued'; operationId: string } | { status: 'unavailable'; reason: string };
 export type SequencePorts = {
-  queueEmail: (message: { logicalSendId: string; to: string; subject: string; text: string; purpose: 'marketing' | 'service' | 'transactional' }) => Promise<EmailQueueResult>;
+  // recipientVerification is the CRM's ListClean evidence; the engine refuses unverified external addresses.
+  queueEmail: (message: { logicalSendId: string; to: string; subject: string; text: string; purpose: 'marketing' | 'service' | 'transactional'; recipientVerification?: RecipientVerification }) => Promise<EmailQueueResult>;
 };
 
 const personName = (person: CrmRecord) => String((person.name as { firstName?: string } | undefined)?.firstName ?? '');
@@ -142,7 +144,7 @@ export const advanceSequences = async (gateway: CrmGateway, ports: SequencePorts
       const to = person === undefined ? undefined : personEmail(person);
       const queued = to === undefined
         ? ({ status: 'unavailable', reason: 'no_email_address' } as const)
-        : await ports.queueEmail({ logicalSendId: `seq:${enrollment.id}:${step.id}`, to, subject: renderMergeFields(step.subject, values), text: renderMergeFields(step.body, values), purpose: step.purpose });
+        : await ports.queueEmail({ logicalSendId: `seq:${enrollment.id}:${step.id}`, to, subject: renderMergeFields(step.subject, values), text: renderMergeFields(step.body, values), purpose: step.purpose, recipientVerification: recipientVerificationOf(person as CrmRecord) });
 
       if (queued.status === 'queued') {
         result.emailsQueued += 1;
