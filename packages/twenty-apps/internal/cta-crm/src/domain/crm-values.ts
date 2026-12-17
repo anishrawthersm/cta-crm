@@ -254,3 +254,28 @@ export type QuantityUnit = ValueOf<typeof QUANTITY_UNITS>;
 export type Incoterm = ValueOf<typeof INCOTERMS>;
 export type BuyingRole = ValueOf<typeof BUYING_ROLES>;
 export type HealthBand = ValueOf<typeof HEALTH_BANDS>;
+
+// Where a person's email address came from; a guessed address is never emailed (INSTRUCTIONS §5).
+export const EMAIL_ORIGINS = [
+  ['GIVEN_BY_CONTACT', 'Given by the contact', 'green'],
+  ['FROM_ENQUIRY', 'From an enquiry', 'blue'],
+  ['IMPORTED', 'Imported list', 'gray'],
+  ['GUESSED', 'Guessed - never emailed', 'red'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const CONTACT_LIST_KINDS = [
+  ['STATIC', 'Fixed list of people', 'blue'],
+  ['SEGMENT', 'Saved segment (rule)', 'purple'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const EMAIL_TEMPLATE_STATUSES = [
+  ['DRAFT', 'Draft', 'gray'],
+  ['PUBLISHED', 'Published', 'green'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const EMAIL_CAMPAIGN_STATUSES = [
+  ['DRAFT', 'Draft', 'gray'],
+  ['APPROVED', 'Approved', 'green'],
+  ['QUEUED', 'Queued for sending', 'blue'],
+  ['CANCELLED', 'Cancelled', 'red'],
+] as const satisfies readonly SelectOptionSpec[];

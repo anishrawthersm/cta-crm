@@ -1,3 +1,4 @@
+import type { RecipientVerification } from 'src/domain/campaign-audience';
 import type { EmailQueueResult } from 'src/domain/sequence.commands';
 
 export type ToolSpec = { name: string; description: string; parameters: Record<string, unknown> };
@@ -14,7 +15,7 @@ export type Attachment = { mediaType: string; dataBase64: string; fileName?: str
 export type EngineClient = {
   planCommand(text: string, tools: ToolSpec[], conversation: { role: 'owner' | 'crm'; text: string }[]): Promise<AiOutcome<PlanReply>>;
   readDocument(attachments: Attachment[], hint: string | undefined): Promise<AiOutcome<DocumentReading>>;
-  queueEmail(message: { logicalSendId: string; to: string; subject: string; text: string; purpose: 'service' | 'marketing' | 'transactional' }): Promise<EmailQueueResult>;
+  queueEmail(message: { logicalSendId: string; to: string; subject: string; text: string; purpose: 'service' | 'marketing' | 'transactional'; recipientVerification?: RecipientVerification }): Promise<EmailQueueResult>;
   suppress(email: string, actor: string, reason?: string): Promise<{ ok: boolean; reason?: string }>;
   aiSpend(): Promise<{ ok: true; spentUsd: number; limitUsd: number | null } | { ok: false; reason: string }>;
   health(): Promise<{ ok: true; report: EngineHealth } | { ok: false; reason: string }>;
