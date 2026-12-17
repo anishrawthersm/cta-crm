@@ -31,6 +31,7 @@ export const OBJECT_IDS = {
   sequence: '1720cb01-0375-4f24-affd-f9f1c0bcf4de',
   sequenceEnrollment: '13806443-c641-4813-b785-20eacc345ee2',
   commandLog: '159c1d1d-c1e0-46ea-81f0-1743d07582ae',
+  buyingRole: 'c36ba4d2-fe29-4eca-b08f-4485c657c870',
 } as const;
 
 export const LABEL_FIELD_IDS = {
@@ -47,6 +48,7 @@ export const LABEL_FIELD_IDS = {
   sequence: '551ae53e-d59d-4525-b0f6-5a12f7946281',
   sequenceEnrollment: 'db77cd92-dcfc-46d9-8a20-f24c9c97014e',
   commandLog: '9a9ad547-907a-48ca-b4db-98666a897386',
+  buyingRole: 'dda93c11-6851-412f-b165-a2be54169efb',
 } as const;
 
 // Each relation is a pair: the MANY_TO_ONE side and its ONE_TO_MANY inverse.
@@ -81,6 +83,12 @@ export const RELATION_IDS = {
   companyServiceCases: 'dd696172-3941-4150-9f8c-8e1fdcb25fe8',
   serviceCasePerson: '88ac224b-c88e-41a4-846a-97c08dcf6320',
   personServiceCases: '73a22f7a-2be3-4f3e-8582-727f9bc462d8',
+  companyParentCompany: 'a3e8d1e5-54e6-4500-b4b2-0397cfa6bfd2',
+  companyChildCompanies: '3d0bfbf5-2a64-4fde-b07d-889167aa0d4b',
+  buyingRoleOpportunity: 'e4b6555c-b25f-42a7-8e5c-268472d5250d',
+  opportunityBuyingRoles: '7b3ca9b1-41d1-4535-b66b-28ab33d12965',
+  buyingRolePerson: '10dbf4f8-0b8b-4258-9d56-7efe53200c23',
+  personBuyingRoles: 'b3f25ff6-e7bc-4859-8e04-6e5e150fc960',
 } as const;
 
 export const STANDARD_OBJECT_FIELD_IDS = {
@@ -105,6 +113,14 @@ export const STANDARD_OBJECT_FIELD_IDS = {
   opportunityCloseNote: '93e20444-cd68-4528-9957-4a5e5d5f919e',
   opportunityClosedAt: '441e001d-0adf-4041-ba43-8e66c67d18e0',
   opportunitySalesOwner: 'e6c68bfd-2f26-4ac2-82b6-81236d6c7a5b',
+  companyAccountGroup: 'b7ccf27c-a6dc-4a49-b870-4f021eb47fe9',
+  companyTags: '03fc17ae-a3bf-4692-a428-bdf93f64ce29',
+  companyHealthScore: '216fae43-8572-432d-9e6e-9242647927df',
+  companyHealthBand: 'fe0fb37f-fa52-47bc-8131-4f130aef7f4f',
+  companyHealthSignals: 'a53c5abc-528a-4e6c-be81-217e9c3b753c',
+  companyHealthComputedAt: '3a8c8700-8461-4299-a5aa-0d7278ccf129',
+  companyHealthPreviousBand: '1dda3dc8-9ae2-4cb2-864a-fdf2f3007c57',
+  companyHealthBandChangedAt: 'e7e014c0-28c6-4f7e-946f-b215809b525f',
 } as const;
 
 export const LOGIC_FUNCTION_IDS = {
@@ -132,6 +148,10 @@ export const LOGIC_FUNCTION_IDS = {
   routeEnquiries: 'd5e93273-37c1-4dd7-b494-2368a4c76c4e',
   transitionOpportunity: 'af921191-a261-41da-9411-b0d7e0fa00e1',
   setForecastCategory: 'b7025985-3ca6-48c4-ad10-2babbd29b495',
+  setParentCompany: '72bcc005-e416-49a4-9d4b-a331d8e88146',
+  groupRollup: '9882a478-fbb4-48d4-a61e-3fa51882a1b0',
+  buyingRoles: '62ccfae0-db88-42c6-a937-da708c888a70',
+  recomputeAccountHealth: 'c9d2bf0e-66a8-445f-a5ee-5df52837ffe5',
 } as const;
 
 export const COMMAND_UI_IDS = {
@@ -160,6 +180,8 @@ export const VIEW_IDS = {
   slaBreached: 'be7240c4-3b77-4a9d-97db-896f12022b03',
   unassignedEnquiries: '8dd6f3eb-3454-48ab-80a3-2a755e592ac0',
   openDealsForecast: '213d24e8-b123-4b9c-90c8-9869aac0922c',
+  atRiskAccounts: '9e28c0e9-c839-4af1-a408-f08e0ad292d4',
+  groupBuyers: '9045e11b-cd4a-4969-a469-9b8b10ce6d0d',
 } as const;
 
 export const ENQUIRY_FIELD_IDS = {
