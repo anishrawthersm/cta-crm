@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { networkInterfaces } from 'node:os';
 
 export type FakeMetaRequest = { method: string; path: string; body: string };
 
@@ -8,6 +9,12 @@ const readBody = async (request: IncomingMessage) => {
   for await (const chunk of request) chunks.push(chunk as Buffer);
   return Buffer.concat(chunks).toString('latin1');
 };
+
+// The CRM under test may run in a container, where 127.0.0.1 is the container itself.
+const findReachableHost = () =>
+  Object.values(networkInterfaces())
+    .flat()
+    .find((networkInterface) => networkInterface?.family === 'IPv4' && !networkInterface.internal)?.address ?? '127.0.0.1';
 
 // Stands in for graph.facebook.com, so no test can reach a real phone.
 export const startFakeMetaServer = async (phoneNumberId: string) => {
@@ -27,8 +34,8 @@ export const startFakeMetaServer = async (phoneNumberId: string) => {
     return reply(200, { url: `${origin}/download` });
   });
 
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  await new Promise<void>((resolve) => server.listen(0, '0.0.0.0', () => resolve()));
+  origin = `http://${findReachableHost()}:${(server.address() as AddressInfo).port}`;
 
   return {
     origin,
