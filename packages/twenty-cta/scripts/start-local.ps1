@@ -9,7 +9,6 @@ $AppDir = Resolve-Path (Join-Path $CtaDir '..\twenty-apps\internal\cta-crm')
 $RepoDir = Resolve-Path (Join-Path $CtaDir '..\..')
 $EnvFile = Join-Path $CtaDir 'deploy\.env.demo'
 $ComposeFile = Join-Path $CtaDir 'deploy\docker-compose.demo.yml'
-$Yarn = Join-Path $RepoDir '.yarn\releases\yarn-4.18.1.cjs'
 # Docker Desktop installs per user by default, or for all users.
 $DockerDir = if ($env:LOCALAPPDATA) {
   "$env:LOCALAPPDATA\Programs\DockerDesktop", "$env:ProgramFiles\Docker\Docker" | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -96,25 +95,17 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not read the CRM data volume; see the ou
 $firstRun = $newSecrets -or -not $installed
 
 if ($firstRun -or $installed -ne $commit) {
-  Push-Location $AppDir
-  try {
-    Write-Host '3/5 Installing the CTA screens and fields...'
-    node $Yarn install | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'Installing the CTA app packages failed.' }
-    $env:TWENTY_API_URL = $CrmUrl; $env:TWENTY_API_KEY = $DevToken
-    npx --yes twenty@2.68.0 app apply --create
-    if ($LASTEXITCODE -ne 0) { throw 'Installing the CTA app failed.' }
-
-    # Only once: running it again would bring back demo records the user has deleted.
-    if ($firstRun) {
-      Write-Host '4/5 Loading synthetic demo data...'
-      $env:CTA_INTERNAL_API_TOKEN = $InternalToken
-      node $Yarn seed:demo
-      if ($LASTEXITCODE -ne 0) { throw 'Loading demo data failed.' }
-    }
-  } finally {
-    Pop-Location
-  }
+  Write-Host '3/5 and 4/5 Installing the CTA screens and fields...'
+  # In a Linux container: on Windows the Twenty CLI sends backslash paths, which the server rejects.
+  $setup = 'mkdir /tmp/app && cd /src && tar --exclude=./node_modules --exclude=./.twenty -cf - . | tar -xf - -C /tmp/app' +
+    ' && cd /tmp/app && yarn install --immutable && npx --yes twenty@2.68.0 app apply --create'
+  # Only once: running it again would bring back demo records the user has deleted.
+  if ($firstRun) { $setup += ' && yarn seed:demo' }
+  $env:TWENTY_API_URL = $CrmUrl; $env:TWENTY_API_KEY = $DevToken; $env:CTA_INTERNAL_API_TOKEN = $InternalToken
+  # Shares the CRM container's network, so the address is localhost there too.
+  $twentyContainer = docker compose --env-file $EnvFile -f $ComposeFile ps --quiet twenty
+  docker run --rm --network "container:$twentyContainer" --env TWENTY_API_URL --env TWENTY_API_KEY --env CTA_INTERNAL_API_TOKEN --volume "${AppDir}:/src:ro" cta-crm-cta:demo sh -c $setup
+  if ($LASTEXITCODE -ne 0) { throw 'Installing the CTA app failed; see the output above.' }
   docker compose --env-file $EnvFile -f $ComposeFile exec -T twenty sh -c "echo $commit > $MarkerFile"
   if ($LASTEXITCODE -ne 0) { throw 'Could not record the finished setup.' }
 } else {

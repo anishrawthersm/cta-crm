@@ -135,9 +135,6 @@ jobs:
       COMPOSE: docker compose --env-file packages/twenty-cta/deploy/.env.demo -f packages/twenty-cta/deploy/docker-compose.demo.yml
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: packages/twenty-apps/internal/cta-crm/.nvmrc
       - name: First start
         run: pwsh packages/twenty-cta/scripts/start-local.ps1 -NoBrowser
       - name: Enter a record, delete a demo record, restart, and check both changes were kept
