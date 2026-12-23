@@ -144,6 +144,8 @@ export const SERVICE_CASE_FIELD_IDS = {
 } as const;
 
 export const VIEW_IDS = {
+  allEnquiries: '35d38024-efba-4c1e-bab5-acb82b412b76',
+  allCases: '44032a87-4fda-4165-83e8-0ddca5f249b6',
   openCases: 'ab9f6265-2747-44e1-a1e8-0124ed296a61',
   intakeQueue: '3993fabe-ce26-4e85-a44a-ca63b9dbff29',
   slaBreached: 'be7240c4-3b77-4a9d-97db-896f12022b03',

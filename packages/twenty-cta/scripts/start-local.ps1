@@ -112,6 +112,6 @@ if ($firstRun -or $installed -ne $commit) {
   Write-Host '3/5 and 4/5 Already set up.'
 }
 
-Write-Host "5/5 The CRM is ready at $CrmUrl - choose 'Continue with Email' and use the prefilled login." -ForegroundColor Green
+Write-Host "5/5 The CRM is ready at $CrmUrl - click Continue, then Sign in; the demo login is already filled in." -ForegroundColor Green
 if (-not $NoBrowser) { Start-Process $CrmUrl }
 Write-Host "Press Ctrl+K inside it for 'Talk to CRM' or 'CRM health and demo'. To stop it, quit Docker Desktop; your data is kept."

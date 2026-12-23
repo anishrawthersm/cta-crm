@@ -6,7 +6,7 @@ This starts a private copy of the CRM on your own computer with made-up demo dat
 Double-click **Open CRM** in the `CRM` project folder. It runs `packages\twenty-cta\scripts\start-local.ps1`.
 
 - **First time:** it offers to install Docker Desktop, the free program the CRM runs in. Type Y, approve the Windows prompts, restart Windows, then double-click **Open CRM** again. Accept Docker's terms if it shows them. That run downloads the CRM and takes 5–10 minutes.
-- **After that:** it starts Docker if needed, starts the CRM and opens **http://localhost:2021**. Click **Continue with Email**; the login is already filled in.
+- **After that:** it starts Docker if needed, starts the CRM and opens **http://localhost:2021**. Click **Continue**, then **Sign in**; the demo login is already filled in. Your trade screens (Enquiries, Quotations, Products and the rest) are in the left menu; **+ Create** at the top adds a record.
 
 Records you add, change or delete are kept between starts. They live only on this laptop and are not backed up, so keep a copy of anything important elsewhere.
 

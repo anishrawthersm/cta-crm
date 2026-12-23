@@ -4,7 +4,7 @@ import { NAVIGATION_MENU_ITEM_IDS, OBJECT_IDS } from 'src/constants/universal-id
 
 export default defineNavigationMenuItem({
   universalIdentifier: NAVIGATION_MENU_ITEM_IDS.quotation,
-  position: 1,
+  position: 2,
   type: NavigationMenuItemType.OBJECT,
   targetObjectUniversalIdentifier: OBJECT_IDS.quotation,
 });
