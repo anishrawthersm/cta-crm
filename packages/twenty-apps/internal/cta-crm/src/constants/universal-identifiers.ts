@@ -150,6 +150,18 @@ export const VIEW_IDS = {
   unassignedEnquiries: '8dd6f3eb-3454-48ab-80a3-2a755e592ac0',
 } as const;
 
+export const NAVIGATION_MENU_ITEM_IDS = {
+  enquiry: '96f892ef-5ad0-45d5-87d5-4162af449c93',
+  quotation: 'a429932a-5b1e-4d81-9178-104a7e52fab0',
+  product: '511b5756-ee08-48e3-b154-b3fd6389ef61',
+  supplierQuote: 'b1f8bd0e-f07e-4aca-83d4-31566baae7f0',
+  orderRequest: 'ee250cfc-2b69-429d-83cc-b5fe8e2082cb',
+  serviceCase: '20ff0f37-b3da-40b4-8f30-42b13d57e721',
+  manufacturingJob: '735ea715-68b3-473c-8c4f-927932cdd394',
+  interaction: 'a65083eb-8297-4bcc-baad-b117b601586c',
+  sequence: '0f7e025c-449a-449b-95f6-527265c7a953',
+} as const;
+
 export const ENQUIRY_FIELD_IDS = {
   status: '4818012a-7d24-4e85-a96a-265ae98a1bd2',
   classification: '820e0217-6e0d-48e1-af77-6ac7ad16bc11',
