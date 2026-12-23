@@ -23,7 +23,7 @@ const post = async <TData>(path: string, query: string, variables: Record<string
 export const graphql = <TData = Record<string, unknown>>(query: string, variables?: Record<string, unknown>) =>
   post<TData>('/graphql', query, variables);
 
-const metadata = <TData>(query: string, variables?: Record<string, unknown>) =>
+export const metadata = <TData>(query: string, variables?: Record<string, unknown>) =>
   post<TData>('/metadata', query, variables);
 
 let functionIds: Map<string, string> | undefined;

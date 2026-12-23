@@ -13,6 +13,14 @@ export const APPLICATION_VARIABLE_IDS = {
   digestRecipients: 'a5c51a3b-88fe-4d60-a692-a7e7f0e5add4',
   routingRules: 'cb892a53-4bef-45ef-82c9-ce8078bd7db5',
   digestSenderConnectionId: 'fe73660b-1894-48b2-baa5-b78ff56524b5',
+  whatsappPhoneNumberId: 'fdea6e97-cc70-416a-9292-e624e3f05671',
+  whatsappAppSecret: '03b1d51c-0115-4afe-b489-c6ff7f931590',
+  whatsappVerifyToken: 'f4b0b77a-19ac-4902-b2a8-87856c75d185',
+  whatsappLiveSendEnabled: '2a69eb9f-0ca0-45f3-8373-446074943140',
+  whatsappTestRecipients: 'aaa9c528-0ddb-4994-8136-918d0dfe1a23',
+  whatsappOpeningTemplate: '27c61211-a43e-4239-929c-5c063bacf2e8',
+  whatsappOpeningTemplateLanguage: 'd7ed0102-ef2e-421a-9fd1-b1425b49b65d',
+  whatsappGraphUrl: '8f7bf16d-f217-4519-b48e-d7987db6a31b',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 
@@ -171,4 +179,16 @@ export const ENQUIRY_FIELD_IDS = {
   assignedTo: '186c0552-1eba-4bc6-9b0e-b48e40d776ba',
   assignmentReason: '66033684-267d-49f1-a250-c9724ea0bcf0',
   assignedAt: '3fdcc374-fc23-4825-8b5e-d489ac04d536',
+} as const;
+
+export const WHATSAPP_IDS = {
+  connectionProvider: 'a49c5ac1-1576-4923-8624-ae4d8239b5f9',
+  messagingProvider: '51bccdd5-b42e-4c93-8f2e-490afd8c4173',
+  identifyAccount: '4a714638-b71e-4d8b-a110-fa6fdf8d78b3',
+  onConnect: '09930205-5631-4427-8740-339cd29d7a5a',
+  receiveWebhook: '0b94eec4-26cb-4945-9d48-47e8c37bb9f5',
+  processWebhook: '9fe88920-fb4d-4654-9456-2d5453c2eac8',
+  sendMessage: '31b0cd02-25bc-4792-b756-93a87aaeb44d',
+  startConversation: '4fd2be70-ac7d-4825-8d5c-8da613269b03',
+  markThreadAsRead: '7fd8f31c-4feb-4974-98e3-89f1a1c3b8f0',
 } as const;
