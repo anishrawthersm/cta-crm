@@ -2,18 +2,13 @@
 
 This starts a private copy of the CRM on your own computer with made-up demo data, so you can click around and try everything. Nothing is emailed, messaged or sent to AI, and none of your real data is used.
 
-## Once: install Docker Desktop
-1. Download Docker Desktop for Windows from docker.com and install it (it asks for administrator approval).
-2. Restart Windows when it asks, then open Docker Desktop once and wait until it says it is running.
+## Start the CRM
+Double-click **Open CRM** in the `CRM` project folder. It runs `packages\twenty-cta\scripts\start-local.ps1`.
 
-## Every time: start the CRM
-1. Open PowerShell.
-2. Run:
-   ```powershell
-   C:\Users\anish\dev\cta-crm\packages\twenty-cta\scripts\start-local.ps1
-   ```
-   The first run downloads the software and takes 5–10 minutes. Later runs take about a minute.
-3. Your browser opens **http://localhost:2021**. Click **Continue with Email**; the demo login is already filled in.
+- **First time:** it offers to install Docker Desktop, the free program the CRM runs in. Type Y, approve the Windows prompts, restart Windows, then double-click **Open CRM** again. Accept Docker's terms if it shows them. That run downloads the CRM and takes 5–10 minutes.
+- **After that:** it starts Docker if needed, starts the CRM and opens **http://localhost:2021**. Click **Continue**, then **Sign in**; the demo login is already filled in. Your trade screens (Enquiries, Quotations, Products and the rest) are in the left menu; **+ Create** at the top adds a record.
+
+Records you add, change or delete are kept between starts. They live only on this laptop and are not backed up, so keep a copy of anything important elsewhere.
 
 ## Check every function
 1. Press **Ctrl+K** and choose **CRM health and demo**.
@@ -33,9 +28,11 @@ Press **Ctrl+K → Talk to CRM** and try:
 AI is off in the demo, so the CRM understands common phrasings and shows a menu for the rest. To try the AI, add an Anthropic key to `packages\twenty-cta\deploy\.env.demo` (`CTA_AI_ENABLED=true`, a key, model prices and a small monthly budget) and run the start script again.
 
 ## Stop it
+Quit Docker Desktop (right-click its icon near the clock). Your data is kept.
+
+To delete all the data and start fresh:
 ```powershell
-docker compose -f C:\Users\anish\dev\cta-crm\packages\twenty-cta\deploy\docker-compose.demo.yml down
+docker compose --env-file C:\Users\anish\dev\cta-crm\packages\twenty-cta\deploy\.env.demo -f C:\Users\anish\dev\cta-crm\packages\twenty-cta\deploy\docker-compose.demo.yml down -v
 ```
-Add `-v` at the end to delete the demo data too.
 
 Screenshots will be added here after the first run on this laptop.

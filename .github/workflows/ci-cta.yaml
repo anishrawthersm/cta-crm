@@ -125,3 +125,31 @@ jobs:
       - name: Check shell scripts
         if: steps.present.outputs.found == 'true'
         run: for script in packages/twenty-cta/deploy/scripts/*.sh packages/twenty-cta/scripts/*.sh; do bash -n "$script"; done
+
+  open-crm:
+    name: open the CRM (start script, enter data, restart)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE: docker compose --env-file packages/twenty-cta/deploy/.env.demo -f packages/twenty-cta/deploy/docker-compose.demo.yml
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: First start
+        run: pwsh packages/twenty-cta/scripts/start-local.ps1 -NoBrowser
+      - name: Enter a record, delete a demo record, restart, and check both changes were kept
+        run: |
+          token="$(grep '^TWENTY_DEV_TOKEN=' packages/twenty-cta/deploy/.env.demo | cut -d= -f2-)"
+          api() { curl --silent --fail-with-body -X "$1" -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' "http://localhost:2021/rest/$2" "${@:3}"; }
+          count() { api GET "$1" --get --data-urlencode "filter=name[eq]:\"$2\"" | jq --exit-status ".data.$1 | length"; }
+          api POST companies --data '{"name":"Typed in by hand","partyType":"BUYER"}' > /dev/null
+          test "$(count companies 'Typed in by hand')" = 1
+          demo_case="$(api GET serviceCases | jq --raw-output --exit-status '.data.serviceCases[0].id')"
+          api DELETE "serviceCases/${demo_case}" > /dev/null
+          $COMPOSE down
+          pwsh packages/twenty-cta/scripts/start-local.ps1 -NoBrowser
+          test "$(count companies 'Typed in by hand')" = 1
+          test "$(api GET serviceCases | jq '.data.serviceCases | length')" = 0
+      - name: Show logs
+        if: failure()
+        run: $COMPOSE logs --tail 80

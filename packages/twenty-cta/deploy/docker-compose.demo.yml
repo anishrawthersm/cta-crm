@@ -24,6 +24,9 @@ services:
       NODE_PORT: "2021"
       SERVER_URL: http://localhost:2021
     ports: ["127.0.0.1:2021:2021"]
+    volumes:
+      - twenty-db:/data/postgres
+      - twenty-files:/app/packages/twenty-server/.local-storage
     healthcheck:
       test: curl --fail http://localhost:2021/healthz
       interval: 10s
@@ -35,6 +38,8 @@ services:
     environment:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: cta
+    volumes:
+      - cta-db:/var/lib/postgresql/data
     healthcheck:
       test: pg_isready -U postgres -d cta
       interval: 5s
@@ -65,3 +70,9 @@ services:
     environment: *cta-env
     depends_on:
       cta-migrate: { condition: service_completed_successfully }
+
+# Named so records typed into the CRM survive `docker compose down`.
+volumes:
+  twenty-db:
+  twenty-files:
+  cta-db:
