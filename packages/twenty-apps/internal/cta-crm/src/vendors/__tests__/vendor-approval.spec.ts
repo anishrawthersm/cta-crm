@@ -5,7 +5,7 @@ import { gstinCheckDigit, gstinProblem } from 'src/vendors/domain/vendor-identit
 import { DEFAULT_POLICY_RULES, policyProblems } from 'src/vendors/domain/vendor-policy';
 import { rateRisk } from 'src/vendors/domain/vendor-risk';
 
-import { addProduct, addQuote, addVendor, addVerifiedEvidence, AGENT, approvedVendor, APPROVER, BUYER, createKit, passSample, QUALITY, requestApproval, VALID_GSTIN, type VendorTestKit } from './vendor-test-kit';
+import { issuedOrder, addProduct, addQuote, addVendor, addVerifiedEvidence, AGENT, approvedVendor, APPROVER, BUYER, createKit, passSample, QUALITY, requestApproval, VALID_GSTIN, type VendorTestKit } from './vendor-test-kit';
 
 const refusalsFor = async (kit: VendorTestKit, approvalId: string, change: Record<string, unknown> = {}) => {
   const approval = (await kit.gateway.findRecord('vendorApproval', approvalId))!;
@@ -69,7 +69,7 @@ describe('risk', () => {
 });
 
 describe('vendor approval', () => {
-  it('follows the first ticket of the guide: refuse, correct, approve, repeat, expire, suspend, leave others alone', async () => {
+  it('EVD-04, POL-04: follows the first ticket of the guide: refuse, correct, approve, repeat, expire, suspend, leave others alone', async () => {
     const kit = createKit();
     const productId = addProduct(kit, 'Bacopa herb');
     const other = await approvedVendor(kit, 'Other Farm', productId);
@@ -102,6 +102,32 @@ describe('vendor approval', () => {
     await addVerifiedEvidence(kit, vendor.vendorId, 'ORIGIN_DECLARATION');
     expect((await refusalsFor(kit, approvalId)).join()).toContain('suspended');
     expect(await refusalsFor(kit, other.approvalId)).toEqual([]);
+  });
+
+  it('EXT-01, EXT-04, EXT-06: leaves one approval step by step, with orders finished first, and closes it for good', async () => {
+    const kit = createKit();
+    const { order, approvalId, vendorId } = await issuedOrder(kit);
+    const other = await approvedVendor(kit, 'Other Farm');
+    await kit.must(BUYER, 'start-exit', { reason: 'Quality', lastDay: '2027-02-28', replacement: 'Other Farm' }, approvalId);
+    const settle = (step: string, outcome: string) => kit.act(BUYER, 'settle-exit-step', { step, outcome, proof: 'Seen on file' }, approvalId);
+
+    expect((await refusalsFor(kit, approvalId)).join()).toContain('suspended');
+    expect(await refusalsFor(kit, other.approvalId)).toEqual([]);
+    expect(await settle('OPEN_ORDERS', 'DONE')).toMatchObject({ ok: false, message: expect.stringContaining('Still open') });
+    await kit.must(BUYER, 'cancel-order', { reason: 'Leaving' }, order);
+    for (const step of ['OPEN_ORDERS', 'BILLS_AND_CREDITS', 'DOCUMENTS', 'ACCESS', 'REPLACEMENT']) expect(await settle(step, 'DONE')).toMatchObject({ ok: true });
+    expect(await kit.act(APPROVER, 'close-approval', { reason: 'Finished' }, approvalId)).toMatchObject({ ok: false, message: expect.stringContaining('Rejected stock') });
+    expect(await settle('STOCK_AND_SAMPLES', 'NOT_NEEDED')).toMatchObject({ ok: true });
+    await kit.must(APPROVER, 'close-approval', { reason: 'Finished' }, approvalId);
+    expect(await kit.act(BUYER, 'review-again', { reason: 'Back again' }, approvalId)).toMatchObject({ ok: false, code: 'TRANSITION_NOT_ALLOWED' });
+    expect(await kit.gateway.findRecord('vendor', vendorId)).toMatchObject({ identityStatus: 'VERIFIED' });
+  });
+
+  it('RSK-03: a possible match in an outside check is recorded and decides nothing', async () => {
+    const kit = createKit();
+    const { approvalId } = await approvedVendor(kit);
+    await kit.must(BUYER, 'record-outside-check', { source: 'Court search', searchedFor: 'Green Farm', outcome: 'POSSIBLE_MATCH' }, approvalId);
+    expect(await kit.gateway.findRecord('vendorApproval', approvalId)).toMatchObject({ status: 'ACTIVE', manualChecks: [{ source: 'Court search', outcome: 'POSSIBLE_MATCH', by: 'Test Buyer' }] });
   });
 
   it('ORG-04: the person who asked cannot approve, even as an approver', async () => {

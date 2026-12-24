@@ -202,17 +202,19 @@ export const RecordPanelView = ({ panel, isEmbedded, onChanged }: { panel: Recor
   return (
     <div>
       <div style={styles.spread}>
-        <div>
-          <span style={styles.factLabel}>{panel.kindLabel}</span>
-          <h2 style={styles.title}>{panel.title}</h2>
-        </div>
+        {!isEmbedded && (
+          <div>
+            <span style={styles.factLabel}>{panel.kindLabel}</span>
+            <h2 style={styles.title}>{panel.title}</h2>
+          </div>
+        )}
         {panel.status !== null && <Tag label={panel.status.label} color={panel.status.color} />}
       </div>
       <p style={styles.headline} role="status">{panel.headline}</p>
 
       {open === undefined ? (
         <>
-          {allowed.length > 0 && <h3 style={styles.heading}>Next step</h3>}
+          {allowed.length > 0 && <h3 style={styles.heading}>{panel.mainStep === null ? 'What you can do' : 'Next step'}</h3>}
           <div style={styles.row}>{allowed.map((form) => <button key={form.name} type="button" style={stepStyle(form)} onClick={() => setOpen({ form, isFollowUp: false })}>{form.label}</button>)}</div>
           {followUps.length > 0 && <h3 style={styles.heading}>Start something new</h3>}
           <div style={styles.row}>{followUps.map((form) => <button key={form.name} type="button" style={stepStyle(form)} onClick={() => setOpen({ form, isFollowUp: true })}>{form.label}</button>)}</div>
