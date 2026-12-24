@@ -35,7 +35,8 @@ export const decisionRecord = (objectName: VendorObjectName, recordId: string, e
   evidence: entry.evidence ?? null,
   entryHash: logEntryHash(entry),
   decidedAt: entry.at,
-  vendorId: entry.vendorId,
+  // A new vendor learns its own ID only now; the fingerprint stays the one of the logged entry.
+  vendorId: entry.vendorId ?? (objectName === 'vendor' ? recordId : null),
 });
 
 // The history row is a copy of what the record itself already holds, so writing it twice is harmless.
@@ -93,7 +94,7 @@ const createWithPlan = async (action: VendorAction, plan: ActionPlan, entry: Act
         stateVersion: 1,
         actionLog: [entry],
       });
-      await writeDecision(gateway, action.objectName, created.id, { ...entry, vendorId: entry.vendorId ?? (action.objectName === 'vendor' ? created.id : null) });
+      await writeDecision(gateway, action.objectName, created.id, entry);
       await plan.after?.(created.id);
       return resultFrom(action.objectName, created.id, entry, false);
     } catch (error) {

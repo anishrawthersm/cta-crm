@@ -37,8 +37,7 @@ export const runDailyCheck = async (gateway: CrmGateway, now: Date): Promise<Dai
   const { missing, changed } = findHistoryProblems(data, await readDecisions(gateway));
   let historyRepaired = 0;
   for (const gap of missing.slice(0, REPAIRS_PER_RUN)) {
-    const entry = { ...gap.entry, vendorId: gap.entry.vendorId ?? (gap.objectName === 'vendor' ? gap.recordId : null) };
-    if (await writeDecision(gateway, gap.objectName as VendorObjectName, gap.recordId, entry)) historyRepaired += 1;
+    if (await writeDecision(gateway, gap.objectName as VendorObjectName, gap.recordId, gap.entry)) historyRepaired += 1;
   }
 
   let payeesRepaired = 0;

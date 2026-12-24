@@ -130,6 +130,7 @@ describe('daily check', () => {
   it('GOV-02: writes a history row that was lost and reports one that was edited', async () => {
     const kit = createKit();
     const { vendorId } = await addVendor(kit, 'Green Farm');
+    expect(await runDailyCheck(kit.gateway, kit.settings.now)).toMatchObject({ historyRepaired: 0, changedHistory: [] });
     const [first, second] = await kit.gateway.listRecordsWhere('vendorDecision', { subjectId: { eq: vendorId } }, 10);
     await kit.gateway.deleteRecord('vendorDecision', String(first?.id));
     await kit.gateway.updateRecord('vendorDecision', String(second?.id), { entryHash: 'edited' });
