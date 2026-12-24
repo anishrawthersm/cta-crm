@@ -1,4 +1,8 @@
+import type { VendorObjectName } from 'src/vendors/schema/vendor-schema';
+
 export type CrmObjectName =
+  | VendorObjectName
+  | 'workspaceMember'
   | 'company'
   | 'person'
   | 'opportunity'

@@ -144,5 +144,21 @@ export default defineApplication({
       type: FieldType.TEXT,
       value: '',
     },
+    CTA_VENDOR_TEAM: {
+      universalIdentifier: APPLICATION_VARIABLE_IDS.vendorTeam,
+      label: 'Vendor team (JSON)',
+      description: 'Who may decide on vendors, by login email: {"approver": ["name@example.com"], "quality": [], "finance": [], "buyer": []}. A role with nobody in it can approve nothing. See docs/cta/guides/vendor-management.md.',
+      isSecret: false,
+      type: FieldType.TEXT,
+      value: '',
+    },
+    CTA_VENDOR_SETTINGS: {
+      universalIdentifier: APPLICATION_VARIABLE_IDS.vendorSettings,
+      label: 'Vendor settings (JSON)',
+      description: '{"buyingEntity": "CTA", "deliverySites": ["Plant 1"], "fxRatesAsOf": "2027-01-31"}. Foreign quotes are not compared without the date of the FX rates.',
+      isSecret: false,
+      type: FieldType.TEXT,
+      value: '',
+    },
   },
 });

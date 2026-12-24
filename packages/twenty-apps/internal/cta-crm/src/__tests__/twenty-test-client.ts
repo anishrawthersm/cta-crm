@@ -88,3 +88,35 @@ export const setApplicationVariable = async (key: string, value: string) => {
 };
 
 export const uniqueSuffix = () => Math.random().toString(36).slice(2, 8);
+
+// Seeded people of the public twenty-app-dev test image; their password is in Twenty's own repo.
+const SEED_PASSWORD = 'tim@apple.dev';
+const tokens = new Map<string, string>();
+
+export const signInAs = async (email: string): Promise<string> => {
+  const known = tokens.get(email);
+  if (known !== undefined) return known;
+  const origin = process.env.TWENTY_API_URL as string;
+  const login = await metadata<{ getLoginTokenFromCredentials: { loginToken: { token: string } } }>(
+    'mutation ($email: String!, $password: String!, $origin: String!) { getLoginTokenFromCredentials(email: $email, password: $password, origin: $origin) { loginToken { token } } }',
+    { email, password: SEED_PASSWORD, origin },
+  );
+  const session = await metadata<{ getAuthTokensFromLoginToken: { tokens: { accessOrWorkspaceAgnosticToken: { token: string } } } }>(
+    'mutation ($loginToken: String!, $origin: String!) { getAuthTokensFromLoginToken(loginToken: $loginToken, origin: $origin) { tokens { accessOrWorkspaceAgnosticToken { token } } } }',
+    { loginToken: login.getLoginTokenFromCredentials.loginToken.token, origin },
+  );
+  const token = session.getAuthTokensFromLoginToken.tokens.accessOrWorkspaceAgnosticToken.token;
+  tokens.set(email, token);
+  return token;
+};
+
+export const postRoute = async <TResult = Record<string, unknown>>(path: string, body: Record<string, unknown>, email: string): Promise<TResult> => {
+  const response = await fetch(`${process.env.TWENTY_API_URL}/s${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${await signInAs(email)}` },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${path} answered ${response.status}: ${text.slice(0, 500)}`);
+  return JSON.parse(text) as TResult;
+};

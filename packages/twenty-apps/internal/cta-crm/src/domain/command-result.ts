@@ -4,7 +4,8 @@ export type CommandErrorCode =
   | 'TRANSITION_NOT_ALLOWED'
   | 'MISSING_REQUIRED_FIELDS'
   | 'VALIDATION_FAILED'
-  | 'ESCALATION_REQUIRED';
+  | 'ESCALATION_REQUIRED'
+  | 'NOT_PERMITTED';
 
 export type CommandFailure = {
   ok: false;
