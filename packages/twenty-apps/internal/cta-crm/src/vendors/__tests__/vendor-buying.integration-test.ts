@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { graphql, uniqueSuffix } from 'src/__tests__/twenty-test-client';
 
-import { act, APPROVER, approveLiveVendor, BUYER, configureVendorTeam, daysFromNow, must, QUALITY } from './live-vendor-kit';
+import { act, APPROVER, approveLiveSpec, approveLiveVendor, BUYER, configureVendorTeam, daysFromNow, must, QUALITY, releaseLiveLot } from './live-vendor-kit';
 
 describe('buying on a live Twenty', () => {
   beforeAll(configureVendorTeam);
@@ -45,12 +45,8 @@ describe('buying on a live Twenty', () => {
     await must(APPROVER, 'approve-order', {}, order);
     await must(BUYER, 'record-order-sent', { sentVia: 'email' }, order);
 
-    const spec = (await must(BUYER, 'draft-spec', { productId: first.productId })).recordId;
-    await must(BUYER, 'set-limit', { label: 'Lead', maximum: 3, unit: 'ppm' }, spec);
-    await must(QUALITY, 'approve-spec', {}, spec);
-    const lot = (await must(BUYER, 'receive-goods', { purchaseOrderId: order, supplierLot: `L-${suffix}`, receivedKg: 70, receivedOn: daysFromNow(0) })).recordId;
-    await must(QUALITY, 'record-test', { test: 'Lead', value: '<0.5', lab: 'Test lab' }, lot);
-    await must(QUALITY, 'release-lot', { acceptedKg: 68 }, lot);
+    await approveLiveSpec(first.productId);
+    const lot = await releaseLiveLot(order, `L-${suffix}`, 70, 68);
     await must(BUYER, 'use-lot', { batch: `B-${suffix}`, quantityKg: 20, customer: 'Sample Buyer' }, lot);
 
     const { purchaseOrder } = await graphql<{ purchaseOrder: { status: string; receivedKg: number; acceptedKg: number } }>('query ($id: UUID!) { purchaseOrder(filter: { id: { eq: $id } }) { status receivedKg acceptedKg } }', { id: order });

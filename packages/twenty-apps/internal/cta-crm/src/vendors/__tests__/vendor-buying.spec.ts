@@ -4,7 +4,7 @@ import { weightedTotal } from 'src/vendors/domain/compare-bids';
 import { landedCost } from 'src/vendors/domain/landed-cost';
 import { judgeTests, traceLots, type SpecLimit, type TestResult } from 'src/vendors/domain/lot-quality';
 
-import { addProduct, approvedVendor, APPROVER, BUYER, createKit, QUALITY, type VendorTestKit } from './vendor-test-kit';
+import { addProduct, approvedSpec, approvedVendor, APPROVER, BUYER, createKit, issuedOrder, passTests, QUALITY, receive, type VendorTestKit } from './vendor-test-kit';
 
 const usd = (amount: number) => ({ amountMicros: amount * 1_000_000, currencyCode: 'USD' });
 const DAY = 86_400_000;
@@ -33,58 +33,35 @@ const comparedRequest = async (kit: VendorTestKit, quantityKg = 100) => {
   return { ...setup, firstQuote: quotes.find((quote) => quote.vendorId === setup.first.vendorId)!.id, secondQuote: quotes.find((quote) => quote.vendorId === setup.second.vendorId)!.id };
 };
 
-const issuedOrder = async (kit: VendorTestKit, quantityKg = 100) => {
-  const vendor = await approvedVendor(kit);
-  const order = (await kit.must(BUYER, 'raise-order', { vendorApprovalId: vendor.approvalId, quantityKg, pricePerKg: 100, reason: 'Repeat of the last order', deliverBy: '2027-02-01', paymentDays: 30 })).recordId;
-  await kit.must(APPROVER, 'approve-order', {}, order);
-  await kit.must(BUYER, 'record-order-sent', { sentVia: 'email' }, order);
-  return { ...vendor, order };
-};
-
-const approvedSpec = async (kit: VendorTestKit, productId: string) => {
-  const spec = (await kit.must(BUYER, 'draft-spec', { productId })).recordId;
-  await kit.must(BUYER, 'set-limit', { label: 'Lead', maximum: 3, unit: 'ppm' }, spec);
-  await kit.must(BUYER, 'set-limit', { label: 'Salmonella', expected: 'Absent in 25 g' }, spec);
-  await kit.must(BUYER, 'set-limit', { label: 'Colour', expected: 'Green', isOptional: true }, spec);
-  await kit.must(QUALITY, 'approve-spec', {}, spec);
-  return spec;
-};
-
-const receive = (kit: VendorTestKit, order: string, supplierLot: string, receivedKg: number) => kit.act(BUYER, 'receive-goods', { purchaseOrderId: order, supplierLot, receivedKg, receivedOn: '2027-01-10' });
-const passTests = async (kit: VendorTestKit, lot: string) => {
-  await kit.must(QUALITY, 'record-test', { test: 'Lead', value: '<0.5', lab: 'Test lab' }, lot);
-  await kit.must(QUALITY, 'record-test', { test: 'Salmonella', value: 'absent in 25 g', lab: 'Test lab' }, lot);
-};
-
 describe('comparing quotes', () => {
-  it('SRC-05: adds freight and other charges to the goods, and needs a dated exchange rate', () => {
+  it('SRC-04: adds freight and other charges to the goods, and needs a dated exchange rate', () => {
     const quote = { pricePerKg: usd(40), freightTotal: usd(300), otherCharges: usd(100) };
     expect(landedCost(quote, 100, { fxRatesToInr: { USD: 1 }, fxRatesAsOf: '2027-01-09' })).toMatchObject({ ok: true, cost: { totalInr: 4400, perKgInr: 44 } });
     expect(landedCost(quote, 100, { fxRatesToInr: { USD: 80 } })).toMatchObject({ ok: false, problem: expect.stringContaining('no date') });
     expect(landedCost(quote, 100, { fxRatesToInr: {}, fxRatesAsOf: '2027-01-09' })).toMatchObject({ ok: false, problem: expect.stringContaining('no exchange rate') });
   });
 
-  it('SRC-06: weights scores and shows no total when one is missing', () => {
+  it('SRC-05: weights scores and shows no total when one is missing', () => {
     const weights = { cost: 50, quality: 30, delivery: 20, payment: 0 };
     expect(weightedTotal(weights, { cost: 80, quality: 90, delivery: 70 })).toBe(81);
     expect(weightedTotal(weights, { cost: 80, quality: null, delivery: 70 })).toBeUndefined();
     expect(weightedTotal({ ...weights, cost: 60 }, { cost: 80, quality: 90, delivery: 70 })).toBeUndefined();
   });
 
-  it('SRC-01: refuses weights that do not add up to 100', async () => {
+  it('SRC-05: refuses weights that do not add up to 100', async () => {
     const kit = createKit();
     const productId = addProduct(kit, 'Bacopa herb');
     expect(await kit.act(BUYER, 'start-price-request', { productId, category: 'RAW_BOTANICAL', quantityKg: 10, deliverySite: 'Plant 1', costWeight: 50, qualityWeight: 30 })).toMatchObject({ ok: false, message: expect.stringContaining('100') });
   });
 
-  it('SRC-03: keeps vendor names out of answers that everyone reads', async () => {
+  it('SRC-02: keeps vendor names out of answers that everyone reads', async () => {
     const kit = createKit();
     const { request } = await twoVendorRequest(kit);
     expect(await kit.act(BUYER, 'answer-question', { question: 'Green Farm asks about moisture', answer: '10% at most' }, request)).toMatchObject({ ok: false });
     await kit.must(BUYER, 'answer-question', { question: 'What moisture is allowed?', answer: '10% at most' }, request);
   });
 
-  it('SRC-04: keeps every revision, uses the latest and sets late quotes aside', async () => {
+  it('SRC-03, SRC-07: keeps every revision, uses the latest and sets late quotes aside', async () => {
     const kit = createKit();
     const { request, first, second } = await twoVendorRequest(kit);
     await bid(kit, request, first.vendorId, 110);
@@ -97,7 +74,7 @@ describe('comparing quotes', () => {
     expect(closed.data).toMatchObject({ comparison: { bids: [{ vendorName: 'Green Farm', price: 'INR 100' }] } });
   });
 
-  it('SRC-04: needs a reason to close early while a vendor may still quote', async () => {
+  it('SRC-03: needs a reason to close early while a vendor may still quote', async () => {
     const kit = createKit();
     const { request, first } = await twoVendorRequest(kit);
     await bid(kit, request, first.vendorId, 100);
@@ -105,7 +82,7 @@ describe('comparing quotes', () => {
     await kit.must(BUYER, 'close-price-request', { earlyReason: 'Material needed now' }, request);
   });
 
-  it('SRC-06: recommends nobody while a quote is not fully scored', async () => {
+  it('SRC-05: recommends nobody while a quote is not fully scored', async () => {
     const kit = createKit();
     const { request, first, second } = await twoVendorRequest(kit);
     await bid(kit, request, first.vendorId, 100);
@@ -118,7 +95,7 @@ describe('comparing quotes', () => {
 });
 
 describe('awards', () => {
-  it('SRC-07: splits a request and never awards more than was asked for', async () => {
+  it('SRC-06: splits a request and never awards more than was asked for', async () => {
     const kit = createKit();
     const { request, firstQuote, secondQuote } = await comparedRequest(kit);
     const award = async (supplierQuoteId: string, quantityKg: number) => (await kit.must(BUYER, 'propose-award', { priceRequestId: request, supplierQuoteId, quantityKg, justification: 'Second source' })).recordId;
@@ -141,7 +118,7 @@ describe('awards', () => {
     expect(await kit.act(APPROVER, 'approve-award', {}, other)).toMatchObject({ ok: false, message: expect.stringContaining('quote changed') });
   });
 
-  it('SRC-07: refuses a vendor whose approval no longer holds', async () => {
+  it('SRC-06: refuses a vendor whose approval no longer holds', async () => {
     const kit = createKit();
     const { request, firstQuote, first } = await comparedRequest(kit);
     await kit.must(APPROVER, 'suspend-approval', { reason: 'Failed audit' }, first.approvalId);
@@ -159,7 +136,7 @@ describe('purchase orders', () => {
     expect(await kit.act(BUYER, 'raise-order', { ...terms, quantityKg: 10 })).toMatchObject({ ok: false, message: expect.stringContaining('hold') });
   });
 
-  it('BUY-01: makes one order per award, even when the button is pressed twice', async () => {
+  it('SRC-08: makes one order per award, even when the button is pressed twice', async () => {
     const kit = createKit();
     const { request, firstQuote } = await comparedRequest(kit);
     const award = (await kit.must(BUYER, 'propose-award', { priceRequestId: request, supplierQuoteId: firstQuote, quantityKg: 50, justification: 'Best total' })).recordId;
@@ -169,7 +146,7 @@ describe('purchase orders', () => {
     expect(kit.gateway.all('purchaseOrder')).toHaveLength(1);
   });
 
-  it('BUY-03: a changed order needs approval again and keeps the earlier terms', async () => {
+  it('BUY-05: a changed order needs approval again and keeps the earlier terms', async () => {
     const kit = createKit();
     const { order } = await issuedOrder(kit);
     await kit.must(BUYER, 'change-order', { quantityKg: 200, reason: 'Bigger batch' }, order);
@@ -180,10 +157,12 @@ describe('purchase orders', () => {
     expect(await kit.act(BUYER, 'record-order-sent', { sentVia: 'email' }, order)).toMatchObject({ ok: false, message: expect.stringContaining('edited after approval') });
   });
 
-  it('CTR-04: orders draw on an agreement up to its ceiling and give it back when cancelled', async () => {
+  it('BUY-07: orders draw on an agreement up to its ceiling and give it back when cancelled', async () => {
     const kit = createKit();
     const { approvalId, vendorId } = await approvedVendor(kit);
-    const agreement = kit.gateway.seed('vendorAgreement', { name: 'Yearly supply', vendorId, status: 'EXECUTED', startsOn: '2027-01-01', endsOn: '2027-12-31', ceilingInr: 15_000, drawnInr: 0, draws: {}, stateVersion: 1 }).id;
+    const agreement = (await kit.must(BUYER, 'start-agreement', { vendorId, subject: 'Yearly supply', startsOn: '2027-01-01', endsOn: '2027-12-31', noticeDays: 90, renewalType: 'AUTOMATIC', ceilingInr: 15_000, ownerName: 'Test Buyer' })).recordId;
+    expect(await kit.act(BUYER, 'raise-order', { vendorApprovalId: approvalId, quantityKg: 100, pricePerKg: 100, reason: 'Under the agreement', deliverBy: '2027-02-01', paymentDays: 30, vendorAgreementId: agreement })).toMatchObject({ ok: false, message: expect.stringContaining('not signed') });
+    await kit.must(APPROVER, 'record-signing', { signedOn: '2027-01-02', signedReference: 'Legal folder' }, agreement);
     const raise = async () => (await kit.must(BUYER, 'raise-order', { vendorApprovalId: approvalId, quantityKg: 100, pricePerKg: 100, reason: 'Under the agreement', deliverBy: '2027-02-01', paymentDays: 30, vendorAgreementId: agreement })).recordId;
     const first = await raise();
     kit.settings.now = new Date(kit.settings.now.getTime() + 1000);
@@ -211,7 +190,7 @@ describe('goods and quality', () => {
     expect(judgeTests([], []).verdict).toBe('NOT_TESTED');
   });
 
-  it('BUY-05: keeps lots apart, refuses too much, and counts only released goods as accepted', async () => {
+  it('BUY-06: keeps lots apart, refuses too much, and counts only released goods as accepted', async () => {
     const kit = createKit();
     const { order, productId } = await issuedOrder(kit);
     await approvedSpec(kit, productId);
@@ -229,7 +208,7 @@ describe('goods and quality', () => {
     await kit.must(BUYER, 'return-goods', { quantityKg: 40, proof: 'RN-1' }, second.recordId);
   });
 
-  it('QLT-03: releases only on a full pass, by quality, and never by the person who received it', async () => {
+  it('QLT-02: releases only on a full pass, by quality, and never by the person who received it', async () => {
     const kit = createKit();
     const { order, productId } = await issuedOrder(kit);
     const lot = await receive(kit, order, 'L-1', 100);
@@ -247,7 +226,7 @@ describe('goods and quality', () => {
     expect((await kit.gateway.findRecord('materialLot', lot.recordId))?.testResults).toHaveLength(3);
   });
 
-  it('QLT-02: a specification edited after approval stops counting', async () => {
+  it('QLT-01: a specification edited after approval stops counting', async () => {
     const kit = createKit();
     const { order, productId } = await issuedOrder(kit);
     const spec = await approvedSpec(kit, productId);
@@ -258,7 +237,7 @@ describe('goods and quality', () => {
     expect(await kit.act(QUALITY, 'release-lot', {}, lot.recordId)).toMatchObject({ ok: false, message: expect.stringContaining('no approved quality specification') });
   });
 
-  it('QLT-05: traces a lot to batches and customers, and a batch back to its lots', async () => {
+  it('QLT-07: traces a lot to batches and customers, and a batch back to its lots', async () => {
     const kit = createKit();
     const { order, productId } = await issuedOrder(kit);
     await approvedSpec(kit, productId);
