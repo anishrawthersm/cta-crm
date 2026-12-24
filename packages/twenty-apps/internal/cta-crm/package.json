@@ -24,6 +24,8 @@
     "import:csv": "tsx scripts/import-csv.ts",
     "setup:read-only-agent": "tsx scripts/setup-read-only-agent.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
+    "seed:vendors": "tsx scripts/seed-vendor-demo.ts",
+    "vendors:import": "tsx scripts/import-vendors.ts",
     "review:sheet": "tsx scripts/review-enquiries.ts sheet",
     "review:score": "tsx scripts/review-enquiries.ts score"
   },

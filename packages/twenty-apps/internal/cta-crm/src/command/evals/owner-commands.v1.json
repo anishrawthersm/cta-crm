@@ -2,6 +2,13 @@
   "version": "owner-commands-v1",
   "note": "Synthetic owner commands for CTA (botanical extracts). expect.command is the registry command, or REFUSE for things that must not be acted on, or MENU for things the CRM should not guess. expect.args lists the fields that must be filled with these values (case-insensitive for strings).",
   "cases": [
+    { "text": "Who can supply Bacopa herb?", "expect": { "command": "who-can-supply", "args": { "product": "Bacopa herb" } } },
+    { "text": "which vendors can supply Ashwagandha root", "expect": { "command": "who-can-supply", "args": { "product": "Ashwagandha root" } } },
+    { "text": "approved vendors for Turmeric", "expect": { "command": "who-can-supply", "args": { "product": "Turmeric" } } },
+    { "text": "Is Green Farm an approved vendor?", "expect": { "command": "vendor-status", "args": { "company": "Green Farm" } } },
+    { "text": "can we buy from Hill Herb Growers", "expect": { "command": "vendor-status", "args": { "company": "Hill Herb Growers" } } },
+    { "text": "What's waiting with vendors?", "expect": { "command": "vendor-work", "args": {} } },
+    { "text": "anything late with suppliers", "expect": { "command": "vendor-work", "args": {} } },
     { "text": "Any new enquiries today?", "expect": { "command": "whats-new", "args": { "days": 1 } } },
     { "text": "what came in this week", "expect": { "command": "whats-new", "args": { "days": 7 } } },
     { "text": "Any fresh inquiries since yesterday?", "expect": { "command": "whats-new", "args": { "days": 2 } } },

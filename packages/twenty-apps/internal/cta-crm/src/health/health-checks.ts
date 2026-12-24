@@ -5,6 +5,8 @@ import { classifyEnquiryEmail } from 'src/domain/enquiry-classifier';
 import { csvErpAdapter } from 'src/domain/erp-adapter';
 import { validateSequenceSteps } from 'src/domain/sequence-definition';
 import { evaluateSla, initialDueDates } from 'src/domain/service-case-policy';
+import { matchBill } from 'src/vendors/domain/bill-match';
+import { parseVendorTeam, ROLE_LABELS } from 'src/vendors/domain/vendor-team';
 import type { QuotePolicySettings } from 'src/domain/quote-approval-threshold';
 
 export type HealthStatus = 'ok' | 'warn' | 'fail' | 'off';
@@ -71,6 +73,21 @@ export const HEALTH_CHECKS: readonly HealthCheck[] = [
     run: async ({ gateway }) => {
       const quotes = await count(gateway, 'supplierQuote');
       return { status: quotes > 0 ? 'ok' : 'warn', message: quotes > 0 ? `${plural(quotes, 'supplier quote')} recorded.` : 'No supplier quotes yet.' };
+    },
+  },
+  {
+    key: 'vendors',
+    label: 'Vendor management',
+    screenPath: '/objects/vendors',
+    sampleCommand: 'What is waiting with vendors?',
+    run: async ({ gateway }) => {
+      const order = { id: 'sample', acceptedKg: 100, pricePerKg: { amountMicros: 10_000_000, currencyCode: 'INR' }, billings: {} };
+      const sample = matchBill(order, { id: 'sample-bill', quantityKg: 150, price: { amount: 10, currency: 'INR' }, taxAmount: 0, paidAmount: 0, credits: 0 }, 0);
+      if (sample.payableAmount !== 1000 || sample.heldAmount !== 500) return { status: 'fail', message: 'The bill check let a sample bill through for goods that were never accepted.' };
+      const team = parseVendorTeam(process.env.CTA_VENDOR_TEAM);
+      const missing = [...(['approver', 'quality', 'finance'] as const).filter((role) => team[role].length === 0).map((role) => ROLE_LABELS[role]), ...(team.finance.length === 1 ? ['a second payment approver'] : [])];
+      const total = plural(await count(gateway, 'vendor'), 'vendor');
+      return missing.length > 0 ? { status: 'warn', message: `${total}. Rules work on a sample bill. Not set up yet: ${missing.join(', ')} (CTA_VENDOR_TEAM); those steps stay closed until then.` } : { status: 'ok', message: `${total}. Rules work on a sample bill and every approval role has someone.` };
     },
   },
   {

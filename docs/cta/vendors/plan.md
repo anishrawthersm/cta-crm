@@ -12,15 +12,12 @@ Source: the owner's request of 24 December 2026, his build guide (30 pages) and 
 
 ## Slices
 
-| Slice | What it adds | Backlog |
+| Slice | What it adds | Pull request |
 |---|---|---|
-| V1 | Comparison, plan, ADR | |
-| V2 | Vendor file, evidence, policy, approvals, decision history | ORG-03 to 05, SUP-01 to 05, SUP-07, SUP-08, INT-01, INT-02, INT-05, INT-06, EVD-02 to 05, EVD-07, RSK-01 to 04, POL-01 to 07, OPS-01, OPS-02, GOV-01, GOV-02, EXT-08 |
-| V3 | Price requests, landed cost, comparison, awards | SRC-01 to 08, BUY-01 |
-| V4 | Orders, receipts, lots, specifications, issues, trace | BUY-01, BUY-05 to 07, QLT-01 to 07 |
-| V5 | Bills, payee changes, agreements, exit | FIN-01 to 03, FIN-05 to 07, CTR-01 to 03, CTR-07, EXT-01 to 06 |
-| V6 | Scorecards, vendor desk, commands, digest, import, demo data | PER-01, PER-02, PER-05 to 07, GOV-03 to 05, GOV-07, GOV-08, OPS-03, OPS-04, OPS-06 |
-| V7 | Coverage table, owner's guide, close | |
+| V1 | Comparison, plan, ADR 0010, records, vendor file, documents, policy, approvals, exit | #39 |
+| V2 | Price requests, landed cost, awards, orders, goods received, specifications, lots, issues, trace | #40 |
+| V3 | Bills, bank detail changes, agreements, scorecards | #41 |
+| V4 | Vendor desk, record steps, lists, menu, commands, digest, daily check, health check, import, demo data, guide, coverage | #42 |
 
 ## Not planned, and why
 

@@ -3,9 +3,10 @@ import type { CommandDefinition } from '../command.types';
 import type { ToolSpec } from '../engine-client';
 import { READ_COMMANDS } from './read-commands';
 import { RECORD_COMMANDS } from './record-commands';
+import { VENDOR_COMMANDS } from './vendor-commands';
 import { WORKFLOW_COMMANDS } from './workflow-commands';
 
-export const COMMANDS: readonly CommandDefinition[] = [...READ_COMMANDS, ...RECORD_COMMANDS, ...WORKFLOW_COMMANDS];
+export const COMMANDS: readonly CommandDefinition[] = [...READ_COMMANDS, ...VENDOR_COMMANDS, ...RECORD_COMMANDS, ...WORKFLOW_COMMANDS];
 
 export const findCommand = (name: string) => COMMANDS.find((command) => command.name === name);
 

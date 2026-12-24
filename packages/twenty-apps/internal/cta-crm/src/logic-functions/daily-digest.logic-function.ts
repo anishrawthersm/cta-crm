@@ -8,6 +8,7 @@ import { planDigestEmails } from 'src/domain/digest-email';
 import { buildDocumentAlerts } from 'src/domain/product-documents';
 import { GraphqlCrmGateway } from 'src/gateway/graphql-crm-gateway';
 import { createCtaEmailQueue } from 'src/logic-functions/queue-email-via-cta';
+import { buildVendorDigest } from 'src/vendors/desk/run-daily-check';
 
 // One note per day, refreshed on re-run, and one email per CTA recipient per day through the
 // twenty-cta send gate (which still applies its switches, cap and suppression at dispatch).
@@ -41,6 +42,7 @@ const handler = async () => {
     atRiskAccounts: recentlyAtRisk(companies, now),
     hierarchyProblems: findHierarchyProblems(companies),
     documentAlerts: buildDocumentAlerts(await gateway.listRecords('product', 2000), await gateway.listRecords('productDocument', 5000), openQuotations, now),
+    vendorWork: await buildVendorDigest(gateway, now),
   });
   const existing = await gateway.findOneBy('note', 'title', digest.title);
   const data = { title: digest.title, bodyV2: { markdown: digest.markdown } };
@@ -57,8 +59,8 @@ const handler = async () => {
 export default defineLogicFunction({
   universalIdentifier: LOGIC_FUNCTION_IDS.dailyDigest,
   name: 'daily-digest',
-  description: 'Writes the daily digest note (escalations, new enquiries, follow-ups, drafts, accounts that fell into at-risk, product documents expiring or missing) and emails it to CTA recipients',
-  timeoutSeconds: 60,
+  description: 'Writes the daily digest note (escalations, new enquiries, follow-ups, drafts, accounts that fell into at-risk, product documents expiring or missing, vendor work that is late or due) and emails it to CTA recipients',
+  timeoutSeconds: 120,
   handler,
   // 08:15 IST, after the follow-up ranking.
   cronTriggerSettings: { pattern: '45 2 * * *' },

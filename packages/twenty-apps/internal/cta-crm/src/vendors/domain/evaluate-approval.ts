@@ -163,8 +163,8 @@ export const purchaseRefusals = (facts: ApprovalFacts, scope: PurchaseScope, tod
   if (approval.productId !== scope.productId) refusals.push('The approval is for another product');
   if (!sameText(approval.deliverySite, scope.deliverySite)) refusals.push(`The approval is for delivery to ${textOf(approval.deliverySite) ?? 'another site'}, not ${scope.deliverySite}`);
   if (textOf(approval.supplierSite) !== undefined && !sameText(approval.supplierSite, scope.supplierSite)) refusals.push(`The approval is for the vendor's ${String(approval.supplierSite)} site only`);
-  if ((dateOf(approval.validFrom) ?? '9999-12-31') > today) refusals.push('The approval has not started yet');
-  if ((dateOf(approval.validUntil) ?? '0000-01-01') < today) refusals.push(`The approval ended on ${dateOf(approval.validUntil) ?? 'an unknown date'}`);
+  if (approval.status === 'ACTIVE' && (dateOf(approval.validFrom) ?? '9999-12-31') > today) refusals.push('The approval has not started yet');
+  if (approval.status === 'ACTIVE' && (dateOf(approval.validUntil) ?? '0000-01-01') < today) refusals.push(`The approval ended on ${dateOf(approval.validUntil) ?? 'an unknown date'}`);
   if (scope.valueInr === undefined) refusals.push('The order cannot be valued in rupees. Set the exchange rate first');
   else if (maximum !== undefined && scope.valueInr > maximum) refusals.push(`The order of ₹${round(scope.valueInr)} is above the approved limit of ₹${maximum}`);
   if (vendor.scoreBand === 'STOP') refusals.push('The latest scorecard stops new orders from this vendor');

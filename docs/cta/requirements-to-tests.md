@@ -255,3 +255,7 @@ Requirement IDs are `R-<spec section>-<n>`, numbered in the order the requiremen
 |---|---|---|---|---|
 | R-14-1 | README with setup, seed, run, test, deploy commands | B0 (setup/run/test), B7 (deploy) | doc: `packages/twenty-cta/README.md` | partial (B0) |
 | R-14-2 | API/event contracts, connector SDK and setup guides, migration and rollback, security, admin guide, release registry | B0+ | docs per milestone | partial (B0) |
+
+## Vendor management
+
+The owner's backlog of 144 requirements (IDs ORG to AID) is mapped to its state and tests in `docs/cta/vendors/coverage.md`.

@@ -22,7 +22,7 @@ const snapshot = (gateway: InMemoryCrmGateway) => JSON.stringify([...gateway.tab
 
 describe('CRM health checks', () => {
   it('covers every function the dashboard promises', () => {
-    expect(HEALTH_CHECKS.map((check) => check.key)).toEqual(['enquiry-intake', 'conversion', 'quotes', 'supplier-quotes', 'email', 'cases', 'messaging', 'sequences', 'erp', 'renewals', 'command-panel', 'mcp']);
+    expect(HEALTH_CHECKS.map((check) => check.key)).toEqual(['enquiry-intake', 'conversion', 'quotes', 'supplier-quotes', 'vendors', 'email', 'cases', 'messaging', 'sequences', 'erp', 'renewals', 'command-panel', 'mcp']);
   });
 
   it('runs every check against demo data without writing anything', async () => {
