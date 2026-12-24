@@ -251,6 +251,7 @@ export const VENDOR_SCHEMA: Record<VendorObjectName, VendorObjectSpec> = {
       json('invitations', 'Vendors asked', system),
       json('clarifications', 'Questions and answers', system),
       json('comparison', 'Comparison', system),
+      json('allocations', 'Quantity awarded', system),
       text('ownerName', 'Buyer', system),
       text('statusNote', 'Note', system),
     ],
