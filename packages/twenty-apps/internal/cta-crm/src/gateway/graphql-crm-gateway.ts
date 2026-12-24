@@ -58,6 +58,10 @@ export class GraphqlRequestError extends Error {
   }
 }
 
+// Twenty answers a lookup by ID with an error, not an empty result, when the record is gone.
+const isOnlyNotFound = (response: GraphqlResponse) =>
+  response.errors !== undefined && response.errors.length > 0 && response.errors.every((error) => error.message === 'Record not found');
+
 const isDuplicateError = (response: GraphqlResponse) =>
   response.errors?.some((error) => /duplicate entry|unique constraint/i.test(error.message)) ?? false;
 
@@ -88,12 +92,15 @@ export class GraphqlCrmGateway implements CrmGateway {
 
   async findRecord(objectName: CrmObjectName, id: string) {
     const { singular, selection } = OBJECTS[objectName];
-    const data = await this.execute(
-      `query FindRecord($id: UUID!) { ${singular}(filter: { id: { eq: $id } }) { ${selection} } }`,
-      { id },
-    );
+    const response = await this.client.post<GraphqlResponse>('/graphql', {
+      query: `query FindRecord($id: UUID!) { ${singular}(filter: { id: { eq: $id } }) { ${selection} } }`,
+      variables: { id },
+    });
 
-    return (data[singular] as CrmRecord | null) ?? undefined;
+    if (isOnlyNotFound(response)) return undefined;
+    if (response.errors !== undefined && response.errors.length > 0) throw new GraphqlRequestError(response.errors.map((error) => error.message));
+
+    return (response.data?.[singular] as CrmRecord | null) ?? undefined;
   }
 
   async findRecords(objectName: CrmObjectName, ids: string[]) {

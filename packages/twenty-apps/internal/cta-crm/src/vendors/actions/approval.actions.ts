@@ -50,6 +50,8 @@ const evidenceSummary = (results: readonly { code: string; status: string; detai
 
 const REVIEWABLE = ['DRAFT', 'IN_REVIEW'];
 
+const isBillSettled = (bill: CrmRecord) => bill.status === 'CANCELLED' || (bill.kind === 'CREDIT_NOTE' ? bill.status === 'APPROVED' : bill.status === 'PAID' && !((numberOf(bill.heldAmount) ?? 0) > 0));
+
 export const APPROVAL_ACTIONS: readonly VendorAction[] = [
   {
     name: 'request-approval',
@@ -355,7 +357,7 @@ export const APPROVAL_ACTIONS: readonly VendorAction[] = [
         const openOrders = orders.filter((order) => !['RECEIVED', 'CLOSED', 'CANCELLED'].includes(String(order.status)));
         if (input.step === 'OPEN_ORDERS' && openOrders.length > 0) return invalid(`Still open: ${openOrders.map((order) => String(order.number ?? order.name)).join(', ')}`);
         if (input.step === 'BILLS_AND_CREDITS') {
-          const bills = (await context.gateway.listRecordsWhere('vendorBill', { vendorId: { eq: String(record.vendorId) } }, 500)).filter((bill) => orders.some((order) => order.id === bill.purchaseOrderId) && !['PAID', 'CANCELLED'].includes(String(bill.status)));
+          const bills = (await context.gateway.listRecordsWhere('vendorBill', { vendorId: { eq: String(record.vendorId) } }, 500)).filter((bill) => orders.some((order) => order.id === bill.purchaseOrderId) && !isBillSettled(bill));
           if (bills.length > 0) return invalid(`Bills not settled: ${bills.map((bill) => String(bill.number ?? bill.name)).join(', ')}`);
         }
       }
