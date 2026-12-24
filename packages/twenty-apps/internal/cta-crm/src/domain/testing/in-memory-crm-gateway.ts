@@ -6,8 +6,10 @@ import {
   type CrmObjectName,
   type CrmRecord,
 } from '../crm-gateway.type';
+import { VENDOR_OBJECT_NAMES, vendorUniqueFields } from 'src/vendors/schema/vendor-schema';
 
 const UNIQUE_FIELDS: Partial<Record<CrmObjectName, string[]>> = {
+  ...Object.fromEntries(VENDOR_OBJECT_NAMES.map((objectName) => [objectName, vendorUniqueFields(objectName)])),
   opportunity: ['sourceEnquiryKey'],
   enquiry: ['sourceMessageId'],
   person: ['emails.primaryEmail'],

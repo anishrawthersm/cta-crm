@@ -18,6 +18,8 @@ export const APPLICATION_VARIABLE_IDS = {
   campaignTestRecipients: '9209048a-455a-4152-9e85-72d7186e37ea',
   campaignMaxAudience: '7d936be6-5e75-4f37-a108-70c5c16e2d17',
   commandActorLimits: '27908343-86e3-449e-86ea-1bdd837067d2',
+  vendorTeam: 'd100a095-0f6f-4515-80ee-359aa8b4f546',
+  vendorSettings: '45e75274-498b-490d-a68a-f65b78181331',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 
@@ -179,6 +181,9 @@ export const LOGIC_FUNCTION_IDS = {
   runCampaigns: '33b598d8-8aa7-4ab9-900a-550985121bc7',
   manageProductDocuments: '66b75ef0-1f8f-45ce-aa13-c8111430ef4a',
   expireProductDocuments: '3255b269-c044-445e-8965-ec7d3a6e5358',
+  vendorAction: '3918cb8f-4f56-438d-b65e-e53ebe62ab78',
+  vendorDesk: '7109195d-ad45-4402-93fe-c4cbdc575a2b',
+  vendorDailyCheck: '1c0d6e4f-5b7b-4842-85ea-6707633b0089',
 } as const;
 
 export const COMMAND_UI_IDS = {

@@ -6,6 +6,7 @@ import {
   type CrmObjectName,
   type CrmRecord,
 } from 'src/domain/crm-gateway.type';
+import { fieldSelection, SUPPLIER_QUOTE_FIELDS, SUPPLIER_QUOTE_RELATIONS, VENDOR_GRAPHQL_OBJECTS } from 'src/vendors/schema/vendor-schema';
 
 type ObjectNames = { singular: string; plural: string; selection: string };
 
@@ -14,13 +15,15 @@ const PAGE_SIZE = 200;
 const capitalize = (value: string) => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
 
 const OBJECTS: Record<CrmObjectName, ObjectNames> = {
+  ...VENDOR_GRAPHQL_OBJECTS,
+  workspaceMember: { singular: 'workspaceMember', plural: 'workspaceMembers', selection: 'id name { firstName lastName } userEmail' },
   company: { singular: 'company', plural: 'companies', selection: 'id name domainName { primaryLinkUrl } gstin partyType tier aiSummary createdAt parentCompanyId accountGroup tags healthScore healthBand healthSignals healthComputedAt healthPreviousBand healthBandChangedAt address { addressCountry }' },
   person: { singular: 'person', plural: 'people', selection: 'id name { firstName lastName } emails { primaryEmail } phones { primaryPhoneNumber } companyId emailVerification emailVerifiedAt emailOrigin' },
   opportunity: { singular: 'opportunity', plural: 'opportunities', selection: 'id name stage stageVersion amount { amountMicros currencyCode } sourceEnquiryKey companyId closeDate salesOwner forecastCategory forecastSetBy forecastSetAt closeOutcome closeReason closeNote closedAt' },
   enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt receivedAt productId destination assignedTo' },
   quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId sentAt moqKg incotermPlace leadTimeDays submittedBy approvedBy approvedTermsHash acceptedTerms acceptedTermsHash productId followUpScore followUpReason decidedAt enquiry { buyerId buyer { name tier } }' },
   product: { singular: 'product', plural: 'products', selection: 'id name extractSpec botanical standardMoqKg stocked' },
-  supplierQuote: { singular: 'supplierQuote', plural: 'supplierQuotes', selection: 'id name sourceReference pricePerKg { amountMicros currencyCode } quotedOn productId supplierId' },
+  supplierQuote: { singular: 'supplierQuote', plural: 'supplierQuotes', selection: `id name sourceReference pricePerKg { amountMicros currencyCode } quantityKg location quotedOn createdAt productId supplierId ${fieldSelection(SUPPLIER_QUOTE_FIELDS, SUPPLIER_QUOTE_RELATIONS)}` },
   stageTransition: { singular: 'stageTransition', plural: 'stageTransitions', selection: 'id' },
   mergeAudit: { singular: 'mergeAudit', plural: 'mergeAudits', selection: 'id' },
   note: { singular: 'note', plural: 'notes', selection: 'id title' },

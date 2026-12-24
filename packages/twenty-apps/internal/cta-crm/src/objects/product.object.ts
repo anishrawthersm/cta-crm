@@ -8,6 +8,7 @@ import {
 } from 'src/constants/field-builders';
 import { LABEL_FIELD_IDS, OBJECT_IDS } from 'src/constants/universal-identifiers';
 import { PRODUCT_FORMS } from 'src/domain/crm-values';
+import { buildInverseFields } from 'src/vendors/schema/build-vendor-object';
 
 export default defineObject({
   universalIdentifier: OBJECT_IDS.product,
@@ -27,5 +28,6 @@ export default defineObject({
     textField({ universalIdentifier: '1ca269b9-d5ed-4a67-9fc4-bff82593349b', name: 'hsnCode', label: 'HSN code', icon: 'IconHash' }),
     booleanField({ universalIdentifier: '65d9d7d5-ce60-4df6-b55f-15a53321e85e', name: 'stocked', label: 'Stocked', icon: 'IconBuildingWarehouse', defaultValue: false }),
     numericField({ universalIdentifier: 'd657072f-ee62-4768-b0cf-40ed60e9db9d', name: 'standardMoqKg', label: 'Standard MOQ (kg)', icon: 'IconScale' }),
+    ...buildInverseFields('product'),
   ],
 });
