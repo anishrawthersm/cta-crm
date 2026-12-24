@@ -1,34 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { graphql, postRoute, setApplicationVariable, uniqueSuffix } from 'src/__tests__/twenty-test-client';
+import { graphql, uniqueSuffix } from 'src/__tests__/twenty-test-client';
 import { VENDOR_GRAPHQL_OBJECTS, VENDOR_OBJECT_NAMES } from 'src/vendors/schema/vendor-schema';
 
-type ActionResult = { ok: boolean; code?: string; message: string; recordId: string; version: number; isRepeat: boolean; details?: { missing?: { code: string }[] } };
-
-const BUYER = 'jony.ive@apple.dev';
-const APPROVER = 'tim@apple.dev';
-const QUALITY = 'phil.schiler@apple.dev';
-
-const act = (email: string, action: string, input: Record<string, unknown>, recordId?: string, extra: Record<string, unknown> = {}) =>
-  postRoute<ActionResult>('/vendors/action', { action, input, ...(recordId === undefined ? {} : { recordId }), ...extra }, email);
-
-const must = async (...args: Parameters<typeof act>) => {
-  const result = await act(...args);
-  expect(result, `${args[1]}: ${result.message}`).toMatchObject({ ok: true });
-  return result;
-};
-
-const create = async (objectName: string, data: Record<string, unknown>) => {
-  const capital = `${objectName[0]?.toUpperCase()}${objectName.slice(1)}`;
-  return (await graphql<Record<string, { id: string }>>(`mutation ($data: ${capital}CreateInput!) { create${capital}(data: $data) { id } }`, { data }))[`create${capital}`]!.id;
-};
+import { act, APPROVER, BUYER, configureVendorTeam, create, must, QUALITY } from './live-vendor-kit';
 
 describe('vendor approvals on a live Twenty', () => {
-  beforeAll(async () => {
-    await setApplicationVariable('CTA_VENDOR_TEAM', JSON.stringify({ approver: [APPROVER], quality: [QUALITY], finance: [APPROVER, QUALITY], buyer: [BUYER] }));
-    await setApplicationVariable('CTA_FX_RATES_TO_INR', '{"USD": 84}');
-    await setApplicationVariable('CTA_VENDOR_SETTINGS', JSON.stringify({ buyingEntity: 'CTA', deliverySites: ['Plant 1'], fxRatesAsOf: '2026-12-24' }));
-  });
+  beforeAll(configureVendorTeam);
 
   it('reads every vendor record type with the selections the app uses', async () => {
     for (const objectName of VENDOR_OBJECT_NAMES) {
