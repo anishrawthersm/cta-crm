@@ -82,3 +82,43 @@ export const approvedVendor = async (kit: VendorTestKit, name = 'Green Farm', pr
   await kit.must(APPROVER, 'approve-vendor', {}, approvalId);
   return { ...vendor, productId, approvalId };
 };
+
+export const issuedOrder = async (kit: VendorTestKit, quantityKg = 100) => {
+  const vendor = await approvedVendor(kit);
+  const order = (await kit.must(BUYER, 'raise-order', { vendorApprovalId: vendor.approvalId, quantityKg, pricePerKg: 100, reason: 'Repeat of the last order', deliverBy: '2027-02-01', paymentDays: 30 })).recordId;
+  await kit.must(APPROVER, 'approve-order', {}, order);
+  await kit.must(BUYER, 'record-order-sent', { sentVia: 'email' }, order);
+  return { ...vendor, order };
+};
+
+export const approvedSpec = async (kit: VendorTestKit, productId: string) => {
+  const spec = (await kit.must(BUYER, 'draft-spec', { productId })).recordId;
+  await kit.must(BUYER, 'set-limit', { label: 'Lead', maximum: 3, unit: 'ppm' }, spec);
+  await kit.must(BUYER, 'set-limit', { label: 'Salmonella', expected: 'Absent in 25 g' }, spec);
+  await kit.must(BUYER, 'set-limit', { label: 'Colour', expected: 'Green', isOptional: true }, spec);
+  await kit.must(QUALITY, 'approve-spec', {}, spec);
+  return spec;
+};
+
+export const receive = (kit: VendorTestKit, order: string, supplierLot: string, receivedKg: number) => kit.act(BUYER, 'receive-goods', { purchaseOrderId: order, supplierLot, receivedKg, receivedOn: '2027-01-10' });
+export const passTests = async (kit: VendorTestKit, lot: string) => {
+  await kit.must(QUALITY, 'record-test', { test: 'Lead', value: '<0.5', lab: 'Test lab' }, lot);
+  await kit.must(QUALITY, 'record-test', { test: 'Salmonella', value: 'absent in 25 g', lab: 'Test lab' }, lot);
+};
+
+// Goods of one lot received, tested and released against an order.
+export const releasedLot = async (kit: VendorTestKit, order: string, supplierLot: string, receivedKg: number, acceptedKg = receivedKg) => {
+  const lot = await receive(kit, order, supplierLot, receivedKg);
+  if (!lot.ok) throw new Error(lot.message);
+  await passTests(kit, lot.recordId);
+  await kit.must(QUALITY, 'release-lot', { acceptedKg }, lot.recordId);
+  return lot.recordId;
+};
+
+export const verifiedPayee = async (kit: VendorTestKit, vendorId: string) => {
+  const change = (await kit.must(BUYER, 'request-payee-change', { vendorId, newReference: 'Test Bank ending 4321', requestSource: 'First set-up', contactInRequest: 'new@example.com' })).recordId;
+  await kit.must(FINANCE, 'confirm-payee', { trustedContact: '+91 90000 00001', knownFrom: 'Signed agreement', verificationNote: 'Owner confirmed' }, change);
+  await kit.must(FINANCE, 'approve-payee', {}, change);
+  await kit.must(SECOND_FINANCE, 'approve-payee', {}, change);
+  return change;
+};

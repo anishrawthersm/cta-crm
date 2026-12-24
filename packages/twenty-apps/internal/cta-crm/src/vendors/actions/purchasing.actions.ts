@@ -1,5 +1,6 @@
 import { fail } from 'src/domain/command-result';
 import type { CrmGateway, CrmRecord } from 'src/domain/crm-gateway.type';
+import { agreementProblem } from 'src/vendors/domain/agreement';
 import { fingerprint } from 'src/vendors/domain/fingerprint';
 import { orderReceiptPatch, usableKg, type LotUsage } from 'src/vendors/domain/lot-quality';
 import { dateOf, listOf, mapOf, moneyOf, numberOf, round, textOf, toMoney } from 'src/vendors/domain/record-values';
@@ -39,13 +40,6 @@ const orderRefusals = async (order: CrmRecord, context: ActionContext) => {
   const capacity = numberOf(approval?.capacityKgPerMonth);
   const quantityKg = numberOf(order.quantityKg) ?? 0;
   return [...(await approvalRefusals(order, context)), ...(capacity !== undefined && quantityKg > capacity ? [`The verified capacity is ${capacity} kg a month`] : [])];
-};
-
-const agreementProblem = (agreement: CrmRecord, order: Record<string, unknown>, day: string) => {
-  if (agreement.vendorId !== order.vendorId) return 'The agreement is with another vendor';
-  if (agreement.status !== 'EXECUTED') return 'The agreement is not signed and in force';
-  if ((dateOf(agreement.startsOn) ?? '9999-12-31') > day || (dateOf(agreement.endsOn) ?? '9999-12-31') < day) return 'The agreement is not in force today';
-  return undefined;
 };
 
 export const syncOrderReceipts = async (gateway: CrmGateway, orderId: string) => {
@@ -115,7 +109,7 @@ export const PURCHASING_ACTIONS: readonly VendorAction[] = [
       if (input.vendorAgreementId !== undefined) {
         const agreement = await requireRecord(gateway, 'vendorAgreement', input.vendorAgreementId, 'Agreement');
         if (isFailure(agreement)) return agreement;
-        const problem = agreementProblem(agreement, data, today(context));
+        const problem = agreementProblem(agreement, data.vendorId, today(context));
         if (problem !== undefined) return invalid(problem);
       }
       const refusals = await orderRefusals({ id: '', ...data }, context);
@@ -152,7 +146,7 @@ export const PURCHASING_ACTIONS: readonly VendorAction[] = [
         before: async (recordId) => {
           if (textOf(record.vendorAgreementId) === undefined) return undefined;
           return updateSharedRecord(context.gateway, 'vendorAgreement', String(record.vendorAgreementId), (agreement) => {
-            const problem = agreementProblem(agreement, record, today(context));
+            const problem = agreementProblem(agreement, record.vendorId, today(context));
             if (problem !== undefined) return invalid(problem);
             const draws = mapOf<number>(agreement.draws);
             if (draws[recordId] === valueInr) return undefined;
