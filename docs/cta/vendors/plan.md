@@ -17,7 +17,7 @@ Source: the owner's request of 24 December 2026, his build guide (30 pages) and 
 | V1 | Comparison, plan, ADR 0010, records, vendor file, documents, policy, approvals, exit | #39 |
 | V2 | Price requests, landed cost, awards, orders, goods received, specifications, lots, issues, trace | #40 |
 | V3 | Bills, bank detail changes, agreements, scorecards | #41 |
-| V4 | Vendor desk, record steps, lists, menu, commands, digest, daily check, health check, import, demo data, guide, coverage | the last one |
+| V4 | Vendor desk, record steps, lists, menu, commands, digest, daily check, health check, import, demo data, guide, coverage | #42 |
 
 ## Not planned, and why
 
