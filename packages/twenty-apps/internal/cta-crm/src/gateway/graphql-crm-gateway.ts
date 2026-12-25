@@ -19,7 +19,7 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   opportunity: { singular: 'opportunity', plural: 'opportunities', selection: 'id name stage stageVersion amount { amountMicros currencyCode } sourceEnquiryKey companyId closeDate salesOwner forecastCategory forecastSetBy forecastSetAt closeOutcome closeReason closeNote closedAt' },
   enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt receivedAt productId destination assignedTo' },
   quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId sentAt moqKg incotermPlace leadTimeDays submittedBy approvedBy approvedTermsHash acceptedTerms acceptedTermsHash productId followUpScore followUpReason decidedAt enquiry { buyerId buyer { name tier } }' },
-  product: { singular: 'product', plural: 'products', selection: 'id name extractSpec botanical standardMoqKg' },
+  product: { singular: 'product', plural: 'products', selection: 'id name extractSpec botanical standardMoqKg stocked' },
   supplierQuote: { singular: 'supplierQuote', plural: 'supplierQuotes', selection: 'id name sourceReference pricePerKg { amountMicros currencyCode } quotedOn productId supplierId' },
   stageTransition: { singular: 'stageTransition', plural: 'stageTransitions', selection: 'id' },
   mergeAudit: { singular: 'mergeAudit', plural: 'mergeAudits', selection: 'id' },
@@ -33,6 +33,8 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   contactList: { singular: 'contactList', plural: 'contactLists', selection: 'id name listKey kind memberPersonIds segmentRule' },
   emailTemplate: { singular: 'emailTemplate', plural: 'emailTemplates', selection: 'id name templateKey version versionKey status subject body contentHash publishedAt publishedBy' },
   emailCampaign: { singular: 'emailCampaign', plural: 'emailCampaigns', selection: 'id name status templateVersionKey listKey senderConnectionId scheduledAt approvalHash approvedBy approvedAt queuedAt sendSummary statusNote' },
+  productDocument: { singular: 'productDocument', plural: 'productDocuments', selection: 'id name documentType certificateScheme lotNumber file { fileId label extension } status audience validUntil version seriesKey versionKey submittedBy submittedAt reviewedBy reviewedAt approvedHash supersededAt supersededBy statusNote stageVersion productId createdAt' },
+  productDocumentLink: { singular: 'productDocumentLink', plural: 'productDocumentLinks', selection: 'id name linkKey documentVersionKey linkedBy linkedAt documentId quotationId serviceCaseId' },
   commandLog: { singular: 'commandLog', plural: 'commandLogs', selection: 'id name status command commandArguments risk preview actor planner model expiresAt undo conversation createdAt' },
   serviceCase: {
     singular: 'serviceCase',

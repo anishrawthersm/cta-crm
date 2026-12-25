@@ -19,7 +19,9 @@ export type CrmObjectName =
   | 'interaction'
   | 'contactList'
   | 'emailTemplate'
-  | 'emailCampaign';
+  | 'emailCampaign'
+  | 'productDocument'
+  | 'productDocumentLink';
 
 export type CrmRecord = { id: string } & Record<string, unknown>;
 

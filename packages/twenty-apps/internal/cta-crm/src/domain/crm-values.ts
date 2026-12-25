@@ -279,3 +279,40 @@ export const EMAIL_CAMPAIGN_STATUSES = [
   ['QUEUED', 'Queued for sending', 'blue'],
   ['CANCELLED', 'Cancelled', 'red'],
 ] as const satisfies readonly SelectOptionSpec[];
+
+// Spec R-2.4-4 in CTA's form: the documents buyers of extracts ask for.
+export const PRODUCT_DOCUMENT_TYPES = [
+  ['COA', 'Certificate of analysis (per lot)', 'green'],
+  ['MSDS', 'Safety data sheet (MSDS)', 'red'],
+  ['SPEC_SHEET', 'Specification sheet', 'blue'],
+  ['CERTIFICATE', 'Certificate', 'purple'],
+  ['TDS', 'Technical data sheet', 'sky'],
+  ['OTHER', 'Other', 'gray'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const CERTIFICATE_SCHEMES = [
+  ['ORGANIC', 'Organic', 'green'],
+  ['HALAL', 'Halal', 'turquoise'],
+  ['KOSHER', 'Kosher', 'blue'],
+  ['GMP', 'GMP', 'purple'],
+  ['FSSAI', 'FSSAI', 'orange'],
+  ['ISO', 'ISO', 'sky'],
+  ['OTHER', 'Other', 'gray'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const PRODUCT_DOCUMENT_STATUSES = [
+  ['DRAFT', 'Draft', 'gray'],
+  ['IN_REVIEW', 'In review', 'yellow'],
+  ['APPROVED', 'Approved', 'green'],
+  ['SUPERSEDED', 'Superseded', 'sky'],
+  ['EXPIRED', 'Expired', 'red'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export const DOCUMENT_AUDIENCES = [
+  ['INTERNAL', 'Internal only', 'gray'],
+  ['CUSTOMER_ON_REQUEST', 'Customer on request', 'blue'],
+  ['PUBLIC', 'Public', 'green'],
+] as const satisfies readonly SelectOptionSpec[];
+
+export type ProductDocumentType = ValueOf<typeof PRODUCT_DOCUMENT_TYPES>;
+export type ProductDocumentStatus = ValueOf<typeof PRODUCT_DOCUMENT_STATUSES>;
