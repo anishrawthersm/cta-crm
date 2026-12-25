@@ -136,5 +136,13 @@ export default defineApplication({
       type: FieldType.NUMBER,
       value: 200,
     },
+    CTA_COMMAND_ACTOR_LIMITS: {
+      universalIdentifier: APPLICATION_VARIABLE_IDS.commandActorLimits,
+      label: 'Command limits per account (JSON)',
+      description: 'Highest risk each account may carry out through Talk to CRM and agents: read, write or external. E.g. {"system": "write"} keeps API-key agents from anything that leaves the office. Accounts not listed may do everything. Checked at the preview and again at the yes.',
+      isSecret: false,
+      type: FieldType.TEXT,
+      value: '',
+    },
   },
 });

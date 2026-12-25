@@ -79,7 +79,7 @@ describe('command layer', () => {
 
     const second = await say('Stop emailing buyer@example.com');
     now = new Date(NOW.getTime() + PROPOSAL_TTL_MS + 1000);
-    expect(await handleCommand({ confirm: second.proposalId as string }, context())).toMatchObject({ status: 'cancelled', message: expect.stringContaining('expired') });
+    expect(await handleCommand({ confirm: second.proposalId as string, ...(second.approval ? { approval: second.approval } : {}) }, context())).toMatchObject({ status: 'cancelled', message: expect.stringContaining('expired') });
   });
 
   it('asks one question at a time and uses the answer', async () => {

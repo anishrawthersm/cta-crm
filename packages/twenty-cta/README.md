@@ -86,7 +86,7 @@ scripts/check-local-stack.sh --build    # build the fork image first
 | `CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS` | worker | Comma-separated domains; when set, only these recipients can be sent to |
 | `CTA_EMAIL_DAILY_EXTERNAL_CAP`, `CTA_EMAIL_CAPPED_SENDERS`, `CTA_EMAIL_BLOCKED_SENDERS`, `CTA_EMAIL_INTERNAL_DOMAINS` | worker | INSTRUCTIONS §5 rules for every external email: defaults 20 a day counted together from `info@centraltradeagency.co.in` and `info@centraltradeagency.com` (India day), never from `mail@`, CTA domains internal. External recipients also need ListClean evidence (`POST /internal/v1/email-verifications`); see `docs/cta/guides/email-campaigns.md` |
 | `CTA_PUBLIC_BASE_URL` | worker | Public HTTPS origin of the ingress, used in List-Unsubscribe links; marketing mail is refused without it |
-| `CTA_INTERNAL_API_TOKEN` | ingress | Bearer token (32+ chars) for `POST /internal/v1/messages` and `GET /internal/v1/delivery-attempts/{id}` |
+| `CTA_INTERNAL_API_TOKEN` | ingress | Shared admin bearer token (32+ chars) for every `/internal/v1/*` route. Agents should get scoped keys instead (`yarn agent-keys`, see `docs/cta/guides/agent-keys.md`); retire this token once the CRM app runs on a scoped key |
 | `CTA_WEB_ENQUIRY_ENABLED`, `CTA_API_ENQUIRY_ENABLED` | ingress | `true` opens `POST /public/enquiries` (website form) and `POST /internal/v1/enquiries` (partners, internal token); both default off. Other `CTA_WEB_ENQUIRY_*` settings: `docs/cta/guides/website-enquiries.md` |
 
 Set or check a workspace's monthly AI budget: `yarn ai:budget set --workspace <id> --period 2026-12 --limit 20`, then `yarn ai:budget report --workspace <id>`.

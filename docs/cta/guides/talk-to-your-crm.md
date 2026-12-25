@@ -40,6 +40,7 @@ The CRM asks one question at a time, for example "Which product?" Answer in a wo
 
 ## Safety
 - Nothing is sent to a buyer or supplier without your explicit yes.
+- Your yes covers exactly the preview you saw. If the details or the records changed since, or 30 minutes passed, nothing happens and you get a fresh preview to look at (see `agent-keys.md`).
 - Quotes still follow your approval rule, and people who opted out are never emailed.
 - Anything about SA Rawther Spices is passed to Anish and never acted on.
 - Every command is recorded, with who asked and when. Something you just added can be undone ("undo").
