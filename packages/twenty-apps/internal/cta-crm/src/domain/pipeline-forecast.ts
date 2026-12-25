@@ -17,9 +17,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const IST_OFFSET_MS = 330 * 60 * 1000;
 
 export const dealStage = (deal: Record<string, unknown>) => OPPORTUNITY_TRANSITION_POLICY.readStage?.(deal) ?? String(deal.stage);
-const isWon = (deal: Record<string, unknown>) => dealStage(deal) === 'CUSTOMER';
-const isLost = (deal: Record<string, unknown>) => dealStage(deal) === 'LOST';
-const isOpen = (deal: Record<string, unknown>) => !isWon(deal) && !isLost(deal);
+export const isWon = (deal: Record<string, unknown>) => dealStage(deal) === 'CUSTOMER';
+export const isLost = (deal: Record<string, unknown>) => dealStage(deal) === 'LOST';
+export const isOpen = (deal: Record<string, unknown>) => !isWon(deal) && !isLost(deal);
 
 export const derivedForecastCategory = (deal: Record<string, unknown>): ForecastCategory => {
   if (isWon(deal)) return 'CLOSED';
@@ -105,7 +105,7 @@ export const dealValueInr = (deal: Record<string, unknown>, fxRatesToInr: Readon
 };
 
 // When the deal closed: the moment the close was recorded, else the close date the owner entered.
-const closedOn = (deal: Record<string, unknown>): unknown => deal.closedAt ?? deal.closeDate;
+export const closedOn = (deal: Record<string, unknown>): unknown => deal.closedAt ?? deal.closeDate;
 const ownerOf = (deal: Record<string, unknown>) => (typeof deal.salesOwner === 'string' && deal.salesOwner.trim() !== '' ? deal.salesOwner.trim() : 'Unassigned');
 
 type Tally = { count: number; valueInr: number };

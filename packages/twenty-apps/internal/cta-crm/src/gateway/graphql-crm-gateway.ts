@@ -9,14 +9,16 @@ import {
 
 type ObjectNames = { singular: string; plural: string; selection: string };
 
+const PAGE_SIZE = 200;
+
 const capitalize = (value: string) => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
 
 const OBJECTS: Record<CrmObjectName, ObjectNames> = {
-  company: { singular: 'company', plural: 'companies', selection: 'id name domainName { primaryLinkUrl } gstin partyType tier aiSummary createdAt' },
+  company: { singular: 'company', plural: 'companies', selection: 'id name domainName { primaryLinkUrl } gstin partyType tier aiSummary createdAt parentCompanyId accountGroup tags healthScore healthBand healthSignals healthComputedAt healthPreviousBand healthBandChangedAt' },
   person: { singular: 'person', plural: 'people', selection: 'id name { firstName lastName } emails { primaryEmail } phones { primaryPhoneNumber } companyId' },
   opportunity: { singular: 'opportunity', plural: 'opportunities', selection: 'id name stage stageVersion amount { amountMicros currencyCode } sourceEnquiryKey companyId closeDate salesOwner forecastCategory forecastSetBy forecastSetAt closeOutcome closeReason closeNote closedAt' },
-  enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt productId destination assignedTo' },
-  quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId sentAt moqKg incotermPlace leadTimeDays submittedBy approvedBy approvedTermsHash acceptedTerms acceptedTermsHash productId followUpScore followUpReason enquiry { buyer { name tier } }' },
+  enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt receivedAt productId destination assignedTo' },
+  quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId sentAt moqKg incotermPlace leadTimeDays submittedBy approvedBy approvedTermsHash acceptedTerms acceptedTermsHash productId followUpScore followUpReason decidedAt enquiry { buyerId buyer { name tier } }' },
   product: { singular: 'product', plural: 'products', selection: 'id name extractSpec botanical standardMoqKg' },
   supplierQuote: { singular: 'supplierQuote', plural: 'supplierQuotes', selection: 'id name sourceReference pricePerKg { amountMicros currencyCode } quotedOn productId supplierId' },
   stageTransition: { singular: 'stageTransition', plural: 'stageTransitions', selection: 'id' },
@@ -26,6 +28,8 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   sequence: { singular: 'sequence', plural: 'sequences', selection: 'id name sequenceKey version versionKey status steps specHash publishedAt' },
   sequenceEnrollment: { singular: 'sequenceEnrollment', plural: 'sequenceEnrollments', selection: 'id name enrollmentKey sequenceVersionKey specHash personId companyId status currentStepId nextStepAt enrolledAt stopReason history' },
   task: { singular: 'task', plural: 'tasks', selection: 'id title status dueAt' },
+  buyingRole: { singular: 'buyingRole', plural: 'buyingRoles', selection: 'id name roleOnDeal roleKey note opportunityId personId assignedBy assignedAt' },
+  interaction: { singular: 'interaction', plural: 'interactions', selection: 'id name channel direction occurredAt companyId personId createdAt' },
   commandLog: { singular: 'commandLog', plural: 'commandLogs', selection: 'id name status command commandArguments risk preview actor planner model expiresAt undo conversation createdAt' },
   serviceCase: {
     singular: 'serviceCase',
@@ -95,26 +99,32 @@ export class GraphqlCrmGateway implements CrmGateway {
     return connection?.edges.map((edge) => edge.node) ?? [];
   }
 
-  async listRecords(objectName: CrmObjectName, limit: number) {
-    const { plural, selection } = OBJECTS[objectName];
-    const data = await this.execute(
-      `query ListRecords($first: Int) { ${plural}(first: $first) { edges { node { ${selection} } } } }`,
-      { first: limit },
-    );
-    const connection = data[plural] as { edges: { node: CrmRecord }[] } | null;
+  // Twenty serves at most 200 records a page, so larger limits follow the cursor.
+  private async listPaged(objectName: CrmObjectName, filter: Record<string, { eq: unknown }> | undefined, limit: number) {
+    const { plural, singular, selection } = OBJECTS[objectName];
+    const records: CrmRecord[] = [];
+    let after: string | null = null;
 
-    return connection?.edges.map((edge) => edge.node) ?? [];
+    while (records.length < limit) {
+      const data = await this.execute(
+        `query ListRecords($filter: ${capitalize(singular)}FilterInput, $first: Int, $after: String) { ${plural}(filter: $filter, first: $first, after: $after) { edges { node { ${selection} } } pageInfo { hasNextPage endCursor } } }`,
+        { filter: filter ?? {}, first: Math.min(PAGE_SIZE, limit - records.length), after },
+      );
+      const connection = data[plural] as { edges: { node: CrmRecord }[]; pageInfo?: { hasNextPage?: boolean; endCursor?: string | null } } | null;
+      records.push(...(connection?.edges.map((edge) => edge.node) ?? []));
+      if (connection?.pageInfo?.hasNextPage !== true || !connection.pageInfo.endCursor) break;
+      after = connection.pageInfo.endCursor;
+    }
+
+    return records;
+  }
+
+  async listRecords(objectName: CrmObjectName, limit: number) {
+    return this.listPaged(objectName, undefined, limit);
   }
 
   async listRecordsWhere(objectName: CrmObjectName, filter: Record<string, { eq: unknown }>, limit: number) {
-    const { plural, singular, selection } = OBJECTS[objectName];
-    const data = await this.execute(
-      `query ListRecordsWhere($filter: ${capitalize(singular)}FilterInput, $first: Int) { ${plural}(filter: $filter, first: $first) { edges { node { ${selection} } } } }`,
-      { filter, first: limit },
-    );
-    const connection = data[plural] as { edges: { node: CrmRecord }[] } | null;
-
-    return connection?.edges.map((edge) => edge.node) ?? [];
+    return this.listPaged(objectName, filter, limit);
   }
 
   async updateRecord(objectName: CrmObjectName, id: string, patch: Record<string, unknown>) {

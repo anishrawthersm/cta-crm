@@ -78,3 +78,14 @@ export const selectField = (
     ...(defaultValue === undefined ? {} : { defaultValue: `'${defaultValue}'` }),
   };
 };
+
+export const multiSelectField = (input: CommonFieldInput & { options: readonly SelectOptionSpec[] }) => {
+  const { options, ...common } = input;
+
+  return {
+    ...common,
+    type: FieldType.MULTI_SELECT as const,
+    isNullable: true as const,
+    options: buildSelectOptions(input.universalIdentifier, options),
+  };
+};
