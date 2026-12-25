@@ -24,6 +24,9 @@ x-cta-env: &cta-env
   # Every live action starts off; Anish turns each on deliberately.
   CTA_OUTBOUND_EMAIL_ENABLED: ${CTA_OUTBOUND_EMAIL_ENABLED:-false}
   CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS: ${CTA_OUTBOUND_TEST_RECIPIENT_DOMAINS:-centraltradeagency.co.in,centraltradeagency.com}
+  CTA_EMAIL_DAILY_EXTERNAL_CAP: ${CTA_EMAIL_DAILY_EXTERNAL_CAP:-20}
+  CTA_EMAIL_CAPPED_SENDERS: ${CTA_EMAIL_CAPPED_SENDERS:-info@centraltradeagency.co.in,info@centraltradeagency.com}
+  CTA_EMAIL_BLOCKED_SENDERS: ${CTA_EMAIL_BLOCKED_SENDERS:-mail@centraltradeagency.com,mail@centraltradeagency.co.in}
   # Website form and partner API enquiries (docs/cta/guides/website-enquiries.md).
   CTA_WEB_ENQUIRY_ENABLED: ${CTA_WEB_ENQUIRY_ENABLED:-false}
   CTA_API_ENQUIRY_ENABLED: ${CTA_API_ENQUIRY_ENABLED:-false}

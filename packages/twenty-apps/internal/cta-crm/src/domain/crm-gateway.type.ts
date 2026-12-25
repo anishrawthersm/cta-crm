@@ -16,7 +16,10 @@ export type CrmObjectName =
   | 'task'
   | 'commandLog'
   | 'buyingRole'
-  | 'interaction';
+  | 'interaction'
+  | 'contactList'
+  | 'emailTemplate'
+  | 'emailCampaign';
 
 export type CrmRecord = { id: string } & Record<string, unknown>;
 

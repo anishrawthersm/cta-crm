@@ -14,6 +14,9 @@ export const APPLICATION_VARIABLE_IDS = {
   routingRules: 'cb892a53-4bef-45ef-82c9-ce8078bd7db5',
   digestSenderConnectionId: 'fe73660b-1894-48b2-baa5-b78ff56524b5',
   salesQuotasInr: '1486ceca-3198-4706-bd4d-900407331188',
+  campaignSenderConnectionId: '89e13590-b5a8-43ba-b2ca-f676e0c4b44c',
+  campaignTestRecipients: '9209048a-455a-4152-9e85-72d7186e37ea',
+  campaignMaxAudience: '7d936be6-5e75-4f37-a108-70c5c16e2d17',
 } as const;
 export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = '4ed3f414-c8bb-4b82-aa22-ae01ae2b9e92';
 
@@ -32,6 +35,9 @@ export const OBJECT_IDS = {
   sequenceEnrollment: '13806443-c641-4813-b785-20eacc345ee2',
   commandLog: '159c1d1d-c1e0-46ea-81f0-1743d07582ae',
   buyingRole: 'c36ba4d2-fe29-4eca-b08f-4485c657c870',
+  contactList: '51e3af7c-ae99-4069-b562-6657b874894d',
+  emailTemplate: '6a141415-cd24-4401-af7b-8701fe389278',
+  emailCampaign: '59a61e7f-7474-4d8b-9926-daf7cd6c415b',
 } as const;
 
 export const LABEL_FIELD_IDS = {
@@ -49,6 +55,9 @@ export const LABEL_FIELD_IDS = {
   sequenceEnrollment: 'db77cd92-dcfc-46d9-8a20-f24c9c97014e',
   commandLog: '9a9ad547-907a-48ca-b4db-98666a897386',
   buyingRole: 'dda93c11-6851-412f-b165-a2be54169efb',
+  contactList: 'b8e99f4b-8eef-47b1-bcaf-ba30e2bffb47',
+  emailTemplate: '9d9b01ca-1059-4c66-becb-ed689fa34ec1',
+  emailCampaign: 'd6839edd-291e-4bcf-8d37-651e1d3a8a73',
 } as const;
 
 // Each relation is a pair: the MANY_TO_ONE side and its ONE_TO_MANY inverse.
@@ -121,6 +130,7 @@ export const STANDARD_OBJECT_FIELD_IDS = {
   companyHealthComputedAt: '3a8c8700-8461-4299-a5aa-0d7278ccf129',
   companyHealthPreviousBand: '1dda3dc8-9ae2-4cb2-864a-fdf2f3007c57',
   companyHealthBandChangedAt: 'e7e014c0-28c6-4f7e-946f-b215809b525f',
+  personEmailOrigin: 'a2d602dc-7675-41b0-b051-aeaef147b8d8',
 } as const;
 
 export const LOGIC_FUNCTION_IDS = {
@@ -152,6 +162,8 @@ export const LOGIC_FUNCTION_IDS = {
   groupRollup: '9882a478-fbb4-48d4-a61e-3fa51882a1b0',
   buyingRoles: '62ccfae0-db88-42c6-a937-da708c888a70',
   recomputeAccountHealth: 'c9d2bf0e-66a8-445f-a5ee-5df52837ffe5',
+  manageCampaign: '59ab1af0-0331-40af-94eb-7d8683cc1009',
+  runCampaigns: '33b598d8-8aa7-4ab9-900a-550985121bc7',
 } as const;
 
 export const COMMAND_UI_IDS = {

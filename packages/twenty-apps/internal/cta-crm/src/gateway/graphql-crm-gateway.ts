@@ -14,8 +14,8 @@ const PAGE_SIZE = 200;
 const capitalize = (value: string) => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
 
 const OBJECTS: Record<CrmObjectName, ObjectNames> = {
-  company: { singular: 'company', plural: 'companies', selection: 'id name domainName { primaryLinkUrl } gstin partyType tier aiSummary createdAt parentCompanyId accountGroup tags healthScore healthBand healthSignals healthComputedAt healthPreviousBand healthBandChangedAt' },
-  person: { singular: 'person', plural: 'people', selection: 'id name { firstName lastName } emails { primaryEmail } phones { primaryPhoneNumber } companyId' },
+  company: { singular: 'company', plural: 'companies', selection: 'id name domainName { primaryLinkUrl } gstin partyType tier aiSummary createdAt parentCompanyId accountGroup tags healthScore healthBand healthSignals healthComputedAt healthPreviousBand healthBandChangedAt address { addressCountry }' },
+  person: { singular: 'person', plural: 'people', selection: 'id name { firstName lastName } emails { primaryEmail } phones { primaryPhoneNumber } companyId emailVerification emailVerifiedAt emailOrigin' },
   opportunity: { singular: 'opportunity', plural: 'opportunities', selection: 'id name stage stageVersion amount { amountMicros currencyCode } sourceEnquiryKey companyId closeDate salesOwner forecastCategory forecastSetBy forecastSetAt closeOutcome closeReason closeNote closedAt' },
   enquiry: { singular: 'enquiry', plural: 'enquiries', selection: 'id name status stageVersion source buyerId contactId opportunityId quantityKg classification dedupeKey sourceMessageId createdAt receivedAt productId destination assignedTo' },
   quotation: { singular: 'quotation', plural: 'quotations', selection: 'id name status stageVersion revision pricePerKg { amountMicros currencyCode } quantityKg incoterm validUntil paymentTerms lostReason enquiryId sentAt moqKg incotermPlace leadTimeDays submittedBy approvedBy approvedTermsHash acceptedTerms acceptedTermsHash productId followUpScore followUpReason decidedAt enquiry { buyerId buyer { name tier } }' },
@@ -30,6 +30,9 @@ const OBJECTS: Record<CrmObjectName, ObjectNames> = {
   task: { singular: 'task', plural: 'tasks', selection: 'id title status dueAt' },
   buyingRole: { singular: 'buyingRole', plural: 'buyingRoles', selection: 'id name roleOnDeal roleKey note opportunityId personId assignedBy assignedAt' },
   interaction: { singular: 'interaction', plural: 'interactions', selection: 'id name channel direction occurredAt companyId personId createdAt' },
+  contactList: { singular: 'contactList', plural: 'contactLists', selection: 'id name listKey kind memberPersonIds segmentRule' },
+  emailTemplate: { singular: 'emailTemplate', plural: 'emailTemplates', selection: 'id name templateKey version versionKey status subject body contentHash publishedAt publishedBy' },
+  emailCampaign: { singular: 'emailCampaign', plural: 'emailCampaigns', selection: 'id name status templateVersionKey listKey senderConnectionId scheduledAt approvalHash approvedBy approvedAt queuedAt sendSummary statusNote' },
   commandLog: { singular: 'commandLog', plural: 'commandLogs', selection: 'id name status command commandArguments risk preview actor planner model expiresAt undo conversation createdAt' },
   serviceCase: {
     singular: 'serviceCase',
