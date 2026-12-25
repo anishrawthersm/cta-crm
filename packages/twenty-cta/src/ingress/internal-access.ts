@@ -27,6 +27,10 @@ export const INTERNAL_ERRORS = {
   INVALID_DOCUMENT_REQUEST: { status: 400, title: 'Document request is not valid' },
   INVALID_WEBHOOK_SUBSCRIPTION: { status: 400, title: 'Webhook subscription request is not valid' },
   INVALID_AUDIT_QUERY: { status: 400, title: 'Audit query is not valid' },
+  INVALID_CONTROL: { status: 400, title: 'Pause or resume request is not valid' },
+  INVALID_SETTINGS_CHANGE: { status: 400, title: 'Settings change is not valid' },
+  PREVIEW_EXPIRED: { status: 410, title: 'Settings preview expired; preview the change again' },
+  PREVIEW_USED: { status: 409, title: 'Settings preview was already published' },
   INTERNAL_ERROR: { status: 500, title: 'Internal error' },
 } as const;
 

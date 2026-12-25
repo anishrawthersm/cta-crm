@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CTA engine internal API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     The twenty-cta engine's internal API, used by the CTA CRM app and CTA's purchase and sales
     agents (spec R-4-8, R-4-10). Hand-written; the route table in
@@ -216,3 +216,46 @@ paths:
                   items: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
                   nextCursor: { type: [string, 'null'] }
         default: { $ref: '#/components/responses/Refused' }
+  /internal/v1/operator/status:
+    get:
+      summary: Operator view (scope read-only or controls:manage)
+      description: |
+        Every live switch, every pause, today's external email count against the cap, queued and
+        waiting sends grouped by channel, state and reason, and connection health. Never credentials,
+        secret references, recipients or message bodies (spec R-7-4, R-11-1 in part).
+      responses: { '200': { description: OperatorStatus }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/operator/pauses:
+    post:
+      summary: Pause sends at once (scope controls:manage)
+      description: |
+        Body { scope: workspace | channel | sender | campaign, target?, reason, actor }. channel targets are
+        email, whatsapp, sms, telegram, wechat; sender is an email address or a connection id. Held sends
+        wait (reason paused_<scope>) and are never dropped. Saved as a new settings version.
+      responses: { '200': { description: '{ outcome: paused | already_paused, version, released }' }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/operator/resumes:
+    post:
+      summary: Lift a pause and release the sends it held (scope controls:manage)
+      description: 'Body { scope, target?, reason?, actor }.'
+      responses: { '200': { description: '{ outcome: resumed | not_paused, version, released }' }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/operator/settings:
+    get:
+      summary: Current run-time settings; ETag is the version (scope read-only or controls:manage)
+      responses: { '200': { description: '{ version, settings: { pauses, emailDailyExternalCap } }' }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/operator/settings/versions:
+    get:
+      summary: Every saved version, newest first, with who, when, note and diff (scope read-only or controls:manage)
+      responses: { '200': { description: '{ items: SettingsVersion[] }' }, default: { $ref: '#/components/responses/Refused' } }
+  /internal/v1/operator/settings/previews:
+    post:
+      summary: Preview a settings change or a restore as old and new values (scope controls:manage)
+      description: 'Body { change: { emailDailyExternalCap: number | null }, actor } or { restoreVersion, actor }. A preview lasts one hour.'
+      responses:
+        '201': { description: '{ outcome: previewed, previewId, baseVersion, restoredFrom, diff, settings, expiresAt }' }
+        '200': { description: '{ outcome: no_change, baseVersion }' }
+        default: { $ref: '#/components/responses/Refused' }
+  /internal/v1/operator/settings/previews/{id}/publish:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: Publish a preview as a new immutable version (scope controls:manage)
+      description: 'Body { actor, note }. 409 VERSION_CONFLICT if anything was published since the preview, 409 PREVIEW_USED, 410 PREVIEW_EXPIRED.'
+      responses: { '201': { description: '{ outcome: published, version, released }' }, default: { $ref: '#/components/responses/Refused' } }

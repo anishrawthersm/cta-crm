@@ -19,9 +19,9 @@ describe('CTA migrations', () => {
   afterAll(() => pool.end());
 
   it('applies every migration on a fresh database and is a no-op on rerun', async () => {
-    expect(await getPendingMigrations(pool)).toEqual(['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent', '0005_outbound_email', '0006_outbound_messaging', '0007_webhooks', '0008_erasure', '0009_lead_capture', '0010_campaign_sends', '0011_service_keys_audit']);
+    expect(await getPendingMigrations(pool)).toEqual(['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent', '0005_outbound_email', '0006_outbound_messaging', '0007_webhooks', '0008_erasure', '0009_lead_capture', '0010_campaign_sends', '0011_service_keys_audit', '0012_operator_controls']);
 
-    expect(await runMigrations(pool)).toEqual({ applied: ['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent', '0005_outbound_email', '0006_outbound_messaging', '0007_webhooks', '0008_erasure', '0009_lead_capture', '0010_campaign_sends', '0011_service_keys_audit'] });
+    expect(await runMigrations(pool)).toEqual({ applied: ['0001_foundation', '0002_mail_sync', '0003_ai_gateway', '0004_consent', '0005_outbound_email', '0006_outbound_messaging', '0007_webhooks', '0008_erasure', '0009_lead_capture', '0010_campaign_sends', '0011_service_keys_audit', '0012_operator_controls'] });
     expect(await runMigrations(pool)).toEqual({ applied: [] });
     expect(await getPendingMigrations(pool)).toEqual([]);
   });
@@ -52,6 +52,8 @@ describe('CTA migrations', () => {
       'inbound_receipt',
       'lead_submission',
       'message_attempt',
+      'operator_settings_preview',
+      'operator_settings_version',
       'outbox_event',
       'service_key',
       'suppression',

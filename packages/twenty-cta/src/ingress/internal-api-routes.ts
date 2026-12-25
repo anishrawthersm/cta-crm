@@ -8,6 +8,7 @@ import type { AiGateway } from '../ai/ai-gateway.js';
 import { COMMAND_PLAN_TASK } from '../ai/tasks/command-plan.task.js';
 import { DOCUMENT_EXTRACT_TASK } from '../ai/tasks/document-extract.task.js';
 import { readCtaSendRules } from '../domain/policy/cta-send-rules.js';
+import { describePause, pauseRequestSchema, resumeRequestSchema, settingsChangeSchema } from '../domain/policy/operator-controls.js';
 import { recordEmailVerifications, verificationInputSchema } from '../domain/policy/email-verification-store.js';
 import { addSuppression } from '../domain/suppression/suppression-store.js';
 import { getCampaignReport } from '../outbound/email/campaign-report.js';
@@ -22,6 +23,8 @@ import {
 } from '../outbound/webhooks/webhook.service.js';
 import { auditQuerySchema, listAuditEntries } from '../platform/audit/api-audit.store.js';
 import { withTenantTransaction } from '../platform/database/tenant-transaction.js';
+import { changePause, getCurrentSettings, listSettingsVersions, previewSettingsChange, publishSettingsPreview } from '../platform/operator/operator-settings.store.js';
+import { readOperatorStatus } from '../platform/operator/operator-status.js';
 import type { Logger } from '../platform/logging/logger.js';
 import type { ServiceKeyScope } from '../platform/service-keys/service-key.js';
 import {
@@ -103,6 +106,12 @@ export const parseIfMatch = (header: string | string[] | undefined): number | un
 };
 
 const etag = (version: number) => `"${version}"`;
+
+const previewRequestSchema = z.union([
+  z.object({ change: settingsChangeSchema, actor: z.string().trim().min(1).max(200) }).strict(),
+  z.object({ restoreVersion: z.number().int().min(0), actor: z.string().trim().min(1).max(200) }).strict(),
+]);
+const publishRequestSchema = z.object({ actor: z.string().trim().min(1).max(200), note: z.string().trim().min(1).max(500) });
 
 const ROUTES: Route[] = [
   {
@@ -273,6 +282,60 @@ const ROUTES: Route[] = [
       const parsed = auditQuerySchema.safeParse(Object.fromEntries(query.entries()));
       if (!parsed.success) return fail('INVALID_AUDIT_QUERY', correlationId, issues(parsed.error));
       return ok(await listAuditEntries(pool, workspaceId, parsed.data));
+    },
+  },
+  // Spec R-7-4: one place to stop sends and see what is held, and R-2.1-5 versioned settings.
+  {
+    method: 'GET', pattern: /^\/internal\/v1\/operator\/status$/, action: 'operator.status', scope: ['read-only', 'controls:manage'],
+    handle: async ({ pool, workspaceId, environment, aiGateway, now }) => ok(await readOperatorStatus(pool, workspaceId, { environment, aiEnabled: aiGateway !== undefined, now: now() })),
+  },
+  {
+    method: 'POST', pattern: /^\/internal\/v1\/operator\/(pauses|resumes)$/, action: 'operator.pause-change', scope: 'controls:manage',
+    handle: async ({ pool, workspaceId, match, request, principal, now, correlationId }) => {
+      const pausing = match[1] === 'pauses';
+      const body = (pausing ? pauseRequestSchema : resumeRequestSchema).safeParse(await readJson(request).catch(() => undefined));
+      if (!body.success) return fail('INVALID_CONTROL', correlationId, issues(body.error));
+      const { actor, reason, ...target } = body.data;
+      const result = await changePause(pool, workspaceId, pausing
+        ? { kind: 'pause', target, reason: reason as string, actor, principal: principal.name }
+        : { kind: 'resume', target, reason, actor, principal: principal.name }, now());
+      return ok(result, 200, { targetId: describePause(target), code: result.outcome.toUpperCase() });
+    },
+  },
+  {
+    method: 'GET', pattern: /^\/internal\/v1\/operator\/settings$/, action: 'operator.settings.read', scope: ['read-only', 'controls:manage'],
+    handle: async ({ pool, workspaceId }) => {
+      const current = await getCurrentSettings(pool, workspaceId);
+      return ok(current, 200, { headers: { etag: etag(current.version) } });
+    },
+  },
+  {
+    method: 'GET', pattern: /^\/internal\/v1\/operator\/settings\/versions$/, action: 'operator.settings.versions', scope: ['read-only', 'controls:manage'],
+    handle: async ({ pool, workspaceId }) => ok({ items: await listSettingsVersions(pool, workspaceId) }),
+  },
+  {
+    method: 'POST', pattern: /^\/internal\/v1\/operator\/settings\/previews$/, action: 'operator.settings.preview', scope: 'controls:manage',
+    handle: async ({ pool, workspaceId, request, now, correlationId }) => {
+      const body = previewRequestSchema.safeParse(await readJson(request).catch(() => undefined));
+      if (!body.success) return fail('INVALID_SETTINGS_CHANGE', correlationId, issues(body.error));
+      const result = await previewSettingsChange(pool, workspaceId, 'change' in body.data ? { change: body.data.change, actor: body.data.actor } : { restoreVersion: body.data.restoreVersion, actor: body.data.actor }, now());
+      if (result.outcome === 'unknown_version') return fail('NOT_FOUND', correlationId, 'No settings version with that number.');
+      return ok(result, result.outcome === 'previewed' ? 201 : 200, result.outcome === 'previewed' ? { targetId: result.previewId } : {});
+    },
+  },
+  {
+    method: 'POST', pattern: new RegExp(`^/internal/v1/operator/settings/previews/${UUID}/publish$`), action: 'operator.settings.publish', scope: 'controls:manage',
+    handle: async ({ pool, workspaceId, match, request, principal, now, correlationId }) => {
+      const body = publishRequestSchema.safeParse(await readJson(request).catch(() => undefined));
+      if (!body.success) return fail('INVALID_SETTINGS_CHANGE', correlationId, issues(body.error));
+      const result = await publishSettingsPreview(pool, workspaceId, match[1] as string, { ...body.data, principal: principal.name }, now());
+      switch (result.outcome) {
+        case 'published': return ok(result, 201);
+        case 'not_found': return fail('NOT_FOUND', correlationId);
+        case 'expired': return fail('PREVIEW_EXPIRED', correlationId);
+        case 'already_published': return fail('PREVIEW_USED', correlationId);
+        case 'conflict': return fail('VERSION_CONFLICT', correlationId, `Settings moved to version ${result.currentVersion} after this preview. Preview the change again.`, { currentVersion: result.currentVersion });
+      }
     },
   },
 ];
