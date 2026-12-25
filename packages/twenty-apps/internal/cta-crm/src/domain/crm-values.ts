@@ -25,7 +25,10 @@ export const PARTY_SOURCES = [
   ['OTHER', 'Other', 'gray'],
 ] as const satisfies readonly SelectOptionSpec[];
 
-export const ENQUIRY_SOURCES = PARTY_SOURCES.filter(([value]) => value !== 'IMPORT');
+export const ENQUIRY_SOURCES = [
+  ...PARTY_SOURCES.filter(([value]) => value !== 'IMPORT'),
+  ['API', 'Partner API', 'purple'],
+] as const satisfies readonly SelectOptionSpec[];
 
 export const EMAIL_VERIFICATION_STATUSES = [
   ['UNVERIFIED', 'Not verified', 'gray'],

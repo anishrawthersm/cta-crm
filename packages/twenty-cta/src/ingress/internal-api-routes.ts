@@ -53,7 +53,7 @@ const readJson = (request: IncomingMessage, maxBytes = MAX_BODY_BYTES): Promise<
     request.on('error', reject);
   });
 
-const isAuthorized = (request: IncomingMessage, token: string | undefined) => {
+export const isAuthorized = (request: IncomingMessage, token: string | undefined) => {
   const provided = Buffer.from((request.headers.authorization ?? '').replace(/^Bearer /, ''));
   const expected = Buffer.from(token ?? '');
   return expected.length >= 32 && provided.length === expected.length && timingSafeEqual(provided, expected);
