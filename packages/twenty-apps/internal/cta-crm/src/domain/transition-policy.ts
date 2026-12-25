@@ -1,3 +1,4 @@
+import type { CrmGateway } from './crm-gateway.type';
 import type { QuotePolicySettings } from './quote-approval-threshold';
 
 export type TransitionInput = {
@@ -11,8 +12,8 @@ export type TransitionInput = {
 export type TransitionRule = {
   from: readonly string[];
   to: string;
-  // Returns the names of fields that must be set before this transition.
-  missingFields?: (record: Record<string, unknown>, input: TransitionInput) => string[];
+  // Returns the names of fields that must be set before this transition. Facts come from the policy's loadFacts.
+  missingFields?: (record: Record<string, unknown>, input: TransitionInput, facts: Record<string, unknown>) => string[];
   patch?: (record: Record<string, unknown>, input: TransitionInput, now: Date) => Record<string, unknown>;
 };
 
@@ -23,6 +24,11 @@ export type TransitionPolicy = {
   // Bump whenever a rule changes; every transition records the version it ran under.
   rulesVersion: string;
   rules: readonly TransitionRule[];
+  // For a stage that lives outside the select field (an opportunity's LOST): how to read it and write it.
+  readStage?: (record: Record<string, unknown>) => string;
+  writeStage?: (toStage: string) => Record<string, unknown>;
+  // Related records a gate needs (e.g. quotations on a deal's enquiries), loaded before the rules run.
+  loadFacts?: (gateway: CrmGateway, record: Record<string, unknown>) => Promise<Record<string, unknown>>;
 };
 
 export const findTransitionRule = (
